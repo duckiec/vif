@@ -1391,9 +1391,9 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 
 ### 8.3.1 Step log
 
-| Date       | Step       | Result | Evidence                                                                                                                                                                       |
-| ---------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-15 | `STEP-001` | `DONE` | Monorepo scaffolded; `pnpm install`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e` passed (Node 24.21.0 local, pnpm 9.15.9); commit in Git history |
+| Date       | Step       | Result | Evidence                                                                                                                                                                                |
+| ---------- | ---------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-15 | `STEP-001` | `DONE` | 14 workspaces (5 apps, 9 packages); clean-clone `pnpm install --frozen-lockfile`, `lint`, `typecheck`, `test` (18/18), `build` (14/14 tasks), `test:e2e` (1/1) passed; commit `7bfeaea` |
 
 ### 8.4 Detailed steps
 
@@ -1427,7 +1427,7 @@ pnpm build
 
 **Notes:** Use exact versions in `package.json`; no `latest`. Do not add UI libraries beyond the fixed stack.
 
-**Completed (2026-12-15):** Tooling pinned to exact versions. `apps/api` placeholder added (see decision log). Local runtime is Node 24.21.0; `.nvmrc` and CI target Node 22 and `engines` accepts `>=22`. Evidence: `pnpm lint`, `pnpm typecheck`, `pnpm test` (workspace smoke suite), `pnpm build` (Turborepo, 14 workspaces), `pnpm test:e2e` (Playwright runner smoke). No runtime dependencies and no business logic in any app.
+**Completed (2026-12-15):** Tooling pinned to exact versions. `apps/api` placeholder added (see decision log). Local runtime is Node 24.21.0; `.nvmrc` and CI target Node 22 and `engines` accepts `>=22`. Evidence: clean clone with `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (18/18), `pnpm build` (Turborepo, 14/14 tasks), `pnpm test:e2e` (1/1). No runtime dependencies and no business logic in any app. Commit `7bfeaea`.
 
 ---
 
