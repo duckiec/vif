@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress — `STEP-001` complete (2026-12-15).
-> **Next step:** `STEP-002 — Local stack and database`.
+> **Status:** In progress — `STEP-001` and `STEP-002` complete (2026-12-15).
+> **Next step:** `STEP-003 — Design system primitives`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -12,7 +12,7 @@
 
 ## What this repository is
 
-This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo and quality gates exist now; app frameworks arrive in later steps (`STEP-003`–`STEP-004`).
+This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, local Docker stack, Drizzle migrations/seeds, and the API health endpoint exist now; the design system and app shells arrive in later steps (`STEP-003`–`STEP-004`).
 
 | File                                                     | What it is                                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -109,9 +109,9 @@ apps/
   tablet/       Expo host + server app for iPad/iPhone     (shell: STEP-004)
   kds/          Vite kitchen display                       (shell: STEP-004)
   hub/          Venue hub: Fastify, local DB, printing     (STEP-020)
-  api/          NestJS + Fastify cloud API                 (STEP-005+)
+  api/          NestJS + Fastify cloud API, /health        (STEP-002, STEP-005+)
 packages/
-  db/           Drizzle schema, migrations, seeds          (STEP-002/007)
+  db/           Drizzle schema, migrations, seeds, pool    (STEP-002, STEP-007)
   domain/       Entities, rules, Zod schemas               (STEP-005+)
   api-client/   Generated OpenAPI client                   (STEP-005+)
   ui/           Web design system                          (STEP-003)
@@ -121,36 +121,58 @@ packages/
   fiscal/       FiscalAdapter interface + adapters         (STEP-022)
   config/       Shared TypeScript/Biome/Tailwind presets   (STEP-003)
 tests/
-  smoke.test.ts Monorepo invariants (Vitest)
+  smoke.test.ts Monorepo and STEP-002 wiring invariants (Vitest)
+  integration/  DB + health checks against the local stack (Vitest)
   e2e/          Browser E2E (Playwright; grows from STEP-004)
+scripts/
+  infra.mjs     Local Docker launcher (delegates to Docker in WSL on Windows)
+docker-compose.yml  Postgres 16, Redis 7, MinIO, Mailpit (loopback-only ports)
 docs/           Pilot pack and acceptance tests
 ```
 
-All workspace placeholders compile but contain **no business logic**.
+Remaining workspace placeholders compile but contain **no business logic**. `apps/api` currently exposes only `GET /health`; `packages/db` holds the infrastructure `seed_state` table until domain schema + RLS land in `STEP-007`.
 
 ## Local development
 
-`STEP-001` tooling is live. Node 22 is the target (`.nvmrc`); the current local machine runs Node 24.21.0, which satisfies `engines: >=22`. pnpm is pinned to `9.15.9`.
+Node 22 is the target (`.nvmrc`); the current local machine runs Node 24.21.0, which satisfies `engines: >=22`. pnpm is pinned to `9.15.9`. Copy `.env.example` to `.env` only if you need overrides — every script falls back to the same local-only defaults.
 
 ```bash
 pnpm install
 pnpm lint          # Biome
 pnpm typecheck     # all workspaces + root configs
 pnpm test          # Vitest workspace invariants
+pnpm test:db       # build + DB/health integration tests (needs the local stack)
 pnpm test:e2e      # Playwright runner smoke
 pnpm build         # Turborepo, 14 workspaces
 ```
 
-The local stack and app shells arrive next:
+### Local stack (Docker in WSL on Windows)
+
+All containers, images, and named volumes stay inside WSL on Windows; nothing is installed or stored on Windows. `scripts/infra.mjs` detects `win32`, converts the repo path with `wslpath`, and runs `docker compose` in the default WSL distro (override with `VIF_WSL_DISTRO=<name>`). Ensure the Docker daemon is running inside WSL (`wsl -- sudo systemctl start docker`) before starting the stack. On Linux/macOS the script calls `docker compose` directly.
+
+| Service  | Image / version                                 | Host endpoint(s)                   |
+| -------- | ----------------------------------------------- | ---------------------------------- |
+| Postgres | `postgres:16.16-alpine`                         | `localhost:5432` (db/user `vif`)   |
+| Redis    | `redis:7.4.12-alpine`                           | `localhost:6379`                   |
+| MinIO    | `chainguard/minio@sha256:f6ecf956…` (by digest) | `localhost:9000` API · `:9001` UI  |
+| Mailpit  | `axllent/mailpit:v1.29.7`                       | `localhost:1025` SMTP · `:8025` UI |
 
 ```bash
-pnpm dev:infra     # Postgres, Redis, MinIO, Mailpit (STEP-002)
-pnpm db:migrate    # (STEP-002)
-pnpm db:seed       # deterministic Maison Orme data (STEP-007)
-pnpm dev           # all apps (STEP-004)
+pnpm dev:infra     # start Postgres, Redis, MinIO, Mailpit and wait for health
+pnpm infra:ps      # container status
+pnpm infra:logs    # last 100 log lines
+pnpm infra:down    # stop containers (named volumes are kept)
+
+pnpm db:migrate    # apply Drizzle migrations
+pnpm db:seed       # idempotent baseline seed (full Maison Orme data lands in STEP-007)
+pnpm db:reset      # drop public + drizzle schemas, re-migrate, re-seed
+pnpm db:generate   # generate a new migration from packages/db/src/schema.ts
+
+pnpm --filter api dev  # API with watch mode on http://127.0.0.1:3001
+curl http://localhost:3001/health
 ```
 
-Demo credentials are printed once by the seed script. They are local-only and never committed.
+`GET /health` returns `200` with `status: "ok"` when Postgres and Redis both respond, and `503` with `status: "degraded"` plus the failing check otherwise. `pnpm dev` (all apps) and the full deterministic Maison Orme dataset arrive in `STEP-004` and `STEP-007`. Demo credentials will be printed once by the seed script; local-only and never committed.
 
 ---
 

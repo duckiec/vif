@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress — `STEP-001` complete (2026-12-15).
+> **Status:** In progress — `STEP-001` and `STEP-002` complete (2026-12-15).
 > **Current milestone:** M0 — Foundation.
-> **NEXT STEP:** `STEP-002 — Local stack and database`.
+> **NEXT STEP:** `STEP-003 — Design system primitives`.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -71,16 +71,16 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 
 ### 0.5 Current status
 
-| Field      | Value                   |
-| ---------- | ----------------------- |
-| Phase      | Implementation          |
-| Milestone  | M0 — Foundation         |
-| Completed  | `STEP-001` (2026-12-15) |
-| Next step  | `STEP-002`              |
-| Kickoff    | 2026-12-14 (Week 1)     |
-| MVP target | 2027-04-16              |
-| Pilot      | Maison Orme (fictional) |
-| Blockers   | None                    |
+| Field      | Value                               |
+| ---------- | ----------------------------------- |
+| Phase      | Implementation                      |
+| Milestone  | M0 — Foundation                     |
+| Completed  | `STEP-001`, `STEP-002` (2026-12-15) |
+| Next step  | `STEP-003`                          |
+| Kickoff    | 2026-12-14 (Week 1)                 |
+| MVP target | 2027-04-16                          |
+| Pilot      | Maison Orme (fictional)             |
+| Blockers   | None                                |
 
 ### 0.6 File map
 
@@ -351,7 +351,9 @@ restaurant-project/
 │  ├─ integrations/        # Lightspeed, Moneris, Twilio, Postmark, QuickBooks
 │  ├─ fiscal/              # FiscalAdapter interface + adapters
 │  └─ config/              # TS, Biome, Tailwind presets
-├─ tests/                  # Root smoke tests + Playwright E2E (tests/e2e)
+├─ scripts/                # Local infra launcher (delegates to Docker in WSL on Windows)
+├─ docker-compose.yml      # Local stack: Postgres, Redis, MinIO, Mailpit
+├─ tests/                  # Unit/smoke tests, integration tests, Playwright E2E
 ├─ docs/
 │  ├─ maison-orme.md
 │  └─ acceptance-tests.md
@@ -453,12 +455,12 @@ Rules:
 
 ### 3.11 Environments and deployment
 
-| Environment | Purpose           | Data                                |
-| ----------- | ----------------- | ----------------------------------- |
-| Local       | Development       | Docker Postgres/Redis/MinIO/Mailpit |
-| Preview     | PR review         | Ephemeral DB branch                 |
-| Staging     | Integration tests | Synthetic Maison Orme data          |
-| Production  | Pilot             | Real venue data, Canadian region    |
+| Environment | Purpose           | Data                                                        |
+| ----------- | ----------------- | ----------------------------------------------------------- |
+| Local       | Development       | Docker Postgres/Redis/MinIO/Mailpit (inside WSL on Windows) |
+| Preview     | PR review         | Ephemeral DB branch                                         |
+| Staging     | Integration tests | Synthetic Maison Orme data                                  |
+| Production  | Pilot             | Real venue data, Canadian region                            |
 
 - CI: lint, typecheck, unit, integration, E2E, build.
 - CD: staging on merge to `main`; production on tag + approval.
@@ -1349,7 +1351,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 |   # | Step                              | Milestone | Week | Est. | Depends on    | Status | Done       |
 | --: | --------------------------------- | --------- | ---: | ---: | ------------- | ------ | ---------- |
 | 001 | Initialize monorepo and tooling   | M0        |    1 |   1d | —             | `DONE` | 2026-12-15 |
-| 002 | Local stack and database          | M0        |    1 |   1d | 001           | `TODO` | —          |
+| 002 | Local stack and database          | M0        |    1 |   1d | 001           | `DONE` | 2026-12-15 |
 | 003 | Design system primitives          | M0        |    1 |   2d | 001           | `TODO` | —          |
 | 004 | App shells and i18n               | M0        |    1 |   1d | 003           | `TODO` | —          |
 | 005 | Auth, tenancy, RBAC               | M0        |    2 |   2d | 002           | `TODO` | —          |
@@ -1391,9 +1393,10 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 
 ### 8.3.1 Step log
 
-| Date       | Step       | Result | Evidence                                                                                                                                                                                |
-| ---------- | ---------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-15 | `STEP-001` | `DONE` | 14 workspaces (5 apps, 9 packages); clean-clone `pnpm install --frozen-lockfile`, `lint`, `typecheck`, `test` (18/18), `build` (14/14 tasks), `test:e2e` (1/1) passed; commit `7bfeaea` |
+| Date       | Step       | Result | Evidence                                                                                                                                                                                                                                 |
+| ---------- | ---------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-15 | `STEP-001` | `DONE` | 14 workspaces (5 apps, 9 packages); clean-clone `pnpm install --frozen-lockfile`, `lint`, `typecheck`, `test` (18/18), `build` (14/14 tasks), `test:e2e` (1/1) passed; commit `7bfeaea`                                                  |
+| 2026-12-15 | `STEP-002` | `DONE` | 4 healthy services in Docker-in-WSL (down/up round-trip kept volume data); migrate/seed/reset + idempotent re-runs; `/health` 200 up and 503 degraded; `lint`, `typecheck` 15/15, `test` 36/36, `test:db` 3/3, `build` 14/14; commit TBD |
 
 ### 8.4 Detailed steps
 
@@ -1433,7 +1436,7 @@ pnpm build
 
 #### STEP-002 — Local stack and database
 
-- **Milestone:** M0 · **Week:** 1 · **Estimate:** 1 day · **Depends on:** 001 · **Status:** `TODO`
+- **Milestone:** M0 · **Week:** 1 · **Estimate:** 1 day · **Depends on:** 001 · **Status:** `DONE` · **Completed:** 2026-12-15
 
 **Objective:** One command starts Postgres, Redis, MinIO, and Mailpit; migrations and seed run locally.
 
@@ -1443,11 +1446,11 @@ pnpm build
 
 **Acceptance criteria:**
 
-- [ ] `pnpm dev:infra` starts all services.
-- [ ] `pnpm db:migrate` creates the schema.
-- [ ] `pnpm db:seed` is idempotent.
-- [ ] `pnpm db:reset` rebuilds from scratch.
-- [ ] Health endpoint reports DB/Redis status.
+- [x] `pnpm dev:infra` starts all services.
+- [x] `pnpm db:migrate` creates the schema.
+- [x] `pnpm db:seed` is idempotent.
+- [x] `pnpm db:reset` rebuilds from scratch.
+- [x] Health endpoint reports DB/Redis status.
 
 **Verification:**
 
@@ -1458,6 +1461,8 @@ pnpm db:seed
 pnpm db:reset
 curl http://localhost:3001/health
 ```
+
+**Completed (2026-12-15):** `docker-compose.yml` runs Postgres 16.16, Redis 7.4.12, MinIO, and Mailpit v1.29.7 with healthchecks and loopback-only ports. On Windows, `scripts/infra.mjs` delegates to Docker inside WSL (default distro, `VIF_WSL_DISTRO` override); named volumes live under WSL `/var/lib/docker/volumes` so nothing is installed or stored on Windows. `packages/db` adds Drizzle 0.45.4 + drizzle-kit 0.31.11, a `pg` pool (`DATABASE_POOL_MAX`, idle/connect timeouts), migration `0000_baseline.sql` for the infrastructure table `seed_state` (domain tables and RLS arrive in STEP-007), an idempotent baseline seed using `ON CONFLICT (seed_key) DO NOTHING`, and a reset script that drops `public` + `drizzle` schemas before re-migrating and reseeding. `apps/api` is now a NestJS 12.7 + Fastify 5.12.8 app: `GET /health` reports DB/Redis status and latency (200 `ok`, 503 `degraded`). Evidence: 4/4 services healthy and reachable from Windows `localhost`; `pnpm db:migrate` repeated cleanly; `pnpm db:seed` printed `1 inserted, 0 skipped` then `0 inserted, 1 skipped`; `pnpm db:reset` rebuilt and removed a probe row; `curl http://localhost:3001/health` returned 200 with `database: up` and `redis: up`; Redis-unreachable run returned 503 and recovered to 200 after Redis returned; `pnpm lint`, `pnpm typecheck` (15/15 tasks), `pnpm test` (36/36), `pnpm test:db` (3/3), `pnpm build` (14/14 tasks). Commit TBD.
 
 ---
 
@@ -2629,17 +2634,20 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 
 ## 12. Decision log
 
-| Date       | Decision                                                   | Rationale                                                                                                | Owner |
-| ---------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----- |
-| 2026-12-14 | Hybrid fiscal path                                         | Fast pilot without certification risk; path to full-stack                                                | User  |
-| 2026-12-14 | Moneris for in-person payments                             | Interac, semi-integrated, restaurant workflows, offline                                                  | User  |
-| 2026-12-14 | iPad-first                                                 | Best restaurant footprint; native SRS later                                                              | User  |
-| 2026-12-14 | Fictional pilot: Maison Orme                               | Fixed test bed for scope and acceptance                                                                  | User  |
-| 2026-12-14 | Working name: Vif                                          | Short, French, modern; validate trademark                                                                | Agent |
-| 2026-12-14 | PowerSync for MVP sync                                     | Faster than custom sync; revisit for data residency                                                      | Agent |
-| 2026-12-14 | Next.js + Expo + NestJS                                    | Fixed stack; one language; fast iteration                                                                | Agent |
-| 2026-12-15 | Kickoff moved to week of 2026-12-14; MVP target 2027-04-16 | User chose to start now instead of 2027-01-04; all milestone dates shifted −3 weeks                      | User  |
-| 2026-12-15 | Add `apps/api` to repo structure                           | NestJS + Fastify API had no home in the §3.3 tree; `STEP-002` health endpoint and later steps live there | Agent |
+| Date       | Decision                                                   | Rationale                                                                                                                                                                                                        | Owner |
+| ---------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| 2026-12-14 | Hybrid fiscal path                                         | Fast pilot without certification risk; path to full-stack                                                                                                                                                        | User  |
+| 2026-12-14 | Moneris for in-person payments                             | Interac, semi-integrated, restaurant workflows, offline                                                                                                                                                          | User  |
+| 2026-12-14 | iPad-first                                                 | Best restaurant footprint; native SRS later                                                                                                                                                                      | User  |
+| 2026-12-14 | Fictional pilot: Maison Orme                               | Fixed test bed for scope and acceptance                                                                                                                                                                          | User  |
+| 2026-12-14 | Working name: Vif                                          | Short, French, modern; validate trademark                                                                                                                                                                        | Agent |
+| 2026-12-14 | PowerSync for MVP sync                                     | Faster than custom sync; revisit for data residency                                                                                                                                                              | Agent |
+| 2026-12-14 | Next.js + Expo + NestJS                                    | Fixed stack; one language; fast iteration                                                                                                                                                                        | Agent |
+| 2026-12-15 | Kickoff moved to week of 2026-12-14; MVP target 2027-04-16 | User chose to start now instead of 2027-01-04; all milestone dates shifted −3 weeks                                                                                                                              | User  |
+| 2026-12-15 | Add `apps/api` to repo structure                           | NestJS + Fastify API had no home in the §3.3 tree; `STEP-002` health endpoint and later steps live there                                                                                                         | Agent |
+| 2026-12-15 | Local Docker stack runs inside WSL on Windows              | User wants local infra contained in WSL; `scripts/infra.mjs` delegates `docker compose` via `wsl.exe`, and named volumes stay in WSL under `/var/lib/docker/volumes`                                             | User  |
+| 2026-12-15 | Use Chainguard MinIO image pinned by digest                | Upstream `minio/minio` images are no longer publicly distributed (Docker Hub 404, Quay anonymous pulls removed); Chainguard builds MinIO RELEASE.2026-12-14T00-10-59Z, pinned by multi-arch digest for local dev | Agent |
+| 2026-12-15 | STEP-002 baseline schema is `seed_state` only              | Domain tables require RLS in the same migration (PLAN §4.3) and belong to STEP-007; `seed_state` records idempotent seed batches                                                                                 | Agent |
 
 **Open decisions**
 

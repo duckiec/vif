@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
+  "globalPassThroughEnv": ["VIF_WSL_DISTRO"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

@@ -10,11 +10,20 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev:infra": "node scripts/infra.mjs up",
+    "infra:down": "node scripts/infra.mjs down",
+    "infra:ps": "node scripts/infra.mjs ps",
+    "infra:logs": "node scripts/infra.mjs logs",
+    "db:generate": "pnpm --filter @vif/db generate",
+    "db:migrate": "pnpm --filter @vif/db migrate",
+    "db:seed": "pnpm --filter @vif/db seed",
+    "db:reset": "pnpm --filter @vif/db reset",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck && tsc -p tsconfig.json --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
+    "test:db": "pnpm build && vitest run --config vitest.db.config.ts",
     "test:e2e": "playwright test",
     "clean": "turbo run clean"
   },

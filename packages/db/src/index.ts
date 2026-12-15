@@ -1,5 +1,5 @@
-/**
- * PLACEHOLDER — packages/db
- * Drizzle schema, migrations, and seed scripts. Built in STEP-002 and STEP-007.
- */
-export const PACKAGE_ID = "@vif/db" as const;
+export * from "./client.js";
+export * from "./env.js";
+export * from "./migrate.js";
+export * from "./schema.js";
+export * from "./seed.js";

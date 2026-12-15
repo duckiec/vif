@@ -14,6 +14,7 @@
       "!**/coverage",
       "!**/playwright-report",
       "!**/test-results",
+      "!packages/db/migrations/meta",
       "!pnpm-lock.yaml"
     ]
   },
@@ -30,6 +31,9 @@
     }
   },
   "javascript": {
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
+    },
     "formatter": {
       "quoteStyle": "double",
       "semicolons": "always",
@@ -37,6 +41,18 @@
       "arrowParentheses": "always"
     }
   },
+  "overrides": [
+    {
+      "includes": ["apps/api/src/**/*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useImportType": "off"
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "enabled": true,
     "actions": {
