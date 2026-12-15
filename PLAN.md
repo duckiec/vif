@@ -1,0 +1,2708 @@
+# Vif — Restaurant OS Master Plan
+
+> **Working product name:** Vif (validate trademark before launch).
+> **Pilot venue:** Maison Orme (fictional).
+> **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
+>
+> **Status:** In progress — `STEP-001` complete (2026-12-15).
+> **Current milestone:** M0 — Foundation.
+> **NEXT STEP:** `STEP-002 — Local stack and database`.
+>
+> **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
+
+---
+
+## 0. How to use this plan
+
+### 0.1 The "start next step" protocol
+
+When the user says **"start next step"**, the agent must:
+
+1. Read `PLAN.md`, `DESIGN.md`, and the relevant `docs/` file.
+2. Find the first step with status `TODO` whose dependencies are `DONE`.
+3. Set that step to `IN_PROGRESS` and record the date in the Progress Tracker.
+4. Implement **only** that step's scope.
+5. Run the step's verification commands.
+6. Set the step to `DONE` only if every acceptance criterion passes.
+7. Update the Progress Tracker and the `NEXT STEP` line at the top of this file.
+8. Report: step ID, what changed, evidence, and the next step.
+
+If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not skip ahead.**
+
+### 0.2 Status legend
+
+| Status        | Meaning                                          |
+| ------------- | ------------------------------------------------ |
+| `TODO`        | Not started                                      |
+| `IN_PROGRESS` | Being implemented                                |
+| `BLOCKED`     | Waiting on a decision, credential, or dependency |
+| `DONE`        | Acceptance criteria met and verified             |
+| `DEFERRED`    | Explicitly moved out of MVP                      |
+
+### 0.3 Definition of Done (every step)
+
+- [ ] Code compiles; `pnpm typecheck` passes.
+- [ ] `pnpm lint` passes.
+- [ ] Relevant unit/integration/E2E tests pass.
+- [ ] Acceptance criteria in the step are met.
+- [ ] UI matches `DESIGN.md` (if UI).
+- [ ] Accessibility checks pass (if UI).
+- [ ] No secrets, credentials, or personal data committed.
+- [ ] Migration added (if schema changed).
+- [ ] Docs updated (if behavior/config changed).
+- [ ] Progress Tracker updated.
+- [ ] Evidence captured (test output, screenshot, or short recording).
+
+### 0.4 Hard constraints
+
+- Stack is fixed; substitutions require a decision-log entry.
+- No feature outside MVP scope without user approval.
+- No custom UI outside `DESIGN.md` tokens/components.
+- No card data in our systems.
+- No legal Quebec bill printed by our app during the pilot.
+- No AI in the critical order path.
+- No cross-tenant data access.
+- No English-only critical UI in Quebec.
+- No deployment without tests.
+- No step skipping.
+- No schema change without a migration.
+- No secrets in code or logs.
+- Performance budgets are release gates.
+
+### 0.5 Current status
+
+| Field      | Value                   |
+| ---------- | ----------------------- |
+| Phase      | Implementation          |
+| Milestone  | M0 — Foundation         |
+| Completed  | `STEP-001` (2026-12-15) |
+| Next step  | `STEP-002`              |
+| Kickoff    | 2026-12-14 (Week 1)     |
+| MVP target | 2027-04-16              |
+| Pilot      | Maison Orme (fictional) |
+| Blockers   | None                    |
+
+### 0.6 File map
+
+| File                       | Role                                                                     |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `README.md`                | Repo guide, command protocol, schedule, stack at a glance                |
+| `PLAN.md`                  | This file — product, architecture, data model, API, 40 steps, milestones |
+| `DESIGN.md`                | Locked visual system and screen-by-screen UI contract                    |
+| `docs/maison-orme.md`      | Fictional pilot venue, menu, floor, people, data, demo script, seed spec |
+| `docs/acceptance-tests.md` | RBAC matrix and testable acceptance criteria                             |
+
+**Start here when implementing:** `PLAN.md` §0.1 → `DESIGN.md` §0 → the step's scope → `docs/acceptance-tests.md` for its IDs.
+
+---
+
+## 1. Product
+
+### 1.1 Vision
+
+Vif is the operating layer for full-service restaurants: the host stand, the service pace, the guest memory, and the profit signals — in one calm, fast, French-first system.
+
+During the pilot, Vif sits on top of a certified Quebec POS/SRS for legal billing. After certification, Vif becomes the full system of record: floor, reservations, ordering, kitchen, payments, and intelligence.
+
+### 1.2 Locked decisions
+
+| Decision | Choice                  | Implication                                                    |
+| -------- | ----------------------- | -------------------------------------------------------------- |
+| Market   | Quebec / Montreal       | French-first, GST/QST, WEB-SRM, Law 25, Bill 96                |
+| Segment  | Full-service dining     | Tables, turns, courses, splits, reservations                   |
+| Model    | Multi-tenant SaaS       | Tenant isolation, onboarding, billing, RLS                     |
+| Fiscal   | Hybrid                  | Pilot integrates with certified SRS; Phase 2 certifies our own |
+| Payments | Moneris                 | Interac, semi-integrated terminals, store-and-forward          |
+| Platform | iPad first              | Host, server, KDS; manager web                                 |
+| Pilot    | Maison Orme (fictional) | Fixed test bed for scope and acceptance                        |
+
+### 1.3 Target user and pilot
+
+**Beachhead:** independent full-service restaurants in Greater Montreal, 60–150 seats, 1–3 locations.
+
+**Buyer:** owner/operator. **Champion:** host or assistant manager. **Daily users:** servers, bartenders, kitchen, host.
+
+**Pilot: Maison Orme (fictional)**
+
+| Attribute     | Detail                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Concept       | Modern Quebec bistro; wood-fired, seasonal, natural wine                                                 |
+| Location      | Plateau-Mont-Royal, Montreal                                                                             |
+| Size          | 92 indoor seats, 22 tables; 24 patio seats; 8 bar stools; private room for 12                            |
+| Service       | Dinner Tue–Sun; brunch Sat–Sun                                                                           |
+| Covers        | ~180/night; 220 Fri/Sat; 150 midweek                                                                     |
+| Check average | $68                                                                                                      |
+| Turn time     | 105 min                                                                                                  |
+| No-show rate  | 12%                                                                                                      |
+| Current stack | Lightspeed Restaurant K-Series (certified SRS, fictional assumption), Moneris terminals, paper tickets   |
+| Pain          | No-shows, wait quotes, uneven turns, 86 delays, slow splits, paper allergies, unknown menu profitability |
+
+Full pilot pack: `docs/maison-orme.md`.
+
+### 1.4 MVP scope
+
+**In**
+
+- Floor plan, table states, turns, sections, transfers, merges.
+- Reservations, waitlist, guest profiles, allergies, VIP notes.
+- Handheld ordering by seat and course; modifiers; send to kitchen.
+- KDS by station; bump/recall; expo.
+- Split checks by seat, item, or amount; partial payments.
+- 86ing with propagation.
+- Payments through Lightspeed + Moneris; readback and reconciliation.
+- Reports: covers, turns, RevPASH, check average, sales mix, voids/comps, no-shows, waitlist conversion.
+- French/English, RBAC, audit log, offline mode.
+
+**Out**
+
+- Guest QR ordering (QR menu + allergen sheet only).
+- Delivery marketplace integration.
+- Inventory/purchasing (menu costing only).
+- Loyalty/gift cards.
+- Own fiscal billing/SRS.
+- AI copilot; only wait/turn estimates and menu engineering.
+- Dynamic pricing.
+- Payroll/scheduling.
+
+### 1.5 Success metrics
+
+**Pilot**
+
+| Metric              | Baseline |  Target |
+| ------------------- | -------: | ------: |
+| Turn time           |  105 min |  95 min |
+| No-show rate        |      12% |      7% |
+| Wait quote error    |  ±20 min | ±10 min |
+| Waitlist conversion |      18% |     24% |
+| Check close time    |   11 min |   8 min |
+| 86 propagation      |   15 min |   2 min |
+| Split bill time     |    6 min |   3 min |
+| RevPASH             |   $26.60 |  $29.00 |
+| Food cost           |      31% |   29.5% |
+| Staff adoption      |        — |     80% |
+| Guest rating        |        — |   4.5/5 |
+
+**Technical**
+
+| Metric                  |                           Target |
+| ----------------------- | -------------------------------: |
+| Order-to-KDS p95        |                      <2 s on LAN |
+| API p95                 |                          <300 ms |
+| Sync success            |                           >99.9% |
+| Lost orders             |                                0 |
+| Reconciliation variance |               ±$0.01 per service |
+| Uptime                  |                            99.9% |
+| Offline recovery        | 30-min WAN outage, no duplicates |
+
+### 1.6 Product principles
+
+1. **Calm software for a loud room.** Large targets, quiet surfaces, no visual noise.
+2. **One source of truth per object.** Floor state, menu, orders, payments, fiscal docs.
+3. **Optimistic UI, server truth.** Instant feedback; reconcile in the background.
+4. **Explainable intelligence.** Every prediction shows why and allows override.
+5. **French-first, not French-last.** Quebec is the primary locale; English is secondary.
+6. **Offline is a feature.** Service must continue when the WAN dies.
+7. **No dead ends.** Every empty, error, and loading state has a next action.
+8. **Fast paths for the ten most common tasks.** Seat, order, fire, split, pay, 86, close.
+9. **Respect guest data.** Consent, minimization, retention, no creepy automation.
+10. **Ship the smallest complete loop.** No feature without the full workflow and tests.
+
+---
+
+## 2. Experience
+
+The full visual and interaction spec is in **`DESIGN.md`**. This section defines the screen inventory and the non-negotiable UX rules.
+
+### 2.1 Screen inventory
+
+| Screen            | Platform    | Primary job                                 |
+| ----------------- | ----------- | ------------------------------------------- |
+| Host board        | iPad        | See the room, seat parties, manage waitlist |
+| Reservation book  | Web + iPad  | Manage the book, assign tables, pacing      |
+| Floor plan editor | Web         | Design rooms, tables, sections              |
+| Server ordering   | iPad/iPhone | Take orders by seat and course              |
+| Check & split     | iPad/iPhone | Split, discount, pay, close                 |
+| KDS               | iPad        | Fire, bump, recall, expo                    |
+| Guest profile     | Web + iPad  | See preferences, allergies, history         |
+| Menu builder      | Web         | Edit menu, modifiers, allergens, prices     |
+| Menu engineering  | Web         | Stars, plowhorses, puzzles, dogs            |
+| Dashboard         | Web         | Covers, turns, RevPASH, alerts              |
+| Settings          | Web         | Venue, staff, roles, integrations, billing  |
+| Public booking    | Web         | Guest books a table in FR/EN                |
+| QR menu           | Web         | Guest sees menu and allergens               |
+
+### 2.2 Non-negotiable UX rules
+
+- Host board must be readable from 1.5 m away.
+- Every table state has a label and an icon; color is never the only signal.
+- Server order entry: three taps maximum from table to a sent item on a common path.
+- KDS: no scrolling to see a new ticket; new tickets enter with sound + motion.
+- Split editor: drag a line to a seat; totals update instantly; undo is always available.
+- Payment: tip presets are calculated pre-tax; custom amount is always visible.
+- Offline: a persistent, calm status pill; never a blocking modal.
+- French text must fit; no truncation of critical labels.
+- Every destructive action requires confirmation or undo.
+- Every screen has a keyboard shortcut on web and a large touch target on iPad.
+
+### 2.3 Accessibility and i18n
+
+- WCAG 2.2 AA target.
+- Minimum touch target 44×44 pt.
+- Contrast 4.5:1 for body text; 3:1 for large text and UI boundaries.
+- Focus visible; logical tab order; screen-reader labels.
+- Reduced motion respected.
+- All strings externalized; `fr-CA` default, `en-CA` secondary.
+- Dates, times, currency, and taxes localized.
+- French layout tested with 30% longer strings.
+
+---
+
+## 3. Architecture
+
+### 3.1 System diagram
+
+```
+Guests ── public booking / QR menu ──────────────┐
+Host iPad ───────────────────────────────────────┤
+Server iPad/iPhone ──────────────────────────────┤      ┌──────────────────────────────┐
+KDS iPad ────────────────────────────────────────┼─────▶│ Venue Hub (Mac mini)          │
+Manager web ─────────────────────────────────────┘      │  local SQLite/Postgres        │
+                                                        │  LAN WebSocket, print spooler │
+                                                        │  outbox + sync agent          │
+                                                        └──────────────┬───────────────┘
+                                                                       │ HTTPS/WSS
+                                                        ┌──────────────▼───────────────┐
+                                                        │ Cloud API (modular monolith)  │
+                                                        │  Auth, Tenancy, Floor,        │
+                                                        │  Reservations, Orders, KDS,   │
+                                                        │  Menu, CRM, Reports           │
+                                                        └───────┬──────────┬────────────┘
+                                                                │          │
+                                                 ┌──────────────▼──┐  ┌────▼─────────────┐
+                                                 │ Postgres + RLS   │  │ Redis + Queue    │
+                                                 │ Event log        │  │ WebSocket fanout │
+                                                 └──────────────┬───┘  └────┬─────────────┘
+                                                                │           │
+                                       ┌────────────────────────▼───────────▼─────────────┐
+                                       │ Integrations: Lightspeed SRS/POS, Moneris,        │
+                                       │ Twilio, Postmark, QuickBooks, Google Reserve      │
+                                       └────────────────────────┬──────────────────────────┘
+                                                                │
+                                                 ┌──────────────▼──────────────┐
+                                                 │ AI/analytics service         │
+                                                 │ (later; MVP uses SQL + TS)   │
+                                                 └─────────────────────────────┘
+```
+
+### 3.2 Fixed stack
+
+| Layer                | Choice                                       | Notes                              |
+| -------------------- | -------------------------------------------- | ---------------------------------- |
+| Monorepo             | pnpm 9 + Turborepo                           | Node 22 LTS                        |
+| Language             | TypeScript 5.x strict                        | No `any` in domain code            |
+| Lint/format          | Biome                                        | Replaces ESLint + Prettier         |
+| Web                  | Next.js 15 App Router + React 19             | Manager, public booking, QR menu   |
+| Styling              | Tailwind CSS 4 + CSS variables               | Tokens from `DESIGN.md`            |
+| UI primitives        | Radix UI + custom components                 | No generic admin template          |
+| Motion               | Motion (Framer Motion)                       | Purposeful, reduced-motion aware   |
+| Tablet               | React Native + Expo                          | iPad/iPhone; Expo Router           |
+| KDS                  | Vite + React                                 | Full-screen, dark, LAN-first       |
+| Hub                  | Node.js + Fastify + SQLite/Postgres + `ws`   | Mac mini appliance                 |
+| API                  | NestJS + Fastify adapter                     | REST + OpenAPI                     |
+| ORM                  | Drizzle ORM + Drizzle Kit                    | SQL-first, RLS-friendly            |
+| Database             | Postgres 16                                  | Managed, Canadian region preferred |
+| Cache/queue          | Redis 7 + BullMQ                             | Sessions, jobs, Socket.IO adapter  |
+| Real-time            | Socket.IO + Redis adapter                    | Rooms per venue                    |
+| Sync                 | PowerSync + custom outbox                    | Postgres ↔ SQLite                  |
+| Auth                 | Custom: Argon2 + JWT/session + TOTP MFA      | No vendor lock-in                  |
+| Validation           | Zod                                          | Shared DTOs                        |
+| API client           | OpenAPI → `openapi-typescript`               | Generated types                    |
+| Forms                | React Hook Form + Zod                        | Web; RN forms custom               |
+| Tables               | TanStack Table                               | Web                                |
+| Charts               | Recharts + Visx                              | Web                                |
+| i18n                 | next-intl (web) + i18n-js (RN)               | Shared message catalogs            |
+| Testing              | Vitest, Testing Library, Playwright, Maestro | Unit → E2E                         |
+| Observability        | OpenTelemetry + Sentry + pino                | Logs, traces, errors               |
+| CI/CD                | GitHub Actions                               | Preview + staging + prod           |
+| Hosting              | Fly.io `yyz` or AWS ca-central-1             | Canadian region preferred          |
+| Object storage       | S3-compatible, ca-central-1                  | Menu images, exports               |
+| Secrets              | Doppler / AWS Secrets Manager                | No secrets in repo                 |
+| Payments (in-person) | Moneris Core Restaurant                      | Semi-integrated                    |
+| Payments (SaaS)      | Stripe Billing                               | Subscriptions only                 |
+| Fiscal (pilot)       | Lightspeed K-Series as certified SRS         | Verify certification + API         |
+
+### 3.3 Repository structure
+
+```
+restaurant-project/
+├─ apps/
+│  ├─ web/                 # Next.js: manager, public booking, QR menu
+│  ├─ tablet/              # Expo: host + server iPad/iPhone
+│  ├─ kds/                 # Vite: kitchen display
+│  ├─ hub/                 # Node: venue hub, LAN, printing, sync
+│  └─ api/                 # NestJS + Fastify: cloud API (owned by STEP-002+)
+├─ packages/
+│  ├─ db/                  # Drizzle schema, migrations, seeds
+│  ├─ domain/              # Entities, rules, Zod schemas
+│  ├─ api-client/          # Generated OpenAPI client
+│  ├─ ui/                  # Web design system components
+│  ├─ tokens/              # Design tokens (CSS + TS)
+│  ├─ i18n/                # FR/EN message catalogs
+│  ├─ integrations/        # Lightspeed, Moneris, Twilio, Postmark, QuickBooks
+│  ├─ fiscal/              # FiscalAdapter interface + adapters
+│  └─ config/              # TS, Biome, Tailwind presets
+├─ tests/                  # Root smoke tests + Playwright E2E (tests/e2e)
+├─ docs/
+│  ├─ maison-orme.md
+│  └─ acceptance-tests.md
+├─ PLAN.md
+├─ DESIGN.md
+├─ README.md
+└─ package.json
+```
+
+### 3.4 Multi-tenancy and security
+
+- Every row has `tenant_id`; venue-scoped rows also have `venue_id`.
+- Postgres Row-Level Security on every tenant table.
+- JWT/session contains `user_id`, `tenant_id`, `venue_ids`, `roles`; server verifies on every request.
+- Tenant context is never accepted from the client body.
+- Cache keys include `tenant_id`.
+- Audit log includes tenant, user, action, entity, before/after, IP, device, trace ID.
+- Automated isolation tests: user A cannot read/write tenant B.
+- RBAC matrix in `docs/acceptance-tests.md`.
+- MFA required for owner/GM; optional for staff at pilot, required by V1.
+- Encryption in transit (TLS 1.2+) and at rest.
+- Secrets in a manager; rotation runbook.
+- No card data stored, logged, or sent to our servers.
+
+### 3.5 Offline-first and sync
+
+- **Venue Hub** is the local authority for LAN clients during a WAN outage.
+- Tablets connect to the hub over LAN; hub syncs to cloud via PowerSync/outbox.
+- Local writes are queued with idempotency keys.
+- Server-authoritative domains: reservations, payments, fiscal documents.
+- Per-field last-write-wins for table state; conflict log for manual review.
+- UI shows `Online`, `Syncing`, `Offline`, `Conflict` states.
+- Offline test: 30-minute WAN outage; orders continue; sync on restore; no duplicates.
+- Fiscal catch-up follows the SRS's rules; our app never prints a legal bill.
+
+### 3.6 Real-time
+
+- Socket.IO rooms: `tenant:{id}`, `venue:{id}`, `user:{id}`.
+- Events: table state, order sent, KDS bump, 86, reservation change, payment status.
+- Optimistic updates with server reconciliation.
+- Presence for host board (who is viewing/editing).
+- Reconnect with backoff; missed-event replay via `last_event_id`.
+
+### 3.7 Integrations
+
+| Integration             | Direction     | MVP | Notes                                                        |
+| ----------------------- | ------------- | --- | ------------------------------------------------------------ |
+| Lightspeed K-Series     | Bidirectional | Yes | Certified SRS; menu, tables, orders, checks, payments, sales |
+| Moneris Core Restaurant | Bidirectional | Yes | Terminal payments, refunds, settlement                       |
+| Twilio                  | Outbound      | Yes | SMS confirmations, waitlist                                  |
+| Postmark                | Outbound      | Yes | Email confirmations, receipts                                |
+| QuickBooks Online       | Outbound      | Yes | Daily sales, tax, tips                                       |
+| Google Reserve          | Inbound       | No  | V1                                                           |
+| SkipTheDishes           | Bidirectional | No  | V1                                                           |
+| Uber Eats / DoorDash    | Bidirectional | No  | V1 via direct or Deliverect                                  |
+| Stripe Billing          | Outbound      | Yes | SaaS subscriptions                                           |
+
+### 3.8 Fiscal adapter
+
+```ts
+interface FiscalAdapter {
+  createDocument(input: FiscalDocumentInput): Promise<FiscalDocument>;
+  voidDocument(id: string, reason: string): Promise<FiscalDocument>;
+  getDocument(id: string): Promise<FiscalDocument>;
+  healthCheck(): Promise<FiscalHealth>;
+}
+```
+
+Adapters:
+
+- `LightspeedFiscalAdapter` (pilot; delegates to certified POS)
+- `RetailForceFiscalAdapter` (Phase 2)
+- `OwnSrsAdapter` (Phase 2/3)
+
+Rules:
+
+- Fiscal documents are immutable.
+- Corrections create credit notes.
+- Our app never prints a legal bill in the pilot.
+- Fiscal document IDs are stored with a hash of the payload.
+
+### 3.9 Payments
+
+- **In-person:** Moneris Core Restaurant; our app sends the amount/check reference; terminal handles card; result returns; settlement readback.
+- **SaaS:** Stripe Billing for subscriptions.
+- **No card data** in our systems; tokenized references only.
+- **Offline:** terminal store-and-forward within Moneris limits; our app queues the payment intent and reconciles.
+- **Reconciliation:** daily card batch vs our payments; variance report.
+- **Tips:** presets pre-tax, neutral, uniform; custom option visible; service charges treated as tips per Quebec rules.
+
+### 3.10 Observability
+
+- OpenTelemetry traces across API, hub, integrations.
+- Sentry for errors (web, RN, API, hub).
+- Structured logs with `tenant_id`, `venue_id`, `trace_id`, `user_id`.
+- Metrics: request rate, latency, error rate, sync lag, queue depth, KDS latency, payment failures.
+- Alerts: API down, sync lag >60 s, payment failure spike, KDS offline, hub offline.
+- Status page for pilot.
+
+### 3.11 Environments and deployment
+
+| Environment | Purpose           | Data                                |
+| ----------- | ----------------- | ----------------------------------- |
+| Local       | Development       | Docker Postgres/Redis/MinIO/Mailpit |
+| Preview     | PR review         | Ephemeral DB branch                 |
+| Staging     | Integration tests | Synthetic Maison Orme data          |
+| Production  | Pilot             | Real venue data, Canadian region    |
+
+- CI: lint, typecheck, unit, integration, E2E, build.
+- CD: staging on merge to `main`; production on tag + approval.
+- Migrations run before deploy; backward-compatible.
+- Rollback: previous image + forward-only migration plan.
+- Backups: Postgres PITR; S3 versioning; restore drill monthly.
+
+---
+
+## 4. Data model
+
+### 4.1 Entity overview
+
+| Entity                   | Purpose              | Key columns                                                                                                                                                  |
+| ------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tenant`                 | SaaS customer/group  | `id`, `name`, `plan`, `data_region`, `created_at`                                                                                                            |
+| `venue`                  | Restaurant location  | `id`, `tenant_id`, `name`, `timezone`, `currency`, `tax_profile`                                                                                             |
+| `legal_entity`           | Billing/legal entity | `id`, `tenant_id`, `name`, `gst_number`, `qst_number`                                                                                                        |
+| `user`                   | Person               | `id`, `email`, `name`, `password_hash`, `mfa_secret`, `locale`                                                                                               |
+| `membership`             | User ↔ tenant/venue  | `id`, `user_id`, `tenant_id`, `venue_id`, `role`                                                                                                             |
+| `floor`                  | Room/level           | `id`, `venue_id`, `name`, `width`, `height`, `version`                                                                                                       |
+| `section`                | Service section      | `id`, `floor_id`, `name`, `color`                                                                                                                            |
+| `table`                  | Physical table       | `id`, `floor_id`, `section_id`, `label`, `seats`, `shape`, `x`, `y`, `w`, `h`, `rotation`, `joinable`                                                        |
+| `table_join`             | Joinable table group | `id`, `table_a_id`, `table_b_id`, `direction`                                                                                                                |
+| `table_session`          | One seating          | `id`, `venue_id`, `table_id`, `guest_id`, `covers`, `server_id`, `status`, `opened_at`, `closed_at`                                                          |
+| `table_state_event`      | State history        | `id`, `session_id`, `from_state`, `to_state`, `actor_id`, `occurred_at`                                                                                      |
+| `reservation`            | Booking              | `id`, `venue_id`, `guest_id`, `party_size`, `start_at`, `duration_min`, `status`, `source`, `table_id`, `notes`                                              |
+| `waitlist_entry`         | Walk-in queue        | `id`, `venue_id`, `guest_id`, `party_size`, `quoted_min`, `status`, `created_at`, `seated_at`                                                                |
+| `guest`                  | Guest profile        | `id`, `tenant_id`, `name`, `phone`, `email`, `locale`, `vip`, `no_show_count`, `notes`                                                                       |
+| `guest_consent`          | Consent record       | `id`, `guest_id`, `channel`, `purpose`, `granted`, `source`, `created_at`                                                                                    |
+| `guest_tag`              | Tags                 | `id`, `guest_id`, `tag`                                                                                                                                      |
+| `guest_allergy`          | Allergy              | `id`, `guest_id`, `allergen`, `severity`, `notes`                                                                                                            |
+| `menu`                   | Menu version         | `id`, `venue_id`, `name`, `locale`, `status`, `published_at`                                                                                                 |
+| `category`               | Menu category        | `id`, `menu_id`, `name`, `sort_order`                                                                                                                        |
+| `menu_item`              | Sellable item        | `id`, `category_id`, `name_fr`, `name_en`, `description_fr`, `description_en`, `price_cents`, `cost_cents`, `tax_class`, `allergens`, `dietary`, `available` |
+| `modifier_group`         | Modifier group       | `id`, `menu_item_id`, `name_fr`, `name_en`, `min`, `max`, `required`                                                                                         |
+| `modifier_option`        | Modifier option      | `id`, `group_id`, `name_fr`, `name_en`, `price_delta_cents`, `allergens`                                                                                     |
+| `order`                  | Guest order          | `id`, `venue_id`, `table_session_id`, `server_id`, `status`, `channel`, `opened_at`                                                                          |
+| `order_item`             | Line item            | `id`, `order_id`, `menu_item_id`, `seat`, `course`, `qty`, `status`, `notes`, `price_cents`                                                                  |
+| `order_item_modifier`    | Line modifier        | `id`, `order_item_id`, `modifier_option_id`, `price_delta_cents`                                                                                             |
+| `check`                  | Bill                 | `id`, `order_id`, `status`, `subtotal_cents`, `tax_cents`, `tip_cents`, `total_cents`                                                                        |
+| `check_split`            | Split allocation     | `id`, `check_id`, `seat`, `amount_cents`, `status`                                                                                                           |
+| `payment`                | Payment              | `id`, `check_id`, `provider`, `provider_ref`, `amount_cents`, `tip_cents`, `status`, `created_at`                                                            |
+| `discount`               | Discount/comp        | `id`, `check_id`, `type`, `amount_cents`, `reason`, `approved_by`                                                                                            |
+| `void_log`               | Void/comp audit      | `id`, `order_item_id`, `reason`, `actor_id`, `approved_by`, `created_at`                                                                                     |
+| `kds_ticket`             | Kitchen ticket       | `id`, `venue_id`, `order_id`, `station`, `course`, `status`, `fired_at`, `bumped_at`                                                                         |
+| `kds_ticket_item`        | Ticket line          | `id`, `ticket_id`, `order_item_id`, `status`, `notes`                                                                                                        |
+| `station`                | Kitchen station      | `id`, `venue_id`, `name`, `printer_id`, `sort_order`                                                                                                         |
+| `item_86`                | 86 record            | `id`, `venue_id`, `menu_item_id`, `reason`, `started_at`, `ended_at`, `actor_id`                                                                             |
+| `shift`                  | Service shift        | `id`, `venue_id`, `name`, `starts_at`, `ends_at`                                                                                                             |
+| `section_assignment`     | Server section       | `id`, `shift_id`, `section_id`, `user_id`                                                                                                                    |
+| `integration_connection` | Partner auth         | `id`, `venue_id`, `provider`, `status`, `credentials_ref`, `last_sync_at`                                                                                    |
+| `external_order`         | Marketplace order    | `id`, `venue_id`, `provider`, `external_id`, `payload`, `status`                                                                                             |
+| `sync_outbox`            | Local outbox         | `id`, `venue_id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`, `idempotency_key`, `status`                                                     |
+| `sync_conflict`          | Conflict log         | `id`, `venue_id`, `entity`, `local_value`, `remote_value`, `resolution`, `created_at`                                                                        |
+| `fiscal_document`        | Legal document       | `id`, `venue_id`, `provider`, `external_id`, `payload_hash`, `amount_cents`, `created_at`                                                                    |
+| `audit_event`            | Audit                | `id`, `tenant_id`, `venue_id`, `actor_id`, `action`, `entity`, `before`, `after`, `ip`, `device`, `trace_id`, `created_at`                                   |
+| `notification`           | SMS/email            | `id`, `guest_id`, `channel`, `template`, `status`, `provider_ref`, `sent_at`                                                                                 |
+| `feature_flag`           | Flags                | `id`, `tenant_id`, `key`, `enabled`, `rules`                                                                                                                 |
+
+### 4.2 Invariants
+
+1. A table has at most one open `table_session`.
+2. An `order` belongs to exactly one `table_session` and one `check`.
+3. `check.total_cents = subtotal − discounts + tax + service_charge` (tips are separate).
+4. `sum(payments.amount_cents) = check.total_cents` before close.
+5. Fiscal documents are immutable; corrections create credit notes.
+6. Every tenant table has `tenant_id`; every venue table has `venue_id`.
+7. Soft delete only for user-facing entities; audit rows are append-only.
+8. Money is stored in integer cents; no floats.
+9. Timestamps are UTC; venue-local rendering uses the venue timezone.
+10. Guest consent is required before marketing messages.
+
+### 4.3 Migration rules
+
+- Every schema change is a Drizzle migration.
+- Migrations are backward-compatible for one deploy.
+- No destructive migration without a backup and rollback plan.
+- Seed data is idempotent.
+- RLS policies are added in the same migration as the table.
+- CI runs migrations against a fresh database and a staging snapshot.
+
+---
+
+## 5. API and events
+
+### 5.1 Conventions
+
+- Base path: `/v1`.
+- JSON; `snake_case` in DB, `camelCase` in API.
+- Auth: `Authorization: Bearer <token>` or HTTP-only session cookie.
+- Tenant/venue scope in path: `/v1/venues/{venueId}/...`.
+- Idempotency: `Idempotency-Key` header on all POST/PATCH that create or mutate money/orders.
+- Pagination: cursor-based `?cursor=&limit=`; default 50, max 200.
+- Errors: RFC 7807 `application/problem+json`.
+- Dates: ISO 8601 UTC; venue timezone in response metadata.
+- Versioning: additive changes only in v1; breaking changes in v2.
+- Rate limits: 100 req/min per user; 1,000 req/min per venue; webhooks exempt with signature.
+
+### 5.2 Endpoint catalog
+
+| Method | Path                                                   | Purpose                           |
+| ------ | ------------------------------------------------------ | --------------------------------- |
+| POST   | `/v1/auth/login`                                       | Email/password login              |
+| POST   | `/v1/auth/mfa/verify`                                  | TOTP verification                 |
+| POST   | `/v1/auth/logout`                                      | End session                       |
+| GET    | `/v1/me`                                               | Current user, memberships, venues |
+| GET    | `/v1/tenants/{tenantId}/venues`                        | List venues                       |
+| POST   | `/v1/tenants/{tenantId}/venues`                        | Create venue                      |
+| GET    | `/v1/venues/{venueId}`                                 | Venue settings                    |
+| PATCH  | `/v1/venues/{venueId}`                                 | Update venue                      |
+| GET    | `/v1/venues/{venueId}/floors`                          | Floors + tables + sections        |
+| POST   | `/v1/venues/{venueId}/floors`                          | Create floor                      |
+| PUT    | `/v1/venues/{venueId}/floors/{floorId}`                | Save floor layout                 |
+| POST   | `/v1/venues/{venueId}/floors/{floorId}/publish`        | Publish layout                    |
+| GET    | `/v1/venues/{venueId}/table-sessions`                  | Live sessions                     |
+| POST   | `/v1/venues/{venueId}/table-sessions`                  | Seat party                        |
+| PATCH  | `/v1/venues/{venueId}/table-sessions/{id}`             | Update state/covers/server        |
+| POST   | `/v1/venues/{venueId}/table-sessions/{id}/transfer`    | Transfer table                    |
+| POST   | `/v1/venues/{venueId}/table-sessions/{id}/merge`       | Merge tables                      |
+| GET    | `/v1/venues/{venueId}/reservations`                    | Reservation book                  |
+| POST   | `/v1/venues/{venueId}/reservations`                    | Create reservation                |
+| PATCH  | `/v1/venues/{venueId}/reservations/{id}`               | Update reservation                |
+| POST   | `/v1/venues/{venueId}/reservations/{id}/seat`          | Seat reservation                  |
+| POST   | `/v1/venues/{venueId}/reservations/{id}/no-show`       | Mark no-show                      |
+| GET    | `/v1/venues/{venueId}/waitlist`                        | Waitlist                          |
+| POST   | `/v1/venues/{venueId}/waitlist`                        | Add party                         |
+| POST   | `/v1/venues/{venueId}/waitlist/{id}/seat`              | Seat waitlist party               |
+| GET    | `/v1/venues/{venueId}/guests`                          | Search guests                     |
+| POST   | `/v1/venues/{venueId}/guests`                          | Create guest                      |
+| PATCH  | `/v1/venues/{venueId}/guests/{id}`                     | Update guest                      |
+| POST   | `/v1/venues/{venueId}/guests/{id}/merge`               | Merge duplicates                  |
+| GET    | `/v1/venues/{venueId}/menu`                            | Published menu                    |
+| POST   | `/v1/venues/{venueId}/menu`                            | Create menu version               |
+| PATCH  | `/v1/venues/{venueId}/menu/{menuId}`                   | Update menu                       |
+| POST   | `/v1/venues/{venueId}/menu/{menuId}/publish`           | Publish menu                      |
+| GET    | `/v1/venues/{venueId}/menu-items`                      | Item catalog                      |
+| POST   | `/v1/venues/{venueId}/menu-items`                      | Create item                       |
+| PATCH  | `/v1/venues/{venueId}/menu-items/{id}`                 | Update item                       |
+| GET    | `/v1/venues/{venueId}/orders`                          | Orders                            |
+| POST   | `/v1/venues/{venueId}/orders`                          | Open order                        |
+| POST   | `/v1/venues/{venueId}/orders/{id}/items`               | Add item                          |
+| PATCH  | `/v1/venues/{venueId}/orders/{id}/items/{itemId}`      | Update item                       |
+| POST   | `/v1/venues/{venueId}/orders/{id}/fire`                | Fire course                       |
+| POST   | `/v1/venues/{venueId}/orders/{id}/void`                | Void item (approval)              |
+| POST   | `/v1/venues/{venueId}/orders/{id}/split`               | Split check                       |
+| POST   | `/v1/venues/{venueId}/orders/{id}/close`               | Close check                       |
+| GET    | `/v1/venues/{venueId}/kds/tickets`                     | KDS tickets                       |
+| POST   | `/v1/venues/{venueId}/kds/tickets/{id}/bump`           | Bump ticket                       |
+| POST   | `/v1/venues/{venueId}/kds/tickets/{id}/recall`         | Recall ticket                     |
+| GET    | `/v1/venues/{venueId}/86`                              | 86 list                           |
+| POST   | `/v1/venues/{venueId}/86`                              | Mark item 86                      |
+| DELETE | `/v1/venues/{venueId}/86/{id}`                         | Restore item                      |
+| POST   | `/v1/venues/{venueId}/payments/intent`                 | Create payment intent             |
+| POST   | `/v1/venues/{venueId}/payments/{id}/refund`            | Refund                            |
+| GET    | `/v1/venues/{venueId}/payments`                        | Payments                          |
+| GET    | `/v1/venues/{venueId}/reports/summary`                 | Daily summary                     |
+| GET    | `/v1/venues/{venueId}/reports/menu-engineering`        | Menu matrix                       |
+| GET    | `/v1/venues/{venueId}/reports/turns`                   | Turn times                        |
+| GET    | `/v1/venues/{venueId}/reports/waitlist`                | Waitlist conversion               |
+| GET    | `/v1/venues/{venueId}/reports/voids`                   | Voids/comps                       |
+| POST   | `/v1/venues/{venueId}/close`                           | End-of-day close                  |
+| GET    | `/v1/venues/{venueId}/audit`                           | Audit log                         |
+| POST   | `/v1/venues/{venueId}/integrations/lightspeed/connect` | OAuth connect                     |
+| GET    | `/v1/venues/{venueId}/integrations/lightspeed/status`  | Sync status                       |
+| POST   | `/v1/venues/{venueId}/integrations/lightspeed/sync`    | Manual sync                       |
+| POST   | `/v1/webhooks/lightspeed`                              | Lightspeed webhook                |
+| POST   | `/v1/webhooks/moneris`                                 | Moneris webhook                   |
+| POST   | `/v1/webhooks/twilio`                                  | SMS status                        |
+| GET    | `/v1/public/venues/{slug}/availability`                | Public availability               |
+| POST   | `/v1/public/venues/{slug}/reservations`                | Public booking                    |
+| GET    | `/v1/public/venues/{slug}/menu`                        | Public menu/allergens             |
+
+### 5.3 Event catalog
+
+Envelope:
+
+```json
+{
+  "id": "evt_...",
+  "type": "order.sent",
+  "version": 1,
+  "tenantId": "ten_...",
+  "venueId": "ven_...",
+  "aggregateId": "ord_...",
+  "occurredAt": "2027-02-19T22:15:00Z",
+  "actorId": "usr_...",
+  "traceId": "...",
+  "idempotencyKey": "...",
+  "payload": {}
+}
+```
+
+| Event                     | Payload highlights                                 |
+| ------------------------- | -------------------------------------------------- |
+| `table.session.opened`    | sessionId, tableId, covers, serverId               |
+| `table.session.closed`    | sessionId, durationSec, checkId                    |
+| `table.state.changed`     | tableId, from, to, actorId                         |
+| `reservation.created`     | reservationId, guestId, partySize, startAt, source |
+| `reservation.seated`      | reservationId, tableId, sessionId                  |
+| `reservation.no_show`     | reservationId, guestId                             |
+| `waitlist.created`        | entryId, partySize, quotedMin                      |
+| `waitlist.seated`         | entryId, tableId, waitActualMin                    |
+| `order.created`           | orderId, sessionId, serverId                       |
+| `order.sent`              | orderId, itemIds, course, stationIds               |
+| `order.item.fired`        | orderItemId, stationId                             |
+| `order.item.bumped`       | orderItemId, stationId                             |
+| `order.item.voided`       | orderItemId, reason, approvedBy                    |
+| `check.opened`            | checkId, orderId                                   |
+| `check.split`             | checkId, splits                                    |
+| `payment.requested`       | paymentId, checkId, amountCents                    |
+| `payment.completed`       | paymentId, providerRef, amountCents, tipCents      |
+| `payment.failed`          | paymentId, reason                                  |
+| `item.86ed`               | menuItemId, reason, actorId                        |
+| `item.restored`           | menuItemId, actorId                                |
+| `menu.published`          | menuId, version                                    |
+| `guest.created`           | guestId, source                                    |
+| `guest.merged`            | primaryId, duplicateId                             |
+| `sync.conflict`           | entity, local, remote                              |
+| `fiscal.document.created` | fiscalId, provider, amountCents                    |
+| `audit.event`             | action, entity, actorId                            |
+
+### 5.4 Error model
+
+```json
+{
+  "type": "https://vif.app/errors/validation",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "One or more fields are invalid.",
+  "instance": "/v1/venues/ven_123/orders",
+  "errors": [{ "field": "items[0].qty", "code": "min", "message": "Quantity must be at least 1." }],
+  "traceId": "..."
+}
+```
+
+Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate_limited`, `integration_error`, `payment_declined`, `fiscal_error`, `sync_conflict`, `internal`.
+
+### 5.5 Idempotency
+
+- Required on POST/PATCH that create orders, payments, reservations, splits, voids, 86s, fiscal docs.
+- Store `idempotency_key`, request hash, response, status for 24 hours.
+- Same key + same body → replay response.
+- Same key + different body → `409 conflict`.
+- Client retries with exponential backoff; never duplicate a payment.
+
+---
+
+## 6. Functional specifications
+
+### 6.1 Floor and tables
+
+**User stories**
+
+| ID      | Story                                                                                     |
+| ------- | ----------------------------------------------------------------------------------------- |
+| US-T-01 | As a host, I can see every table's state, covers, server, and elapsed time on one screen. |
+| US-T-02 | As a host, I can seat a walk-in or reservation and the table state changes instantly.     |
+| US-T-03 | As a host, I can transfer or merge tables without losing the check or the guest.          |
+| US-T-04 | As a manager, I can edit the floor plan on web and publish it to all iPads.               |
+| US-T-05 | As a host, I can see section balance and get a seating suggestion.                        |
+
+**Business rules**
+
+| ID      | Rule                                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| BR-T-01 | A table can have at most one open `table_session`.                                                                        |
+| BR-T-02 | A table cannot be seated if its state is `dirty`, `cleaning`, or `blocked`.                                               |
+| BR-T-03 | A transfer moves the session and its check atomically.                                                                    |
+| BR-T-04 | A merge combines sessions into one check and writes an audit event.                                                       |
+| BR-T-05 | Table labels are unique per floor.                                                                                        |
+| BR-T-06 | A published floor version is immutable; edits create a draft version.                                                     |
+| BR-T-07 | Allowed states: `available`, `reserved`, `seated`, `ordering`, `coursed`, `bill`, `paid`, `dirty`, `cleaning`, `blocked`. |
+| BR-T-08 | The turn timer starts when the session opens; target turn time depends on party size and daypart.                         |
+| BR-T-09 | Accessibility tables are flagged and prioritized for guests who need them.                                                |
+| BR-T-10 | Joins must respect capacity, fire code, and section assignment.                                                           |
+| BR-T-11 | A blocked table requires a reason and a manager role.                                                                     |
+| BR-T-12 | Offline seating uses a temporary local ID and reconciles on sync.                                                         |
+
+**Edge cases**
+
+- Double-tap "Seat" must not create two sessions.
+- Two hosts seat the same table concurrently: server resolves first-write, second gets a conflict toast.
+- Merge with a split check: block and explain.
+- Transfer to an occupied table: block.
+- Floor plan edited while service is live: draft only; publish requires manager confirmation.
+- Tablet offline: seating continues; conflict resolved on reconnect.
+
+**Acceptance criteria**
+
+- [ ] Seating a party updates the host board in under 2 seconds.
+- [ ] Table state syncs to all devices in under 1 second on LAN.
+- [ ] No duplicate open sessions are possible.
+- [ ] Transfer/merge preserve order and payment references.
+- [ ] Every state change has an audit event.
+- [ ] Offline seating syncs without duplicates.
+
+### 6.2 Reservations and waitlist
+
+**User stories**
+
+| ID      | Story                                                                       |
+| ------- | --------------------------------------------------------------------------- |
+| US-R-01 | As a guest, I can book a table online in French or English.                 |
+| US-R-02 | As a host, I can create, edit, move, and cancel reservations.               |
+| US-R-03 | As a host, I can add a walk-in to the waitlist and quote a realistic range. |
+| US-R-04 | As a host, I can mark a no-show after the grace period.                     |
+| US-R-05 | As a manager, I can set pacing rules and block overbooking.                 |
+
+**Business rules**
+
+| ID      | Rule                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------ |
+| BR-R-01 | Availability considers table combinations, turn-time forecast, pacing, and section load.   |
+| BR-R-02 | Statuses: `pending`, `confirmed`, `seated`, `completed`, `no_show`, `cancelled`.           |
+| BR-R-03 | No-show can be set only after the grace period (default 15 min) and requires confirmation. |
+| BR-R-04 | Wait quotes are ranges (p50–p80), never a single precise number.                           |
+| BR-R-05 | Transactional SMS/email requires consent; marketing requires express consent.              |
+| BR-R-06 | Parties of 8+ require manager approval; deposits are V1.                                   |
+| BR-R-07 | Overbooking is blocked by default; manager override requires a reason.                     |
+| BR-R-08 | Reservation source is tracked: web, phone, walk-in, Google, partner.                       |
+| BR-R-09 | Seating a reservation opens a session and assigns a table atomically.                      |
+| BR-R-10 | Cancellation policy is displayed before confirmation.                                      |
+| BR-R-11 | Duplicate guest detection uses normalized phone and email.                                 |
+| BR-R-12 | Public booking is rate-limited and bot-protected.                                          |
+
+**Edge cases**
+
+- Guest arrives late; table held for grace period, then released with host confirmation.
+- No table available at the requested time; offer nearby slots or waitlist.
+- Duplicate guest with different phone formats; merge flow.
+- DST transition; store UTC, render venue time.
+- Offline: public booking is server-authoritative; host can add local reservations and reconcile.
+- No-show undo within 5 minutes.
+
+**Acceptance criteria**
+
+- [ ] Availability responds in under 500 ms.
+- [ ] Booking confirmation in under 2 seconds.
+- [ ] Double-booking is impossible under concurrent requests.
+- [ ] Reminders send at the configured time with correct locale.
+- [ ] No-show and waitlist metrics populate the dashboard.
+- [ ] Waitlist quote shows a range and updates as the room changes.
+
+### 6.3 Guest CRM
+
+**User stories**
+
+| ID      | Story                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------------ |
+| US-G-01 | As a server, I can see a guest's allergies, VIP status, and preferences before taking the order. |
+| US-G-02 | As a host, I can add a note or tag to a guest profile.                                           |
+| US-G-03 | As a manager, I can merge duplicate guests without losing history.                               |
+| US-G-04 | As a guest, I can request access to or deletion of my data.                                      |
+
+**Business rules**
+
+| ID      | Rule                                                                               |
+| ------- | ---------------------------------------------------------------------------------- |
+| BR-G-01 | One guest per normalized phone/email per tenant.                                   |
+| BR-G-02 | Merging preserves visits, reservations, notes, tags, and consent records.          |
+| BR-G-03 | Consent is recorded per channel and purpose.                                       |
+| BR-G-04 | Allergies are always visible on the guest card and order screen.                   |
+| BR-G-05 | No marketing message without express consent.                                      |
+| BR-G-06 | Guest data is retained 24 months after the last visit unless a legal hold applies. |
+| BR-G-07 | Data export returns JSON/CSV in a structured, commonly used format.                |
+| BR-G-08 | Deletion anonymizes the profile but preserves aggregate financial records.         |
+
+**Edge cases**
+
+- Guest with multiple emails; merge.
+- Allergy added during an open order; warn the server and KDS.
+- Consent withdrawn; stop marketing immediately, keep transactional messages.
+- Guest requests deletion while they have an open reservation; complete service, then anonymize.
+
+**Acceptance criteria**
+
+- [ ] Guest search returns in under 300 ms.
+- [ ] Allergy warning appears on the order screen and KDS ticket.
+- [ ] Merge preserves all history and writes an audit event.
+- [ ] Consent log is exportable.
+- [ ] Data export completes within 30 days (target: 24 hours).
+
+### 6.4 Menu and allergens
+
+**User stories**
+
+| ID      | Story                                                                    |
+| ------- | ------------------------------------------------------------------------ |
+| US-M-01 | As a manager, I can edit the menu in French and English and publish it.  |
+| US-M-02 | As a chef, I can mark items 86 and restore them.                         |
+| US-M-03 | As a guest, I can view the menu and allergen information by QR code.     |
+| US-M-04 | As an owner, I can see contribution margin and menu engineering classes. |
+
+**Business rules**
+
+| ID      | Rule                                                                              |
+| ------- | --------------------------------------------------------------------------------- |
+| BR-M-01 | Prices and costs are integer cents.                                               |
+| BR-M-02 | Every item has a tax class.                                                       |
+| BR-M-03 | Allergens use Canada's 14 priority allergens plus custom entries.                 |
+| BR-M-04 | Modifier groups enforce min/max and required rules.                               |
+| BR-M-05 | Published menu versions are immutable.                                            |
+| BR-M-06 | French and English names are required for published items.                        |
+| BR-M-07 | Items referenced by orders are archived, never hard-deleted.                      |
+| BR-M-08 | 86 status overrides availability without changing the menu.                       |
+| BR-M-09 | Allergen data is a guide, not a guarantee; UI displays a disclaimer.              |
+| BR-M-10 | Menu engineering uses 4–12 normal weeks, excludes tax, and analyzes per category. |
+
+**Edge cases**
+
+- Price change after an order is sent: existing order keeps the old price.
+- Item 86 while in a cart: block send and suggest alternatives.
+- Missing English translation: allow draft, block publish.
+- Allergen conflict in a modifier: warn and require confirmation.
+- Menu publish during service: schedule or require manager confirmation.
+
+**Acceptance criteria**
+
+- [ ] Publishing a menu updates POS/QR in under 60 seconds.
+- [ ] No published item is missing FR/EN names.
+- [ ] Allergen sheet is reachable by QR and printable.
+- [ ] 86 items cannot be added to a new order.
+- [ ] Menu engineering report matches the defined formula.
+
+### 6.5 Ordering and checks
+
+**User stories**
+
+| ID      | Story                                                                       |
+| ------- | --------------------------------------------------------------------------- |
+| US-O-01 | As a server, I can order by seat and course in three taps for common items. |
+| US-O-02 | As a server, I can fire a course and see it on the KDS.                     |
+| US-O-03 | As a server, I can split a check by seat, item, or amount.                  |
+| US-O-04 | As a manager, I can approve a void, comp, or discount with a reason.        |
+| US-O-05 | As a server, I can take an order offline and sync later.                    |
+
+**Business rules**
+
+| ID      | Rule                                                                             |
+| ------- | -------------------------------------------------------------------------------- |
+| BR-O-01 | An order belongs to exactly one open table session.                              |
+| BR-O-02 | Items carry seat and course.                                                     |
+| BR-O-03 | Modifiers are validated against min/max/required.                                |
+| BR-O-04 | Firing sends items to the correct station(s).                                    |
+| BR-O-05 | Void after fire requires a manager role and reason.                              |
+| BR-O-06 | Discounts and comps require a reason; comps require manager approval.            |
+| BR-O-07 | Splits support seat, item, amount, and shared-item allocation.                   |
+| BR-O-08 | A check cannot close with a non-zero balance.                                    |
+| BR-O-09 | Payments are idempotent; retries never double-charge.                            |
+| BR-O-10 | Tips are calculated pre-tax; presets are neutral and uniform; custom is visible. |
+| BR-O-11 | Service charges are configurable and treated as tips when mandatory.             |
+| BR-O-12 | Re-opening a closed check requires manager approval and creates an audit event.  |
+
+**Edge cases**
+
+- Item 86 between add and fire: block and suggest.
+- Split with shared appetizer: allocate by seat count or custom.
+- Merge checks with payments: block until payments are reconciled.
+- Offline send: queue and show "pending sync"; KDS may receive via hub.
+- Duplicate send: idempotency key prevents duplicates.
+- Guest leaves without paying: manager flow, audit, fiscal handling via POS.
+
+**Acceptance criteria**
+
+- [ ] Common item can be added, seat-assigned, and sent in three taps.
+- [ ] Order-to-KDS p95 under 2 seconds on LAN.
+- [ ] Split totals always equal the check total.
+- [ ] Void/comp/discount audit trail is complete.
+- [ ] Offline order syncs without duplicates.
+- [ ] Tip presets are calculated before tax.
+
+### 6.6 KDS
+
+**User stories**
+
+| ID      | Story                                                          |
+| ------- | -------------------------------------------------------------- |
+| US-K-01 | As a cook, I see only my station's tickets, grouped by course. |
+| US-K-02 | As a cook, I can bump a ticket and recall it if needed.        |
+| US-K-03 | As an expo, I can see the whole table and coordinate courses.  |
+| US-K-04 | As a manager, I can see late tickets and station load.         |
+
+**Business rules**
+
+| ID      | Rule                                                                          |
+| ------- | ----------------------------------------------------------------------------- |
+| BR-K-01 | One ticket per station and course.                                            |
+| BR-K-02 | New tickets enter with sound and motion; sound can be muted per device.       |
+| BR-K-03 | Tickets are never deleted; voids require a reason.                            |
+| BR-K-04 | Allergen flags persist until the ticket is bumped.                            |
+| BR-K-05 | Ticket aging thresholds: warning at 8 min, critical at 15 min (configurable). |
+| BR-K-06 | KDS works offline via the venue hub.                                          |
+| BR-K-07 | Expo view shows table, course, and all stations.                              |
+| BR-K-08 | 86 items cannot be fired.                                                     |
+
+**Edge cases**
+
+- KDS tablet disconnects: hub queues tickets; reconnect replays.
+- Printer fallback if KDS is down.
+- Item recalled after bump: reopens ticket with audit.
+- Course fired before previous course is bumped: warn but allow.
+
+**Acceptance criteria**
+
+- [ ] New ticket appears in under 1 second on LAN.
+- [ ] Bump responds in under 300 ms.
+- [ ] Offline KDS continues during a 30-minute WAN outage.
+- [ ] Allergen flags are visible and persistent.
+- [ ] Late-ticket alerts fire at configured thresholds.
+
+### 6.7 86ing
+
+**User stories**
+
+| ID       | Story                                                            |
+| -------- | ---------------------------------------------------------------- |
+| US-86-01 | As a chef, I can mark an item or ingredient 86 in two taps.      |
+| US-86-02 | As a server, I see 86 items immediately and get substitutions.   |
+| US-86-03 | As a manager, I can restore an item and see who 86'd it and why. |
+
+**Business rules**
+
+| ID       | Rule                                                                 |
+| -------- | -------------------------------------------------------------------- |
+| BR-86-01 | 86 requires a reason and an actor.                                   |
+| BR-86-02 | 86 propagates to ordering, KDS, QR menu, POS, and delivery channels. |
+| BR-86-03 | Existing orders are not affected.                                    |
+| BR-86-04 | Restore is explicit and audited.                                     |
+| BR-86-05 | Ingredient-level 86 can disable multiple menu items.                 |
+| BR-86-06 | Propagation target is under 2 minutes.                               |
+
+**Edge cases**
+
+- 86 an item in an open cart: block send, suggest alternatives.
+- 86 while offline: local + hub propagation; sync to cloud on reconnect.
+- POS propagation fails: show warning and retry queue.
+- Auto-restore at next service: configurable, default off.
+
+**Acceptance criteria**
+
+- [ ] 86 propagation to all channels in under 2 minutes.
+- [ ] No new orders can include an 86 item.
+- [ ] Existing orders remain valid.
+- [ ] Audit shows actor, reason, start/end.
+- [ ] Offline 86 syncs correctly.
+
+### 6.8 Payments
+
+**User stories**
+
+| ID      | Story                                                                     |
+| ------- | ------------------------------------------------------------------------- |
+| US-P-01 | As a server, I can send a check to the Moneris terminal and take payment. |
+| US-P-02 | As a server, I can split tender across cards and cash.                    |
+| US-P-03 | As a manager, I can refund or void a payment with approval.               |
+| US-P-04 | As a manager, I can reconcile card batches and cash at close.             |
+
+**Business rules**
+
+| ID      | Rule                                                                      |
+| ------- | ------------------------------------------------------------------------- |
+| BR-P-01 | No card data is stored, logged, or sent to our servers.                   |
+| BR-P-02 | Payment requests are idempotent.                                          |
+| BR-P-03 | Tips are pre-tax; presets are neutral and uniform; custom is visible.     |
+| BR-P-04 | Refunds/voids require manager approval and a reason.                      |
+| BR-P-05 | Offline payments follow Moneris store-and-forward limits.                 |
+| BR-P-06 | Our app never prints a legal Quebec bill during the pilot.                |
+| BR-P-07 | Daily reconciliation compares Moneris batch, POS sales, and our payments. |
+| BR-P-08 | Service charges are treated as tips when mandatory.                       |
+
+**Edge cases**
+
+- Terminal offline or unpaired: fallback to standalone terminal; record manual reference.
+- Payment approved but app times out: reconcile via webhook/readback; never retry blindly.
+- Split tender partially paid: hold check open; show remaining balance.
+- Refund after settlement: follow Moneris flow; record reference.
+- Interac debit refund rules: card-present refund where required.
+
+**Acceptance criteria**
+
+- [ ] Payment result returns in under 5 seconds on LAN.
+- [ ] No duplicate charges under retry.
+- [ ] Split tender totals match the check.
+- [ ] Reconciliation variance under $0.01 per service.
+- [ ] Refund/void audit trail complete.
+
+### 6.9 Reports
+
+**User stories**
+
+| ID       | Story                                                                      |
+| -------- | -------------------------------------------------------------------------- |
+| US-RP-01 | As an owner, I see last night's covers, turns, RevPASH, and check average. |
+| US-RP-02 | As a manager, I see voids, comps, discounts, and 86 impact.                |
+| US-RP-03 | As an owner, I see the menu engineering matrix and recommendations.        |
+| US-RP-04 | As a manager, I can export any report to CSV.                              |
+
+**Business rules**
+
+| ID       | Rule                                                                     |
+| -------- | ------------------------------------------------------------------------ |
+| BR-RP-01 | Reports use venue timezone and exclude tax from revenue where specified. |
+| BR-RP-02 | RevPASH = net revenue ÷ (available seats × hours open).                  |
+| BR-RP-03 | Turn time = session close − session open.                                |
+| BR-RP-04 | Menu engineering uses contribution margin and popularity threshold.      |
+| BR-RP-05 | Data freshness under 5 minutes.                                          |
+| BR-RP-06 | Reports are tenant-scoped and permissioned.                              |
+| BR-RP-07 | Exports are signed URLs with expiry.                                     |
+
+**Edge cases**
+
+- Split shifts or closed sections: exclude from available seats/hours.
+- Comps: reduce net revenue but keep item counts.
+- Refunds: adjust net revenue on the original service date.
+- DST: use venue-local day boundaries.
+
+**Acceptance criteria**
+
+- [ ] Daily summary matches POS within 1%.
+- [ ] Menu engineering matches the formula and flags outliers.
+- [ ] CSV export works for every report.
+- [ ] Charts are accessible and color-blind safe.
+- [ ] Report queries p95 under 1 second for a single venue.
+
+### 6.10 Settings and admin
+
+**User stories**
+
+| ID      | Story                                                                   |
+| ------- | ----------------------------------------------------------------------- |
+| US-A-01 | As an owner, I can invite staff and assign roles.                       |
+| US-A-02 | As a manager, I can configure taxes, service charges, and receipt text. |
+| US-A-03 | As an owner, I can connect Lightspeed, Moneris, Twilio, and QuickBooks. |
+| US-A-04 | As an owner, I can export or delete my data.                            |
+
+**Business rules**
+
+| ID      | Rule                                                                     |
+| ------- | ------------------------------------------------------------------------ |
+| BR-A-01 | Roles: owner, GM, manager, host, server, bartender, kitchen, accountant. |
+| BR-A-02 | Permissions are enforced server-side, not only in UI.                    |
+| BR-A-03 | Tax profile: GST 5%, QST 9.975%, configurable per item class.            |
+| BR-A-04 | Integration credentials are encrypted and never returned to clients.     |
+| BR-A-05 | Feature flags are tenant/venue scoped.                                   |
+| BR-A-06 | Audit log is append-only and exportable.                                 |
+| BR-A-07 | Billing is Stripe Billing; plans and seats are metered.                  |
+
+**Acceptance criteria**
+
+- [ ] RBAC matrix passes automated tests.
+- [ ] Integration secrets are encrypted at rest.
+- [ ] Tax calculation matches Quebec rules.
+- [ ] Audit log captures role changes and settings changes.
+- [ ] Data export/deletion workflows are documented and tested.
+
+### 6.11 Offline and sync
+
+**User stories**
+
+| ID      | Story                                                         |
+| ------- | ------------------------------------------------------------- |
+| US-S-01 | As a server, I can keep taking orders during a WAN outage.    |
+| US-S-02 | As a host, I can seat guests and manage the waitlist offline. |
+| US-S-03 | As a manager, I can see sync status and resolve conflicts.    |
+
+**Business rules**
+
+| ID      | Rule                                                              |
+| ------- | ----------------------------------------------------------------- |
+| BR-S-01 | The venue hub is the local authority during a WAN outage.         |
+| BR-S-02 | All local writes use idempotency keys.                            |
+| BR-S-03 | Reservations, payments, and fiscal docs are server-authoritative. |
+| BR-S-04 | Table state uses per-field last-write-wins.                       |
+| BR-S-05 | Conflicts are logged and visible to managers.                     |
+| BR-S-06 | UI states: online, syncing, offline, conflict.                    |
+| BR-S-07 | No duplicate orders/payments after reconnect.                     |
+| BR-S-08 | Fiscal catch-up follows the SRS rules.                            |
+
+**Acceptance criteria**
+
+- [ ] 30-minute WAN outage test passes.
+- [ ] Orders continue on LAN during outage.
+- [ ] Sync restores without duplicates.
+- [ ] Conflict log is visible and resolvable.
+- [ ] KDS and printers continue via hub.
+
+### 6.12 Integrations
+
+**User stories**
+
+| ID      | Story                                                          |
+| ------- | -------------------------------------------------------------- |
+| US-I-01 | As a manager, I can connect Lightspeed and see sync status.    |
+| US-I-02 | As a server, I can send a check to Moneris and get the result. |
+| US-I-03 | As a host, reservation confirmations send by SMS/email.        |
+| US-I-04 | As an accountant, daily sales export to QuickBooks.            |
+
+**Business rules**
+
+| ID      | Rule                                                                |
+| ------- | ------------------------------------------------------------------- |
+| BR-I-01 | OAuth tokens are encrypted at rest and refreshed automatically.     |
+| BR-I-02 | Webhooks are signature-verified.                                    |
+| BR-I-03 | Failed jobs retry with exponential backoff and a dead-letter queue. |
+| BR-I-04 | External IDs are unique per provider and deduped.                   |
+| BR-I-05 | Manual resync is available and audited.                             |
+| BR-I-06 | Integration errors are visible in the UI with a retry action.       |
+| BR-I-07 | No cross-tenant credentials or data.                                |
+
+**Acceptance criteria**
+
+- [ ] Lightspeed menu and order sync pass sandbox tests.
+- [ ] Moneris payment and refund pass sandbox tests.
+- [ ] SMS/email delivery status is recorded.
+- [ ] QuickBooks export matches daily close.
+- [ ] Integration failures alert and recover.
+
+---
+
+## 7. Compliance and security
+
+### 7.1 Quebec WEB-SRM
+
+| Requirement                                                          | Product response                                                     |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Covered restaurants must use a certified SRS compatible with WEB-SRM | Pilot uses a certified POS/SRS; our app does not produce legal bills |
+| Every customer gets a bill produced by the certified SRS             | Checkout is completed in the certified POS; our app reads status     |
+| Transaction data sent to WEB-SRM                                     | Handled by the certified SRS                                         |
+| 48-hour catch-up if transmission fails                               | SRS responsibility; our runbook documents the process                |
+| Records kept 6 years                                                 | Fiscal documents referenced and retained per policy                  |
+| Certification per OS and version                                     | Phase 2 scope; fiscal adapter boundary ready                         |
+
+**Pilot rule:** no receipt, bill, or invoice template in our app may be presented as a legal Quebec bill.
+
+### 7.2 GST/QST
+
+- GST 5%; QST 9.975%.
+- Tax engine supports per-item tax classes and exemptions.
+- Prices displayed before tax with "plus taxes" disclosure where applicable.
+- Receipts produced by the certified SRS.
+- Accounting export separates GST/QST.
+
+### 7.3 Tips (Quebec)
+
+- Tip suggestions calculated on the pre-tax amount.
+- Suggestions are neutral and uniform; custom amount is always visible.
+- Service charges are treated as tips when mandatory.
+- No employer-imposed tip-sharing; employees set up pooling with majority consent.
+- Card fees are not deducted from tips.
+- Tip payout reports support employee-led pooling.
+
+### 7.4 Bill 96 (French language)
+
+- French-first UI; `fr-CA` default.
+- Menus, wine lists, receipts, invoices, and online ordering available in French.
+- Bilingual displays give French markedly predominant treatment (at least twice the space/time where applicable).
+- Translation QA before publish; no missing French strings in critical paths.
+- Contracts and legal documents reviewed by Quebec counsel.
+
+### 7.5 Law 25 (privacy)
+
+- Privacy impact assessment before pilot go-live.
+- Consent per channel and purpose; consent log.
+- Access, correction, and portability requests supported.
+- Breach notification playbook.
+- Retention schedule; deletion/anonymization jobs.
+- Privacy officer named; DPA and subprocessor list.
+- Canadian data region preferred; cross-border transfers disclosed.
+
+### 7.6 CASL
+
+- Express or implied consent before commercial electronic messages.
+- Identification and unsubscribe in every marketing message.
+- Transactional messages separated from marketing.
+- Consent records retained and exportable.
+
+### 7.7 Allergens
+
+- Canada's 14 priority allergens plus custom entries.
+- Recipe-level allergen matrix; chef validation.
+- Allergy flag on guest profile, order, and KDS.
+- Server confirmation script; QR allergen sheet.
+- Disclaimer: allergen information is a guide; guests must inform staff.
+- Incident protocol in the runbook.
+
+### 7.8 PCI DSS
+
+- SAQ C scope; no card data stored, processed, or transmitted by our servers.
+- Semi-integrated Moneris terminals; P2PE where available.
+- MFA for admin access; least privilege; network segmentation.
+- Annual pen test; dependency scanning; secure SDLC.
+- Incident response and card-brand notification procedures.
+
+### 7.9 Accessibility
+
+- WCAG 2.2 AA target.
+- Keyboard navigation on web; focus visible.
+- Screen-reader labels for all controls.
+- 44×44 pt touch targets.
+- Contrast 4.5:1 body, 3:1 large/UI.
+- Reduced motion; no flashing.
+- Color never the only status indicator.
+
+### 7.10 Records retention
+
+- Fiscal records: 6 years (Revenu Québec).
+- Reservation/guest data: 24 months after last visit unless legal hold.
+- Audit logs: 24 months minimum.
+- Payment references: 7 years for accounting.
+- Backups: 35 days PITR; monthly archive 12 months.
+
+### 7.11 Security controls
+
+- Tenant isolation via Postgres RLS + automated tests.
+- RBAC enforced server-side.
+- Argon2 password hashing; TOTP MFA for privileged roles.
+- TLS 1.2+; encryption at rest.
+- Secrets manager; no secrets in repo/logs.
+- Rate limiting; bot protection on public booking.
+- CSP, CORS allowlist, secure cookies.
+- Dependency scanning; SAST; secret scanning.
+- Audit log append-only.
+- Backups and restore drills.
+- Incident response runbook.
+
+### 7.12 PIA checklist (pilot)
+
+- [ ] Data map: what is collected, why, where stored, who accesses.
+- [ ] Necessity and proportionality assessment.
+- [ ] Consent and notice review.
+- [ ] Retention and deletion schedule.
+- [ ] Access/portability process.
+- [ ] Security safeguards.
+- [ ] Cross-border transfer review.
+- [ ] Subprocessor list and DPAs.
+- [ ] Breach notification procedure.
+- [ ] Privacy officer sign-off.
+
+---
+
+## 8. Implementation plan
+
+### 8.1 Schedule overview
+
+- **Kickoff:** Monday, 2026-12-14 (Week 1; implementation began 2026-12-15). Re-anchored from 2027-01-04 at the user's request.
+- **Duration:** 18 weeks.
+- **MVP:** pilot live and stable for two weeks, target **2027-04-16**.
+- **Schedule rule:** dates assume one focused engineering stream. Parallel work can compress; slippage must be recorded in the Progress Tracker.
+
+| Week | Dates (2026–27) | Milestone | Steps   | Focus                                            |
+| ---: | --------------- | --------- | ------- | ------------------------------------------------ |
+|    1 | Dec 14–18       | M0        | 001–004 | Monorepo, local stack, design system, app shells |
+|    2 | Dec 21–25       | M0        | 005–007 | Auth/tenancy, CI, core schema                    |
+|    3 | Dec 28–Jan 1    | M1        | 008–009 | Floor plan editor, host board                    |
+|    4 | Jan 4–8         | M1        | 010–011 | Reservations, guest CRM                          |
+|    5 | Jan 11–15       | M1        | 012–014 | Menu, dashboard, real-time                       |
+|    6 | Jan 18–22       | M2        | 015–016 | Server ordering, checks/splits                   |
+|    7 | Jan 25–29       | M2        | 017–018 | KDS, 86 board                                    |
+|    8 | Feb 1–5         | M2        | 019–020 | Offline sync, venue hub                          |
+|    9 | Feb 8–12        | M3        | 021–022 | Printing, Lightspeed integration                 |
+|   10 | Feb 15–19       | M3        | 023–024 | Moneris, payment flow                            |
+|   11 | Feb 22–26       | M3        | 025–027 | Reports, QuickBooks, notifications               |
+|   12 | Mar 1–5         | M4        | 028–030 | Training mode, security, compliance              |
+|   13 | Mar 8–12        | M4        | 031–033 | Accessibility, reliability, observability        |
+|   14 | Mar 15–19       | M4        | 034–035 | Runbooks, shadow service                         |
+|   15 | Mar 22–26       | M5        | 036     | Go-live                                          |
+|   16 | Mar 29–Apr 2    | M5        | 037     | Live week 1 + mid-pilot review                   |
+|   17 | Apr 5–9         | M5        | 038     | Live week 2 + evaluation                         |
+|   18 | Apr 12–16       | M6        | 039–040 | Scale decision, backlog                          |
+
+### 8.2 Milestones
+
+| Milestone | Name                    | Exit criteria                                                        |
+| --------- | ----------------------- | -------------------------------------------------------------------- |
+| **M0**    | Foundation              | Repo, CI, design system, auth/tenancy, schema, seed data             |
+| **M1**    | Core Domain             | Floor, host board, reservations, guests, menu, dashboard             |
+| **M2**    | Service Flow            | Ordering, checks/splits, KDS, 86, offline, hub                       |
+| **M3**    | Integrations & Payments | Printing, Lightspeed, Moneris, reports, accounting, notifications    |
+| **M4**    | Pilot Hardening         | Training, security, compliance, accessibility, reliability, runbooks |
+| **M5**    | Pilot Live              | Go-live, two weeks of service, acceptance metrics                    |
+| **M6**    | Scale Decision          | Evaluation report, scale/no-scale decision, next backlog             |
+
+### 8.3 Progress tracker
+
+> Update status and dates after every step. The first `TODO` with satisfied dependencies is the next step. `Done` holds the completion date (or `—`).
+
+|   # | Step                              | Milestone | Week | Est. | Depends on    | Status | Done       |
+| --: | --------------------------------- | --------- | ---: | ---: | ------------- | ------ | ---------- |
+| 001 | Initialize monorepo and tooling   | M0        |    1 |   1d | —             | `DONE` | 2026-12-15 |
+| 002 | Local stack and database          | M0        |    1 |   1d | 001           | `TODO` | —          |
+| 003 | Design system primitives          | M0        |    1 |   2d | 001           | `TODO` | —          |
+| 004 | App shells and i18n               | M0        |    1 |   1d | 003           | `TODO` | —          |
+| 005 | Auth, tenancy, RBAC               | M0        |    2 |   2d | 002           | `TODO` | —          |
+| 006 | CI/CD, observability, seed        | M0        |    2 |   1d | 001, 002      | `TODO` | —          |
+| 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `TODO` | —          |
+| 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `TODO` | —          |
+| 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `TODO` | —          |
+| 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `TODO` | —          |
+| 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `TODO` | —          |
+| 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `TODO` | —          |
+| 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `TODO` | —          |
+| 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `TODO` | —          |
+| 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `TODO` | —          |
+| 016 | Check management and splits       | M2        |    6 |   2d | 015           | `TODO` | —          |
+| 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `TODO` | —          |
+| 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `TODO` | —          |
+| 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `TODO` | —          |
+| 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `TODO` | —          |
+| 021 | Printing                          | M3        |    9 |   2d | 020           | `TODO` | —          |
+| 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `TODO` | —          |
+| 023 | Moneris integration               | M3        |   10 |   3d | 020           | `TODO` | —          |
+| 024 | Payment and check presentment     | M3        |   10 |   2d | 016, 023      | `TODO` | —          |
+| 025 | Reports v2                        | M3        |   11 |   2d | 016, 022      | `TODO` | —          |
+| 026 | QuickBooks and daily close        | M3        |   11 |   2d | 024, 025      | `TODO` | —          |
+| 027 | Notifications                     | M3        |   11 |   1d | 010, 011      | `TODO` | —          |
+| 028 | Training mode and demo data       | M4        |   12 |   1d | 026, 027      | `TODO` | —          |
+| 029 | Security hardening                | M4        |   12 |   2d | 005, 028      | `TODO` | —          |
+| 030 | Privacy and compliance            | M4        |   12 |   2d | 029           | `TODO` | —          |
+| 031 | Accessibility and performance     | M4        |   13 |   2d | 028           | `TODO` | —          |
+| 032 | Reliability and chaos tests       | M4        |   13 |   2d | 019, 020, 024 | `TODO` | —          |
+| 033 | Observability and support tooling | M4        |   13 |   1d | 006, 032      | `TODO` | —          |
+| 034 | Pilot runbooks                    | M4        |   14 |   1d | 033           | `TODO` | —          |
+| 035 | Shadow service                    | M4        |   14 |   4d | 034           | `TODO` | —          |
+| 036 | Go-live                           | M5        |   15 |   5d | 035           | `TODO` | —          |
+| 037 | Live week 1 and mid-pilot review  | M5        |   16 |   5d | 036           | `TODO` | —          |
+| 038 | Live week 2 and evaluation        | M5        |   17 |   5d | 037           | `TODO` | —          |
+| 039 | Scale decision and roadmap        | M6        |   18 |   2d | 038           | `TODO` | —          |
+| 040 | Post-MVP backlog grooming         | M6        |   18 |   2d | 039           | `TODO` | —          |
+
+### 8.3.1 Step log
+
+| Date       | Step       | Result | Evidence                                                                                                                                                                       |
+| ---------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-15 | `STEP-001` | `DONE` | Monorepo scaffolded; `pnpm install`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e` passed (Node 24.21.0 local, pnpm 9.15.9); commit in Git history |
+
+### 8.4 Detailed steps
+
+#### STEP-001 — Initialize monorepo and tooling
+
+- **Milestone:** M0 · **Week:** 1 · **Estimate:** 1 day · **Depends on:** none · **Status:** `DONE` · **Completed:** 2026-12-15
+
+**Objective:** Create the monorepo skeleton and enforce quality gates from day one.
+
+**Scope:** pnpm workspaces, Turborepo, TypeScript strict, Biome, Vitest, Playwright, Node 22, `.editorconfig`, `.gitignore`, `.nvmrc`, `README.md`, `PLAN.md` link. Create `apps/web`, `apps/tablet`, `apps/kds`, `apps/hub`, `apps/api`, and `packages/*` placeholders.
+
+**Deliverables:** Root `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`, `biome.json`, `vitest.config.ts`, `playwright.config.ts`, workspace packages, initial commit.
+
+**Acceptance criteria:**
+
+- [x] `pnpm install` succeeds from a clean checkout.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` succeed.
+- [x] `pnpm build` succeeds for all apps/packages.
+- [x] No app contains business logic yet.
+- [x] README explains the repo layout and plan workflow.
+
+**Verification:**
+
+```bash
+pnpm install
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+**Notes:** Use exact versions in `package.json`; no `latest`. Do not add UI libraries beyond the fixed stack.
+
+**Completed (2026-12-15):** Tooling pinned to exact versions. `apps/api` placeholder added (see decision log). Local runtime is Node 24.21.0; `.nvmrc` and CI target Node 22 and `engines` accepts `>=22`. Evidence: `pnpm lint`, `pnpm typecheck`, `pnpm test` (workspace smoke suite), `pnpm build` (Turborepo, 14 workspaces), `pnpm test:e2e` (Playwright runner smoke). No runtime dependencies and no business logic in any app.
+
+---
+
+#### STEP-002 — Local stack and database
+
+- **Milestone:** M0 · **Week:** 1 · **Estimate:** 1 day · **Depends on:** 001 · **Status:** `TODO`
+
+**Objective:** One command starts Postgres, Redis, MinIO, and Mailpit; migrations and seed run locally.
+
+**Scope:** `docker-compose.yml`, `.env.example`, Drizzle setup, migration scripts, seed script, health check endpoint, Makefile or `pnpm` scripts.
+
+**Deliverables:** `pnpm dev:infra`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:reset`, health endpoint, connection pooling config.
+
+**Acceptance criteria:**
+
+- [ ] `pnpm dev:infra` starts all services.
+- [ ] `pnpm db:migrate` creates the schema.
+- [ ] `pnpm db:seed` is idempotent.
+- [ ] `pnpm db:reset` rebuilds from scratch.
+- [ ] Health endpoint reports DB/Redis status.
+
+**Verification:**
+
+```bash
+pnpm dev:infra
+pnpm db:migrate
+pnpm db:seed
+pnpm db:reset
+curl http://localhost:3001/health
+```
+
+---
+
+#### STEP-003 — Design system primitives
+
+- **Milestone:** M0 · **Week:** 1 · **Estimate:** 2 days · **Depends on:** 001 · **Status:** `TODO`
+
+**Objective:** Implement the tokens and core components from `DESIGN.md` so every screen is built from the same system.
+
+**Scope:** CSS variables, Tailwind preset, fonts, motion tokens, Radix primitives, `packages/ui`, Storybook, visual regression baseline.
+
+**Components:** Button, IconButton, Input, Textarea, Select, Combobox, Checkbox, Switch, Radio, Badge, StatusDot, Card, Stat, Tabs, SegmentedControl, Dialog, Sheet, Drawer, Toast, Tooltip, Popover, Avatar, Progress, Skeleton, EmptyState, DataTable, CommandPalette.
+
+**Acceptance criteria:**
+
+- [ ] Every component has variants, sizes, states, and keyboard behavior.
+- [ ] Light and dark themes match `DESIGN.md`.
+- [ ] Focus rings, disabled states, and loading states are implemented.
+- [ ] Storybook builds and every component has stories.
+- [ ] No hard-coded colors outside tokens.
+
+**Verification:**
+
+```bash
+pnpm --filter @vif/ui storybook
+pnpm --filter @vif/ui build
+pnpm test
+```
+
+---
+
+#### STEP-004 — App shells and i18n
+
+- **Milestone:** M0 · **Week:** 1 · **Estimate:** 1 day · **Depends on:** 003 · **Status:** `TODO`
+
+**Objective:** Create navigable shells for manager web, tablet host/server, and KDS, with FR/EN and theme support.
+
+**Scope:** Next.js route groups, Expo Router tabs, KDS full-screen route, error boundaries, loading skeletons, i18n providers, locale switcher, theme provider.
+
+**Acceptance criteria:**
+
+- [ ] Manager web loads with sidebar/top bar and placeholder pages.
+- [ ] Tablet app loads host and server tabs.
+- [ ] KDS loads full-screen dark shell.
+- [ ] FR/EN switch works without reload.
+- [ ] No critical string is hard-coded.
+
+**Verification:**
+
+```bash
+pnpm --filter web dev
+pnpm --filter tablet start
+pnpm --filter kds dev
+pnpm test
+```
+
+---
+
+#### STEP-005 — Auth, tenancy, RBAC
+
+- **Milestone:** M0 · **Week:** 2 · **Estimate:** 2 days · **Depends on:** 002 · **Status:** `TODO`
+
+**Objective:** Secure login, tenant/venue membership, roles, and Postgres RLS.
+
+**Scope:** Users, sessions, Argon2, TOTP MFA, invite flow, memberships, roles, permission matrix, RLS policies, audit base, tenant isolation tests.
+
+**Acceptance criteria:**
+
+- [ ] Login/logout/MFA work.
+- [ ] Owner can invite staff and assign roles.
+- [ ] RLS blocks cross-tenant reads/writes in automated tests.
+- [ ] Permissions enforced server-side.
+- [ ] Audit event on role change and login.
+
+**Verification:**
+
+```bash
+pnpm test:auth
+pnpm test:rls
+pnpm test:e2e -- auth
+```
+
+---
+
+#### STEP-006 — CI/CD, observability, seed
+
+- **Milestone:** M0 · **Week:** 2 · **Estimate:** 1 day · **Depends on:** 001, 002 · **Status:** `TODO`
+
+**Objective:** Every PR runs quality gates; staging deploys automatically; errors and traces are visible.
+
+**Scope:** GitHub Actions, preview/staging/prod environments, Sentry, OpenTelemetry, pino, feature flags, status checks, seed runner scaffold (the full Maison Orme dataset is built in STEP-007 once the schema exists).
+
+**Acceptance criteria:**
+
+- [ ] PR runs lint, typecheck, unit, integration, E2E, build.
+- [ ] Staging deploys on merge to `main`.
+- [ ] Sentry receives a test error.
+- [ ] Trace appears in the observability backend.
+- [ ] Seed runner executes and is wired to `pnpm db:seed`; full Maison Orme dataset loads after STEP-007.
+
+**Verification:**
+
+```bash
+git push
+# CI green
+curl https://staging.api.vif.app/health
+```
+
+---
+
+#### STEP-007 — Core schema and migrations
+
+- **Milestone:** M0 · **Week:** 2 · **Estimate:** 2 days · **Depends on:** 002, 005 · **Status:** `TODO`
+
+**Objective:** Implement the MVP data model, invariants, and repository helpers.
+
+**Scope:** Tables from section 4, Drizzle schema, migrations, RLS, indexes, money/timestamp conventions, seed, repository layer, invariant tests.
+
+**Acceptance criteria:**
+
+- [ ] All MVP entities exist with FKs and indexes.
+- [ ] RLS enabled on every tenant table.
+- [ ] One-open-session and payment-sum invariants enforced in DB or service.
+- [ ] Migrations run forward and reset cleanly.
+- [ ] Seed produces a usable Maison Orme dataset.
+
+**Verification:**
+
+```bash
+pnpm db:migrate
+pnpm db:seed
+pnpm test:db
+```
+
+---
+
+#### STEP-008 — Floor plan editor
+
+- **Milestone:** M1 · **Week:** 3 · **Estimate:** 3 days · **Depends on:** 007 · **Status:** `TODO`
+
+**Objective:** Let managers design rooms, sections, tables, and joins on web; publish versions to devices.
+
+**Scope:** Konva canvas, grid/snap, table palette, shapes, seats, rotation, joins, sections, undo/redo, draft/publish, version history, preview.
+
+**Acceptance criteria:**
+
+- [ ] Create/edit/delete floors, sections, tables, joins.
+- [ ] Drag, resize, rotate, snap, multi-select, undo/redo.
+- [ ] Publish creates an immutable version and notifies devices.
+- [ ] Validation prevents overlapping tables and invalid joins.
+- [ ] Host board renders the published layout.
+
+**Verification:**
+
+```bash
+pnpm --filter web test -- floor-plan
+pnpm test:e2e -- floor-plan
+```
+
+---
+
+#### STEP-009 — Host board
+
+- **Milestone:** M1 · **Week:** 3 · **Estimate:** 2 days · **Depends on:** 007, 008 · **Status:** `TODO`
+
+**Objective:** Give the host a live, readable room view with seating, waitlist, and reservations.
+
+**Scope:** iPad host screen, table states, timers, covers, server, section balance, seat/transfer/merge, waitlist rail, reservation timeline, status pill.
+
+**Acceptance criteria:**
+
+- [ ] All tables render with state, covers, server, elapsed time.
+- [ ] Seat, transfer, and merge work with audit.
+- [ ] Waitlist and reservations are visible side by side.
+- [ ] Optimistic updates reconcile with server.
+- [ ] Readable at 1.5 m; 44pt targets.
+
+**Verification:**
+
+```bash
+pnpm --filter tablet test -- host
+pnpm test:e2e -- host-board
+```
+
+---
+
+#### STEP-010 — Reservation engine
+
+- **Milestone:** M1 · **Week:** 4 · **Estimate:** 3 days · **Depends on:** 007, 009 · **Status:** `TODO`
+
+**Objective:** Manage the book, availability, pacing, public booking, and no-shows.
+
+**Scope:** Reservation CRUD, availability algorithm, table combos, pacing, public booking page, confirmations, reminders, no-show flow, source tracking.
+
+**Acceptance criteria:**
+
+- [ ] Availability considers party size, turn time, pacing, sections.
+- [ ] Public booking works in FR/EN and prevents double-booking.
+- [ ] Host can move/seat/cancel/no-show.
+- [ ] Confirmation and reminder templates send.
+- [ ] No-show metrics populate.
+
+**Verification:**
+
+```bash
+pnpm test -- reservations
+pnpm test:e2e -- booking
+```
+
+---
+
+#### STEP-011 — Guest CRM
+
+- **Milestone:** M1 · **Week:** 4 · **Estimate:** 2 days · **Depends on:** 007, 010 · **Status:** `TODO`
+
+**Objective:** Give staff guest context and give the business a clean guest database.
+
+**Scope:** Profiles, search, tags, allergies, VIP, consent, notes, visit history, merge duplicates, data export.
+
+**Acceptance criteria:**
+
+- [ ] Search by name/phone/email under 300 ms.
+- [ ] Allergy/VIP visible on guest card and order.
+- [ ] Merge preserves history and consent.
+- [ ] Consent log records channel/purpose.
+- [ ] Export produces structured JSON/CSV.
+
+**Verification:**
+
+```bash
+pnpm test -- guests
+pnpm test:e2e -- guest-merge
+```
+
+---
+
+#### STEP-012 — Menu builder and allergens
+
+- **Milestone:** M1 · **Week:** 5 · **Estimate:** 3 days · **Depends on:** 007 · **Status:** `TODO`
+
+**Objective:** Build, translate, publish, and cost the menu, with allergens and modifiers.
+
+**Scope:** Categories, items, modifiers, allergens, tax classes, daypart/channel pricing, images, FR/EN, draft/publish, archive, QR menu, allergen sheet.
+
+**Acceptance criteria:**
+
+- [ ] CRUD for categories/items/modifiers.
+- [ ] FR/EN required for publish.
+- [ ] Allergen matrix and QR sheet render.
+- [ ] Publish creates a version and emits an event.
+- [ ] Cost and price feed menu engineering.
+
+**Verification:**
+
+```bash
+pnpm test -- menu
+pnpm test:e2e -- menu-publish
+```
+
+---
+
+#### STEP-013 — Manager dashboard v1
+
+- **Milestone:** M1 · **Week:** 5 · **Estimate:** 1 day · **Depends on:** 007, 009 · **Status:** `TODO`
+
+**Objective:** Show the owner what happened last service at a glance.
+
+**Scope:** Covers, turns, RevPASH, check average, sales mix, waitlist, no-shows, date filter, CSV export.
+
+**Acceptance criteria:**
+
+- [ ] Dashboard loads under 2 seconds.
+- [ ] Metrics match the defined formulas.
+- [ ] Date filter and timezone correct.
+- [ ] Empty/loading/error states designed.
+- [ ] CSV export works.
+
+**Verification:**
+
+```bash
+pnpm test -- dashboard
+pnpm test:e2e -- dashboard
+```
+
+---
+
+#### STEP-014 — Real-time layer
+
+- **Milestone:** M1 · **Week:** 5 · **Estimate:** 1 day · **Depends on:** 004, 007 · **Status:** `TODO`
+
+**Objective:** Keep host, server, KDS, and manager in sync with low-latency events.
+
+**Scope:** Socket.IO gateway, Redis adapter, venue rooms, auth handshake, event contracts, reconnect/replay, presence, optimistic helpers.
+
+**Acceptance criteria:**
+
+- [ ] Table/order/KDS events fan out to the right venue only.
+- [ ] Reconnect replays missed events.
+- [ ] Presence shows who is viewing.
+- [ ] Unauthorized sockets are rejected.
+- [ ] Event latency p95 under 300 ms on LAN.
+
+**Verification:**
+
+```bash
+pnpm test:realtime
+pnpm test:load -- sockets
+```
+
+---
+
+#### STEP-015 — Server ordering app
+
+- **Milestone:** M2 · **Week:** 6 · **Estimate:** 3 days · **Depends on:** 007, 009, 014 · **Status:** `TODO`
+
+**Objective:** Let servers take accurate orders by seat and course, fast.
+
+**Scope:** Table/seat selection, menu search, categories, favorites, item detail, modifiers, course, hold/fire, send, cart, allergen warnings, offline queue.
+
+**Acceptance criteria:**
+
+- [ ] Common item added, seat-assigned, and sent in three taps.
+- [ ] Modifiers enforce min/max/required.
+- [ ] Allergen warning appears before send.
+- [ ] Send creates order/items and emits events.
+- [ ] Offline send queues with pending state.
+
+**Verification:**
+
+```bash
+pnpm --filter tablet test -- ordering
+pnpm test:e2e -- order-send
+```
+
+---
+
+#### STEP-016 — Check management and splits
+
+- **Milestone:** M2 · **Week:** 6 · **Estimate:** 2 days · **Depends on:** 015 · **Status:** `TODO`
+
+**Objective:** Handle real-world checks: transfer, merge, split, discount, comp, void, close.
+
+**Scope:** Check lifecycle, split by seat/item/amount, shared-item allocation, discounts/comps/voids with approval, audit, re-open.
+
+**Acceptance criteria:**
+
+- [ ] Split totals equal check total.
+- [ ] Shared items allocate correctly.
+- [ ] Void/comp/discount require reason and role.
+- [ ] Re-open requires manager approval.
+- [ ] Audit trail complete.
+
+**Verification:**
+
+```bash
+pnpm test -- checks
+pnpm test:e2e -- split-check
+```
+
+---
+
+#### STEP-017 — Kitchen display system
+
+- **Milestone:** M2 · **Week:** 7 · **Estimate:** 3 days · **Depends on:** 015 · **Status:** `TODO`
+
+**Objective:** Replace paper tickets with a fast, legible, station-based KDS.
+
+**Scope:** Station routing, tickets by course, bump/recall, timers, all-day counts, expo view, allergen flags, sound, offline via hub.
+
+**Acceptance criteria:**
+
+- [ ] New ticket appears under 1 second on LAN.
+- [ ] Bump/recall work and are audited.
+- [ ] Allergen flags persist.
+- [ ] Sound can be muted per device.
+- [ ] KDS continues offline via hub.
+
+**Verification:**
+
+```bash
+pnpm --filter kds test
+pnpm test:e2e -- kds
+```
+
+---
+
+#### STEP-018 — 86 board and propagation
+
+- **Milestone:** M2 · **Week:** 7 · **Estimate:** 2 days · **Depends on:** 017 · **Status:** `TODO`
+
+**Objective:** Stop selling what the kitchen cannot produce, everywhere, within two minutes.
+
+**Scope:** 86 create/restore, reason, ingredient-level 86, ordering block, KDS block, QR menu, POS sync hook, audit.
+
+**Acceptance criteria:**
+
+- [ ] 86 in two taps.
+- [ ] New orders blocked; existing unaffected.
+- [ ] Propagation to KDS/QR/POS under 2 minutes.
+- [ ] Restore audited.
+- [ ] Offline 86 syncs.
+
+**Verification:**
+
+```bash
+pnpm test -- 86
+pnpm test:e2e -- 86-propagation
+```
+
+---
+
+#### STEP-019 — Offline-first sync
+
+- **Milestone:** M2 · **Week:** 8 · **Estimate:** 3 days · **Depends on:** 014, 015 · **Status:** `TODO`
+
+**Objective:** Keep service running through WAN outages without duplicates or lost orders.
+
+**Scope:** PowerSync schema, local SQLite, outbox, idempotency, conflict log, sync status UI, retry/backoff, replay.
+
+**Acceptance criteria:**
+
+- [ ] 30-minute WAN outage: orders continue.
+- [ ] Sync restores without duplicates.
+- [ ] Conflicts are logged and visible.
+- [ ] UI shows online/syncing/offline/conflict.
+- [ ] Server-authoritative domains protected.
+
+**Verification:**
+
+```bash
+pnpm test:sync
+pnpm test:chaos -- wan-outage
+```
+
+---
+
+#### STEP-020 — Venue Hub
+
+- **Milestone:** M2 · **Week:** 8 · **Estimate:** 2 days · **Depends on:** 019 · **Status:** `TODO`
+
+**Objective:** Run a local appliance that keeps tablets, KDS, printers, and sync alive on LAN.
+
+**Scope:** Fastify service, local DB, WebSocket, mDNS discovery, health, print spooler, sync agent, launchd/systemd installer, logs.
+
+**Acceptance criteria:**
+
+- [ ] Hub starts on a Mac mini and survives reboot.
+- [ ] Tablets discover it on LAN.
+- [ ] Health endpoint and logs.
+- [ ] Sync continues through WAN outage.
+- [ ] Installer documented.
+
+**Verification:**
+
+```bash
+pnpm --filter hub build
+pnpm --filter hub start
+curl http://hub.local:4000/health
+```
+
+---
+
+#### STEP-021 — Printing
+
+- **Milestone:** M3 · **Week:** 9 · **Estimate:** 2 days · **Depends on:** 020 · **Status:** `TODO`
+
+**Objective:** Print kitchen tickets and non-fiscal receipts reliably, with fallback.
+
+**Scope:** ESC/POS templates, Epson/Star support, station routing, retry, printer status, test emulator, fallback to KDS.
+
+**Acceptance criteria:**
+
+- [ ] Kitchen ticket prints on Epson and Star.
+- [ ] Failed print retries and alerts.
+- [ ] Printer status visible.
+- [ ] Template is FR/EN and allergen-aware.
+- [ ] No legal bill template.
+
+**Verification:**
+
+```bash
+pnpm test:print
+pnpm --filter hub test -- printer
+```
+
+---
+
+#### STEP-022 — Lightspeed integration
+
+- **Milestone:** M3 · **Week:** 9 · **Estimate:** 3 days · **Depends on:** 012, 020 · **Status:** `TODO`
+
+**Objective:** Sync menu/tables/orders/checks/payments/sales with the certified POS.
+
+**Scope:** OAuth2, token refresh, menu sync, table mapping, order injection, check status, sales readback, webhooks, retries, dead-letter, sync status UI.
+
+**Acceptance criteria:**
+
+- [ ] OAuth connect/disconnect works.
+- [ ] Menu publish syncs to Lightspeed.
+- [ ] Order injection creates/updates a check.
+- [ ] Payment/sales readback reconciles.
+- [ ] Errors visible and retryable.
+
+**Verification:**
+
+```bash
+pnpm test:integration -- lightspeed
+pnpm test:e2e -- pos-sync
+```
+
+---
+
+#### STEP-023 — Moneris integration
+
+- **Milestone:** M3 · **Week:** 10 · **Estimate:** 3 days · **Depends on:** 020 · **Status:** `TODO`
+
+**Objective:** Take card-present payments through Moneris terminals with reconciliation.
+
+**Scope:** Partner credentials, terminal pairing, payment request/result, refunds, settlement, webhook, reconciliation, offline queue.
+
+**Acceptance criteria:**
+
+- [ ] Terminal pairs and reports health.
+- [ ] Payment request returns approved/declined.
+- [ ] Refund works with approval.
+- [ ] Settlement batch readback.
+- [ ] No card data stored.
+
+**Verification:**
+
+```bash
+pnpm test:integration -- moneris
+pnpm test:e2e -- payment
+```
+
+---
+
+#### STEP-024 — Payment and check presentment
+
+- **Milestone:** M3 · **Week:** 10 · **Estimate:** 2 days · **Depends on:** 016, 023 · **Status:** `TODO`
+
+**Objective:** Present the check, take split tender, tips, and close the check.
+
+**Scope:** Payment sheet, split tender, tip selector (pre-tax, neutral, custom), receipt options, failure states, readback, close.
+
+**Acceptance criteria:**
+
+- [ ] Tip presets pre-tax and neutral; custom visible.
+- [ ] Split tender totals match.
+- [ ] Payment result under 5 seconds.
+- [ ] Failure/retry states safe.
+- [ ] Check closes only at zero balance.
+
+**Verification:**
+
+```bash
+pnpm test -- payments
+pnpm test:e2e -- pay-split
+```
+
+---
+
+#### STEP-025 — Reports v2
+
+- **Milestone:** M3 · **Week:** 11 · **Estimate:** 2 days · **Depends on:** 016, 022 · **Status:** `TODO`
+
+**Objective:** Give managers the reports they need to run the room and the menu.
+
+**Scope:** Sales, turns, RevPASH, voids/comps, 86 impact, menu engineering, server performance, waitlist/no-shows, CSV export.
+
+**Acceptance criteria:**
+
+- [ ] Reports match POS within 1%.
+- [ ] Menu engineering matrix correct.
+- [ ] Export works.
+- [ ] Charts accessible.
+- [ ] Queries p95 under 1 second per venue.
+
+**Verification:**
+
+```bash
+pnpm test -- reports
+pnpm test:e2e -- reports
+```
+
+---
+
+#### STEP-026 — QuickBooks and daily close
+
+- **Milestone:** M3 · **Week:** 11 · **Estimate:** 2 days · **Depends on:** 024, 025 · **Status:** `TODO`
+
+**Objective:** Close the day and hand accounting clean numbers.
+
+**Scope:** Cash count, card batch, tips, tax, sales, refunds, variance, close period, QuickBooks export, audit.
+
+**Acceptance criteria:**
+
+- [ ] Close blocks until variance explained.
+- [ ] Export matches daily summary.
+- [ ] Tips and tax separated.
+- [ ] Close is audited and immutable.
+- [ ] Re-open requires manager approval.
+
+**Verification:**
+
+```bash
+pnpm test -- close
+pnpm test:e2e -- end-of-day
+```
+
+---
+
+#### STEP-027 — Notifications
+
+- **Milestone:** M3 · **Week:** 11 · **Estimate:** 1 day · **Depends on:** 010, 011 · **Status:** `TODO`
+
+**Objective:** Send confirmations, reminders, and waitlist updates compliantly.
+
+**Scope:** Twilio SMS, Postmark email, FR/EN templates, consent log, opt-out, delivery status, retry, rate limits.
+
+**Acceptance criteria:**
+
+- [ ] Confirmation/reminder send with correct locale.
+- [ ] Consent enforced.
+- [ ] Opt-out works.
+- [ ] Delivery status recorded.
+- [ ] Failures retry and alert.
+
+**Verification:**
+
+```bash
+pnpm test:notifications
+```
+
+---
+
+#### STEP-028 — Training mode and demo data
+
+- **Milestone:** M4 · **Week:** 12 · **Estimate:** 1 day · **Depends on:** 026, 027 · **Status:** `TODO`
+
+**Objective:** Let staff learn safely and let demos run without real data.
+
+**Scope:** Training venue, reset demo, guided tour, role-based onboarding, training banner, Maison Orme seed.
+
+**Acceptance criteria:**
+
+- [ ] Training mode is isolated from production data.
+- [ ] Reset restores demo state.
+- [ ] Guided tour covers host/server/KDS.
+- [ ] Onboarding under 30 minutes.
+- [ ] Banner clearly marks training.
+
+**Verification:**
+
+```bash
+pnpm test:e2e -- training
+```
+
+---
+
+#### STEP-029 — Security hardening
+
+- **Milestone:** M4 · **Week:** 12 · **Estimate:** 2 days · **Depends on:** 005, 028 · **Status:** `TODO`
+
+**Objective:** Close the obvious holes before real guest data.
+
+**Scope:** RBAC matrix, audit coverage, rate limits, secrets, CSP/CORS, dependency scan, threat model, pen-test checklist.
+
+**Acceptance criteria:**
+
+- [ ] RBAC matrix passes.
+- [ ] Audit covers privileged actions.
+- [ ] Rate limits on auth/public booking.
+- [ ] CSP/CORS configured.
+- [ ] No high/critical dependency vulnerabilities.
+- [ ] Threat model documented.
+
+**Verification:**
+
+```bash
+pnpm audit
+pnpm test:security
+```
+
+---
+
+#### STEP-030 — Privacy and compliance
+
+- **Milestone:** M4 · **Week:** 12 · **Estimate:** 2 days · **Depends on:** 029 · **Status:** `TODO`
+
+**Objective:** Meet Law 25, Bill 96, CASL, allergen, and tip requirements for the pilot.
+
+**Scope:** PIA template, consent UI, retention jobs, DPA/subprocessors, French audit, allergen disclaimers, tip rules, records retention.
+
+**Acceptance criteria:**
+
+- [ ] PIA completed and signed.
+- [ ] Consent UI and log work.
+- [ ] Retention/deletion jobs run.
+- [ ] French UI audit passes critical paths.
+- [ ] Allergen disclaimer visible.
+- [ ] Tip presets pre-tax and neutral.
+
+**Verification:**
+
+```bash
+pnpm test:compliance
+# manual checklist review
+```
+
+---
+
+#### STEP-031 — Accessibility and performance
+
+- **Milestone:** M4 · **Week:** 13 · **Estimate:** 2 days · **Depends on:** 028 · **Status:** `TODO`
+
+**Objective:** Make the product usable by everyone and fast enough for service.
+
+**Scope:** WCAG 2.2 AA audit, keyboard nav, contrast, screen reader labels, Lighthouse, bundle budgets, API latency, load test.
+
+**Acceptance criteria:**
+
+- [ ] No critical/serious axe violations.
+- [ ] Keyboard-only flows pass.
+- [ ] Contrast meets AA.
+- [ ] Lighthouse performance >90 on key screens.
+- [ ] API p95 <300 ms; order-to-KDS p95 <2 s.
+
+**Verification:**
+
+```bash
+pnpm test:a11y
+pnpm test:perf
+```
+
+---
+
+#### STEP-032 — Reliability and chaos tests
+
+- **Milestone:** M4 · **Week:** 13 · **Estimate:** 2 days · **Depends on:** 019, 020, 024 · **Status:** `TODO`
+
+**Objective:** Prove the system survives the failures a restaurant actually has.
+
+**Scope:** WAN outage, hub restart, printer failure, terminal failure, duplicate order, duplicate payment, DB restore, error budget.
+
+**Acceptance criteria:**
+
+- [ ] 30-minute WAN outage passes.
+- [ ] Hub restart recovers local state.
+- [ ] Printer/terminal failures degrade gracefully.
+- [ ] Duplicate order/payment tests pass.
+- [ ] Restore drill meets RTO/RPO.
+
+**Verification:**
+
+```bash
+pnpm test:chaos
+pnpm test:restore
+```
+
+---
+
+#### STEP-033 — Observability and support tooling
+
+- **Milestone:** M4 · **Week:** 13 · **Estimate:** 1 day · **Depends on:** 006, 032 · **Status:** `TODO`
+
+**Objective:** See problems before the restaurant calls.
+
+**Scope:** Dashboards, alerts, remote diagnostics, log bundle, status page, sync/payment/KDS health, support runbook.
+
+**Acceptance criteria:**
+
+- [ ] Dashboard shows API, sync, KDS, payments, hub health.
+- [ ] Alerts fire on thresholds.
+- [ ] Log bundle exports without secrets/PII.
+- [ ] Status page exists.
+- [ ] Support runbook linked.
+
+**Verification:**
+
+```bash
+pnpm test:observability
+# manual alert test
+```
+
+---
+
+#### STEP-034 — Pilot runbooks
+
+- **Milestone:** M4 · **Week:** 14 · **Estimate:** 1 day · **Depends on:** 033 · **Status:** `TODO`
+
+**Objective:** Give the pilot team exact procedures for open, close, incidents, and fallback.
+
+**Scope:** Open/close, WAN outage, printer, terminal, POS sync, duplicate order, payment stuck, KDS offline, no-show, 86, allergen incident, support escalation.
+
+**Acceptance criteria:**
+
+- [ ] Every runbook has trigger, steps, owner, and escalation.
+- [ ] Fallback to certified POS is documented.
+- [ ] On-call contacts and hours defined.
+- [ ] Runbooks tested in a tabletop exercise.
+
+**Verification:**
+
+```bash
+# tabletop exercise sign-off
+```
+
+---
+
+#### STEP-035 — Shadow service
+
+- **Milestone:** M4 · **Week:** 14 · **Estimate:** 4 days · **Depends on:** 034 · **Status:** `TODO`
+
+**Objective:** Run Vif alongside the current process for real services and fix blockers before go-live.
+
+**Scope:** Parallel run, data comparison, staff feedback, bug triage, go/no-go checklist.
+
+**Acceptance criteria:**
+
+- [ ] 3 shadow services completed.
+- [ ] Order/check reconciliation within $0.01.
+- [ ] No P0/P1 open.
+- [ ] Staff feedback addressed or accepted.
+- [ ] Go/no-go signed.
+
+**Verification:**
+
+```bash
+pnpm test:e2e -- pilot-smoke
+# go/no-go checklist
+```
+
+---
+
+#### STEP-036 — Go-live
+
+- **Milestone:** M5 · **Week:** 15 · **Estimate:** 5 days · **Depends on:** 035 · **Status:** `TODO`
+
+**Objective:** Launch Vif for real service at Maison Orme with on-site support.
+
+**Scope:** Production deploy, hardware check, staff briefing, on-site support, monitoring, daily standup, hotfix process.
+
+**Acceptance criteria:**
+
+- [ ] Production healthy before service.
+- [ ] Staff can complete host/server/KDS/payment flows.
+- [ ] No P0 during service.
+- [ ] Daily standup and metrics review.
+- [ ] Rollback plan ready.
+
+**Verification:**
+
+```bash
+curl https://api.vif.app/health
+# service checklist
+```
+
+---
+
+#### STEP-037 — Live week 1 and mid-pilot review
+
+- **Milestone:** M5 · **Week:** 16 · **Estimate:** 5 days · **Depends on:** 036 · **Status:** `TODO`
+
+**Objective:** Stabilize, observe, and fix friction in the first live week.
+
+**Scope:** Daily metrics, bug triage, staff feedback, UX fixes, performance tuning, incident review.
+
+**Acceptance criteria:**
+
+- [ ] 5 services completed.
+- [ ] Zero lost orders.
+- [ ] P0/P1 triaged within SLA.
+- [ ] Staff adoption tracked.
+- [ ] Mid-pilot report written.
+
+**Verification:**
+
+```bash
+# metrics review
+```
+
+---
+
+#### STEP-038 — Live week 2 and evaluation
+
+- **Milestone:** M5 · **Week:** 17 · **Estimate:** 5 days · **Depends on:** 037 · **Status:** `TODO`
+
+**Objective:** Complete two full weeks of service and measure against the pilot targets.
+
+**Scope:** Metrics vs baseline, staff/guest NPS, cost, incident review, acceptance report.
+
+**Acceptance criteria:**
+
+- [ ] 10 services completed.
+- [ ] Acceptance metrics measured.
+- [ ] Reconciliation within tolerance.
+- [ ] Evaluation report delivered.
+- [ ] Scale recommendation drafted.
+
+**Verification:**
+
+```bash
+# evaluation report sign-off
+```
+
+---
+
+#### STEP-039 — Scale decision and roadmap
+
+- **Milestone:** M6 · **Week:** 18 · **Estimate:** 2 days · **Depends on:** 038 · **Status:** `TODO`
+
+**Objective:** Decide whether to scale to 3–5 venues and start SRS certification.
+
+**Scope:** Go/no-go, pricing validation, hiring plan, SRS certification plan, 90-day roadmap.
+
+**Acceptance criteria:**
+
+- [ ] Decision documented with evidence.
+- [ ] Next 90-day plan approved.
+- [ ] Budget and owners assigned.
+- [ ] Risks updated.
+
+**Verification:**
+
+```bash
+# decision memo
+```
+
+---
+
+#### STEP-040 — Post-MVP backlog grooming
+
+- **Milestone:** M6 · **Week:** 18 · **Estimate:** 2 days · **Depends on:** 039 · **Status:** `TODO`
+
+**Objective:** Turn pilot learnings into a prioritized post-MVP backlog.
+
+**Scope:** Inventory, delivery, loyalty, AI, native SRS, multi-location, enterprise features.
+
+**Acceptance criteria:**
+
+- [ ] Backlog prioritized by impact/effort.
+- [ ] Dependencies mapped.
+- [ ] First post-MVP step defined.
+- [ ] Plan updated.
+
+**Verification:**
+
+```bash
+# backlog review
+```
+
+### 8.5 Parallel workstreams
+
+If more than one engineer is available, these can run in parallel without breaking dependencies:
+
+- **Design:** Steps 003–004, then continuous screen design alongside 008–018.
+- **Integrations:** Start partner applications (Lightspeed, Moneris, Twilio, Postmark) during Week 1; implementation in 022–027.
+- **Compliance:** Start PIA and French audit during Week 2; finish in 030.
+- **QA:** Build the E2E suite alongside 015–027; full pass in 031–032.
+
+### 8.6 Change control
+
+- Any scope change: add a row to the Decision Log, estimate impact, and get user approval.
+- Any stack change: same.
+- Any step that slips more than one day: update the tracker and flag the milestone.
+- No silent scope creep.
+
+---
+
+## 9. QA and acceptance
+
+### 9.1 Test strategy
+
+| Layer         | Tool                        | What it covers                         |
+| ------------- | --------------------------- | -------------------------------------- |
+| Unit          | Vitest                      | Domain rules, calculations, validators |
+| Integration   | Vitest + Testcontainers     | DB, RLS, repositories, queues          |
+| Contract      | Pact or schema tests        | Lightspeed, Moneris, Twilio, Postmark  |
+| E2E           | Playwright                  | Web + KDS flows                        |
+| Mobile E2E    | Maestro                     | iPad host/server flows                 |
+| Performance   | k6                          | API, sockets, reports                  |
+| Security      | OWASP ZAP + dependency scan | Auth, RBAC, injection, secrets         |
+| Accessibility | axe + manual                | WCAG 2.2 AA                            |
+| Chaos         | Custom scripts              | WAN outage, hub restart, duplicates    |
+| Visual        | Storybook + Chromatic       | Design system regressions              |
+
+### 9.2 Test matrix
+
+| Area             | Unit | Integration | E2E | Manual |
+| ---------------- | ---- | ----------- | --- | ------ |
+| Auth/tenancy     | ✅   | ✅          | ✅  | ✅     |
+| Floor/tables     | ✅   | ✅          | ✅  | ✅     |
+| Reservations     | ✅   | ✅          | ✅  | ✅     |
+| Guests/allergies | ✅   | ✅          | ✅  | ✅     |
+| Menu/allergens   | ✅   | ✅          | ✅  | ✅     |
+| Ordering         | ✅   | ✅          | ✅  | ✅     |
+| Splits/checks    | ✅   | ✅          | ✅  | ✅     |
+| KDS              | ✅   | ✅          | ✅  | ✅     |
+| 86               | ✅   | ✅          | ✅  | ✅     |
+| Payments         | ✅   | ✅          | ✅  | ✅     |
+| Reports          | ✅   | ✅          | ✅  | —      |
+| Offline/sync     | ✅   | ✅          | ✅  | ✅     |
+| Integrations     | ✅   | ✅          | ✅  | ✅     |
+| Security         | ✅   | ✅          | ✅  | ✅     |
+| Accessibility    | —    | —           | ✅  | ✅     |
+
+Detailed cases: `docs/acceptance-tests.md`.
+
+### 9.3 Critical E2E scenarios (summary)
+
+1. Open service and seat a reservation.
+2. Add a walk-in to the waitlist and seat them.
+3. Take an order by seat and fire a course.
+4. KDS receives, bumps, and recalls a ticket.
+5. 86 an item and verify propagation.
+6. Split a check by seat and pay with two tenders.
+7. Apply a manager-approved comp and verify audit.
+8. Transfer a table and merge two tables.
+9. Take an order offline; restore WAN; verify no duplicates.
+10. Restart the hub mid-service; verify recovery.
+11. Payment terminal offline; verify fallback.
+12. No-show flow and waitlist promotion.
+13. Allergy flag from guest profile to KDS.
+14. End-of-day close and reconciliation.
+15. Public booking FR/EN and confirmation.
+16. Menu publish and POS sync.
+17. Guest merge and history preservation.
+18. RBAC: server cannot void without approval.
+19. Tenant isolation: venue A cannot read venue B.
+20. Accessibility: keyboard-only order and payment.
+
+### 9.4 Pilot acceptance criteria
+
+- [ ] 10 live services completed.
+- [ ] Zero lost orders.
+- [ ] Order-to-KDS p95 under 2 seconds.
+- [ ] 30-minute WAN outage passed.
+- [ ] Reconciliation within $0.01 per service.
+- [ ] Wait estimate within ±10 minutes for 80% of parties.
+- [ ] 86 propagation under 2 minutes.
+- [ ] Split bill under 3 minutes.
+- [ ] Staff adoption above 80%.
+- [ ] Guest rating above 4.5/5.
+- [ ] No P0 incidents unresolved.
+- [ ] PIA signed; French audit passed.
+
+### 9.5 Performance budgets
+
+| Surface                | Budget          |
+| ---------------------- | --------------- |
+| Web TTFB               | <200 ms         |
+| API p95                | <300 ms         |
+| Order-to-KDS p95       | <2 s LAN        |
+| Table state fanout p95 | <1 s LAN        |
+| Payment result         | <5 s            |
+| Host board interactive | <2 s            |
+| KDS new ticket         | <1 s            |
+| Report query p95       | <1 s per venue  |
+| Web bundle per route   | <250 KB gzipped |
+| Lighthouse performance | >90             |
+
+### 9.6 Bug severity
+
+| Severity | Definition                                                      | Response                           |
+| -------- | --------------------------------------------------------------- | ---------------------------------- |
+| P0       | Data loss, payment double-charge, security breach, service down | Immediate; hotfix; incident review |
+| P1       | Major workflow blocked (order, KDS, payment)                    | Same day; workaround               |
+| P2       | Degraded workflow, wrong report, UI blocker                     | 2 business days                    |
+| P3       | Cosmetic, minor copy, non-blocking                              | Next sprint                        |
+| P4       | Nice-to-have                                                    | Backlog                            |
+
+---
+
+## 10. Pilot operations
+
+### 10.1 Maison Orme summary
+
+Full profile, floor plan, menu, staff, and test data: `docs/maison-orme.md`.
+
+- 92 indoor seats, 22 tables; 24 patio seats; 8 bar stools; private room 12.
+- ~180 covers/night; $68 check average; 105-minute turns; 12% no-shows.
+- Lightspeed K-Series (certified SRS, fictional assumption) + Moneris terminals.
+- Vif runs host, reservations, ordering, KDS, CRM, reports; Lightspeed produces legal bills.
+
+### 10.2 Training
+
+- Two 90-minute sessions: host/reservations, then server/KDS/payments.
+- Role-based quick-reference cards in French and English.
+- Training mode with demo data; reset after each session.
+- On-site support for the first three live services.
+- Champion: host Camille Tremblay (fictional).
+
+### 10.3 Support model
+
+| Channel        | Use                          | Hours             |
+| -------------- | ---------------------------- | ----------------- |
+| On-site        | Go-live and first 3 services | Service hours     |
+| WhatsApp/Slack | Real-time pilot support      | 4 pm–midnight     |
+| Phone (P0)     | Service down, payment issue  | Service hours     |
+| Email          | Non-urgent                   | Next business day |
+
+- Daily 15-minute standup during pilot.
+- Weekly review with owner and chef.
+- Incident log and post-mortem for P0/P1.
+
+### 10.4 Runbooks
+
+Required before go-live:
+
+1. Open service.
+2. Close service and reconcile.
+3. WAN outage.
+4. Hub restart.
+5. Printer failure.
+6. Payment terminal failure.
+7. Lightspeed sync failure.
+8. Duplicate order.
+9. Payment stuck/unknown.
+10. KDS offline.
+11. No-show and waitlist promotion.
+12. 86 miscommunication.
+13. Allergen incident.
+14. Guest data request.
+15. Security incident.
+
+Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
+
+### 10.5 Go-live checklist
+
+- [ ] Production deploy healthy.
+- [ ] Venue, floor, menu, staff, roles loaded.
+- [ ] Lightspeed connected and synced.
+- [ ] Moneris terminals paired and tested.
+- [ ] Printers tested with spare paper.
+- [ ] Wi-Fi/VLAN and LTE backup tested.
+- [ ] Tablets charged and mounted.
+- [ ] Training completed.
+- [ ] Runbooks printed and accessible.
+- [ ] Support contacts shared.
+- [ ] Rollback plan agreed.
+- [ ] PIA signed; French audit passed.
+
+### 10.6 Metrics
+
+- Daily: covers, turns, wait accuracy, order-to-KDS, 86 propagation, payment failures, sync lag.
+- Weekly: no-shows, waitlist conversion, check average, RevPASH, voids/comps, staff feedback.
+- End of pilot: baseline vs target, NPS, incident count, cost per service.
+
+---
+
+## 11. Risks and mitigations
+
+| Risk                                       | Likelihood | Impact | Mitigation                                                                           |
+| ------------------------------------------ | ---------- | ------ | ------------------------------------------------------------------------------------ |
+| Lightspeed API/certification not available | Medium     | High   | Validate in Week 1; fallback to Auphan/Maitre'D; manual check opening as last resort |
+| Moneris partner approval delayed           | Medium     | High   | Apply in Week 1; fallback to standalone terminals; manual reference                  |
+| SRS certification scope grows              | Medium     | High   | Hybrid path; pilot does not depend on our certification                              |
+| Offline conflicts/duplicates               | Medium     | High   | Server-authoritative domains; idempotency; chaos tests                               |
+| Staff adoption                             | Medium     | High   | Champion, training mode, French-first, on-site support                               |
+| Scope creep                                | High       | Medium | Hard MVP scope; change control; feature flags                                        |
+| Wi-Fi dead zones                           | Medium     | Medium | Venue hub, extra APs, LTE backup                                                     |
+| Printer/terminal hardware issues           | Medium     | Medium | Certified hardware list; spares; fallback                                            |
+| Data residency/privacy review              | Low        | Medium | Canadian region; PIA; DPA; subprocessor list                                         |
+| AI overpromise                             | Low        | Medium | Heuristics first; ranges; override; no AI in critical path                           |
+| Schedule slip                              | Medium     | Medium | Weekly milestone review; cut non-critical scope, not quality                         |
+
+---
+
+## 12. Decision log
+
+| Date       | Decision                                                   | Rationale                                                                                                | Owner |
+| ---------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----- |
+| 2026-12-14 | Hybrid fiscal path                                         | Fast pilot without certification risk; path to full-stack                                                | User  |
+| 2026-12-14 | Moneris for in-person payments                             | Interac, semi-integrated, restaurant workflows, offline                                                  | User  |
+| 2026-12-14 | iPad-first                                                 | Best restaurant footprint; native SRS later                                                              | User  |
+| 2026-12-14 | Fictional pilot: Maison Orme                               | Fixed test bed for scope and acceptance                                                                  | User  |
+| 2026-12-14 | Working name: Vif                                          | Short, French, modern; validate trademark                                                                | Agent |
+| 2026-12-14 | PowerSync for MVP sync                                     | Faster than custom sync; revisit for data residency                                                      | Agent |
+| 2026-12-14 | Next.js + Expo + NestJS                                    | Fixed stack; one language; fast iteration                                                                | Agent |
+| 2026-12-15 | Kickoff moved to week of 2026-12-14; MVP target 2027-04-16 | User chose to start now instead of 2027-01-04; all milestone dates shifted −3 weeks                      | User  |
+| 2026-12-15 | Add `apps/api` to repo structure                           | NestJS + Fastify API had no home in the §3.3 tree; `STEP-002` health endpoint and later steps live there | Agent |
+
+**Open decisions**
+
+- Final product name and brand.
+- Hosting region/provider (Fly.io `yyz` vs AWS ca-central-1).
+- Whether to self-host PowerSync for data residency.
+- Deposit/card-on-file provider for reservations (V1).
+- Pricing after pilot.
+- Hiring plan after pilot.
+
+---
+
+## 13. Appendices
+
+### A. Glossary
+
+| Term                  | Meaning                                            |
+| --------------------- | -------------------------------------------------- |
+| **SRS**               | Sales recording system certified by Revenu Québec  |
+| **WEB-SRM / MEV-WEB** | Quebec's cloud sales recording module              |
+| **Cover**             | One guest                                          |
+| **Turn**              | One seating cycle from open to close               |
+| **RevPASH**           | Revenue per available seat-hour                    |
+| **CM**                | Contribution margin = price − plate cost           |
+| **86**                | Item unavailable                                   |
+| **KDS**               | Kitchen display system                             |
+| **Expo**              | Expeditor coordinating the pass                    |
+| **Pacing**            | Controlling reservation density to protect service |
+| **RLS**               | Postgres row-level security                        |
+| **Outbox**            | Local queue of events awaiting sync                |
+| **Idempotency**       | Safe retry without duplicate side effects          |
+
+### B. Fictional dataset
+
+See `docs/maison-orme.md` for:
+
+- Floor plan and table list.
+- Menu with prices, costs, allergens.
+- Staff and roles.
+- Reservation book sample.
+- Six weeks of baseline metrics.
+- Service-day script.
+- Test scenarios.
+
+### C. References
+
+- Revenu Québec — Mandatory billing, restaurant sector: https://www.revenuquebec.ca/en/businesses/sector-specific-measures/mandatory-billing/mandatory-billing-restaurant-sector
+- Revenu Québec — Certification of SRS for WEB-SRM: https://www.revenuquebec.ca/en/partners/product-developers/fields-of-activity/developers-mandatory-billing-cloud-solution/certified-srss-designed-to-communicate-with-the-web-srm/
+- Revenu Québec — Certified SRS list: https://www.revenuquebec.ca/en/partners/authorized-products/certified-sales-recording-systems/srss-that-work-with-the-web-srm-restaurant-sector/
+- Revenu Québec — GST/QST for restaurants: https://www.revenuquebec.ca/en/businesses/sector-specific-measures/operators-of-a-restaurant-establishment
+- Quebec — Tip rules (pre-tax, neutral, custom): https://www.quebec.ca/nouvelles/actualites/details/des-pourboires-calcules-avant-les-taxes-et-des-prix-plus-clairs-a-lepicerie-62679
+- Quebec — Bill 96 / Charter of the French Language: https://legisquebec.gouv.qc.ca/en/document/cs/c-11
+- Quebec — Law 25 / private-sector privacy: https://legisquebec.gouv.qc.ca/en/document/cs/P-39.1
+- CRTC — CASL FAQ: https://crtc.gc.ca/eng/com500/faq500.htm
+- Canada — Priority allergens: https://www.canada.ca/en/health-canada/services/food-nutrition/food-safety/food-allergies-intolerances/food-allergies.html
+- Quebec — Allergen management for food businesses: https://www.quebec.ca/sante/alimentation/allergies-alimentaires/gestion-allergies-alimentaires-industrie-commerçants
+- Stripe Terminal — Canada/Interac: https://docs.stripe.com/terminal/payments/regional?integration-country=CA
+- Moneris — Restaurant POS integration: https://www.moneris.com/help/D5K-WH-EN/POS_integration/Restaurant-POS-integration.htm
+- Lightspeed — Restaurant API: https://developers.lightspeedhq.com/resto-api
+- SkipTheDishes — POS integration API: https://partners.skipthedishes.com/api-docs
+- PowerSync — Sync engine: https://www.powersync.com/
+- OWASP — Multi-tenant security: https://owasp.org/www-project-top-ten/
+
+---
+
+_End of master plan. Update the Progress Tracker and `NEXT STEP` after every step._

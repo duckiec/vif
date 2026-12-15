@@ -1,0 +1,20 @@
+{
+  "name": "@vif/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Design tokens from DESIGN.md as CSS + TypeScript. Built in STEP-003.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\""
+  }
+}
