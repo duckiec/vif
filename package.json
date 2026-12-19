@@ -25,12 +25,16 @@
     "test": "vitest run",
     "test:db": "pnpm build && vitest run --config vitest.db.config.ts",
     "test:e2e": "playwright test",
+    "test:visual": "pnpm --filter @vif/ui build-storybook && playwright test -c playwright.visual.config.ts",
+    "test:visual:update": "pnpm --filter @vif/ui build-storybook && playwright test -c playwright.visual.config.ts --update-snapshots",
+    "storybook": "pnpm --filter @vif/ui storybook",
     "clean": "turbo run clean"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.0",
     "@types/node": "22.20.8",
+    "jsdom": "31.3.0",
     "turbo": "2.11.14",
     "typescript": "5.9.3",
     "vitest": "5.1.2"

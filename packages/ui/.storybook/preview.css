@@ -1,0 +1,15 @@
+@import "@vif/config/tailwind.css";
+@source "../src";
+@source "../stories";
+
+html,
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+}
+
+/* Storybook renders stories in an isolated iframe; hide the scrollbar gutter
+   so visual regression captures stay deterministic. */
+.sb-show-main {
+  scrollbar-gutter: stable;
+}

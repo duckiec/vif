@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress — `STEP-001` and `STEP-002` complete (2026-12-15).
-> **Next step:** `STEP-003 — Design system primitives`.
+> **Status:** In progress — `STEP-001`, `STEP-002`, and `STEP-003` complete (2026-12-15).
+> **Next step:** `STEP-004 — App shells and i18n`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -12,7 +12,7 @@
 
 ## What this repository is
 
-This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, local Docker stack, Drizzle migrations/seeds, and the API health endpoint exist now; the design system and app shells arrive in later steps (`STEP-003`–`STEP-004`).
+This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, local Docker stack, Drizzle migrations/seeds, the API health endpoint, and the Service Clair design system exist now; the app shells arrive in `STEP-004`.
 
 | File                                                     | What it is                                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -114,23 +114,25 @@ packages/
   db/           Drizzle schema, migrations, seeds, pool    (STEP-002, STEP-007)
   domain/       Entities, rules, Zod schemas               (STEP-005+)
   api-client/   Generated OpenAPI client                   (STEP-005+)
-  ui/           Web design system                          (STEP-003)
-  tokens/       DESIGN.md tokens as CSS + TS               (STEP-003)
+  ui/           27 @vif/ui components + Storybook       (STEP-003 DONE)
+  tokens/       DESIGN.md tokens, themes, self-hosted fonts (STEP-003 DONE)
   i18n/         FR/EN catalogs and formatters              (STEP-004)
   integrations/ Lightspeed, Moneris, Twilio, Postmark, QBO (STEP-022+)
   fiscal/       FiscalAdapter interface + adapters         (STEP-022)
-  config/       Shared TypeScript/Biome/Tailwind presets   (STEP-003)
+  config/       Shared TypeScript/Biome/Tailwind presets   (STEP-003 DONE)
 tests/
-  smoke.test.ts Monorepo and STEP-002 wiring invariants (Vitest)
+  smoke.test.ts Workspace + STEP-002/003 wiring invariants (Vitest)
   integration/  DB + health checks against the local stack (Vitest)
   e2e/          Browser E2E (Playwright; grows from STEP-004)
+  visual/       Playwright visual baselines for Storybook   (STEP-003)
 scripts/
   infra.mjs     Local Docker launcher (delegates to Docker in WSL on Windows)
+  serve-storybook.mjs Static Storybook server for visual tests (STEP-003)
 docker-compose.yml  Postgres 16, Redis 7, MinIO, Mailpit (loopback-only ports)
 docs/           Pilot pack and acceptance tests
 ```
 
-Remaining workspace placeholders compile but contain **no business logic**. `apps/api` currently exposes only `GET /health`; `packages/db` holds the infrastructure `seed_state` table until domain schema + RLS land in `STEP-007`.
+Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, and `packages/config` are complete design-system packages. `apps/api` currently exposes only `GET /health`; `packages/db` holds the infrastructure `seed_state` table until domain schema + RLS land in `STEP-007`.
 
 ## Local development
 
@@ -140,11 +142,20 @@ Node 22 is the target (`.nvmrc`); the current local machine runs Node 24.21.0, w
 pnpm install
 pnpm lint          # Biome
 pnpm typecheck     # all workspaces + root configs
-pnpm test          # Vitest workspace invariants
+pnpm test          # Vitest: workspace invariants, tokens, component behavior
 pnpm test:db       # build + DB/health integration tests (needs the local stack)
 pnpm test:e2e      # Playwright runner smoke
 pnpm build         # Turborepo, 14 workspaces
+pnpm storybook     # Storybook dev on http://127.0.0.1:6006
+pnpm test:visual       # build Storybook + 116 Playwright image comparisons
+pnpm test:visual:update # regenerate baselines after an approved design change
 ```
+
+### Design system (STEP-003)
+
+`@vif/tokens` is the source of visual truth: light, dark, and Pass CSS themes, typed token constants, and self-hosted Geist/Geist Mono variable fonts. `@vif/config` maps those tokens into a Tailwind 4 preset. `@vif/ui` exports 27 French-first components, with Radix handling focus, overlays, and keyboard interaction.
+
+Storybook stories cover every component. The 29 stories tagged `visual` are snapshotted in both light and dark themes at 1× and 2× device scale (1280×900) through `playwright.visual.config.ts`; baselines live in `tests/visual/__screenshots__/`. Visual tests use installed Edge by default (`VIF_VISUAL_BROWSER=chrome` to switch) and serve the static Storybook locally, so no browser download or external visual service is required. `VIF_STORYBOOK_PORT` overrides port 6007.
 
 ### Local stack (Docker in WSL on Windows)
 

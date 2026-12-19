@@ -2,7 +2,7 @@
   "name": "@vif/tokens",
   "version": "0.0.0",
   "private": true,
-  "description": "Design tokens from DESIGN.md as CSS + TypeScript. Built in STEP-003.",
+  "description": "Design tokens from DESIGN.md as CSS variables, self-hosted fonts, and TypeScript constants.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -10,7 +10,9 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./src/styles.css",
+    "./fonts.css": "./src/fonts.css"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

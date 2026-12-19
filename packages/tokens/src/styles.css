@@ -1,0 +1,295 @@
+/*
+ * Vif design tokens — "Service Clair".
+ * Source of truth: DESIGN.md sections 4 and 14.1. Do not hard-code colors in
+ * components; consume these variables through Tailwind utilities or var().
+ */
+
+:root {
+  /* Typography */
+  --vif-font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --vif-font-mono: "Geist Mono", "SFMono-Regular", Consolas, monospace;
+  --font-sans: var(--vif-font-sans);
+  --font-mono: var(--vif-font-mono);
+
+  --vif-type-2xs-size: 11px;
+  --vif-type-2xs-line: 16px;
+  --vif-type-2xs-tracking: 0.02em;
+  --vif-type-2xs-weight: 500;
+  --vif-type-xs-size: 12px;
+  --vif-type-xs-line: 16px;
+  --vif-type-xs-tracking: 0.01em;
+  --vif-type-xs-weight: 500;
+  --vif-type-sm-size: 13px;
+  --vif-type-sm-line: 20px;
+  --vif-type-sm-tracking: 0;
+  --vif-type-sm-weight: 500;
+  --vif-type-base-size: 15px;
+  --vif-type-base-line: 24px;
+  --vif-type-base-tracking: 0;
+  --vif-type-base-weight: 400;
+  --vif-type-md-size: 16px;
+  --vif-type-md-line: 24px;
+  --vif-type-md-tracking: 0;
+  --vif-type-md-weight: 500;
+  --vif-type-lg-size: 18px;
+  --vif-type-lg-line: 26px;
+  --vif-type-lg-tracking: -0.01em;
+  --vif-type-lg-weight: 500;
+  --vif-type-xl-size: 22px;
+  --vif-type-xl-line: 30px;
+  --vif-type-xl-tracking: -0.01em;
+  --vif-type-xl-weight: 600;
+  --vif-type-2xl-size: 28px;
+  --vif-type-2xl-line: 34px;
+  --vif-type-2xl-tracking: -0.02em;
+  --vif-type-2xl-weight: 600;
+  --vif-type-3xl-size: 36px;
+  --vif-type-3xl-line: 40px;
+  --vif-type-3xl-tracking: -0.02em;
+  --vif-type-3xl-weight: 600;
+  --vif-type-4xl-size: 48px;
+  --vif-type-4xl-line: 52px;
+  --vif-type-4xl-tracking: -0.03em;
+  --vif-type-4xl-weight: 600;
+  --vif-type-5xl-size: 64px;
+  --vif-type-5xl-line: 64px;
+  --vif-type-5xl-tracking: -0.03em;
+  --vif-type-5xl-weight: 600;
+
+  /* Spacing (4 pt grid) */
+  --space-0: 0px;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-7: 20px;
+  --space-8: 24px;
+  --space-9: 32px;
+  --space-10: 40px;
+  --space-11: 48px;
+  --space-12: 64px;
+  --space-13: 80px;
+
+  /* Control heights and touch targets */
+  --control-sm: 36px;
+  --control-web: 40px;
+  --control-md: 44px;
+  --control-lg: 52px;
+  --control-xl: 56px;
+  --touch-min: 44px;
+  --touch-primary: 56px;
+
+  /* Component dimensions */
+  --dialog-sm: 480px;
+  --dialog-md: 560px;
+  --popover-max: 320px;
+  --toast-max: 420px;
+  --command-width: 560px;
+  --drawer-width: 360px;
+  --sheet-max: 720px;
+
+  /* Radius */
+  --vif-radius-xs: 4px;
+  --vif-radius-sm: 8px;
+  --vif-radius-md: 10px;
+  --vif-radius-lg: 14px;
+  --vif-radius-xl: 18px;
+  --vif-radius-2xl: 24px;
+  --vif-radius-full: 999px;
+  --radius-xs: var(--vif-radius-xs);
+  --radius-sm: var(--vif-radius-sm);
+  --radius-md: var(--vif-radius-md);
+  --radius-lg: var(--vif-radius-lg);
+  --radius-xl: var(--vif-radius-xl);
+  --radius-2xl: var(--vif-radius-2xl);
+  --radius-full: var(--vif-radius-full);
+
+  /* Motion */
+  --motion-instant: 0ms;
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  --motion-enter: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0, 0.7, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --spring-sheet-damping: 26;
+  --spring-sheet-stiffness: 320;
+  --spring-sheet-mass: 0.9;
+
+  /* Z-index layers */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-dropdown: 20;
+  --z-floating: 30;
+  --z-sheet: 40;
+  --z-dialog: 50;
+  --z-command: 60;
+  --z-toast: 70;
+  --z-tooltip: 80;
+
+  /* Icon sizes */
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+  --icon-xl: 24px;
+  --icon-2xl: 28px;
+}
+
+/* Light theme (default) — DESIGN.md 4.1 / 14.1 */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #f4f1ea;
+  --canvas-deep: #ebe6db;
+  --surface: #fcfaf5;
+  --surface-raised: #ffffff;
+  --surface-sunken: #ede8de;
+  --ink: #191711;
+  --ink-2: #5c564a;
+  --ink-3: #8c8577;
+  --ink-inverse: #fbf8f1;
+  --line: #e3ddd0;
+  --line-strong: #cfc7b6;
+  --accent: #c9431b;
+  --accent-hover: #a83512;
+  --accent-press: #8e2b0d;
+  --accent-soft: #f7e3da;
+  --accent-ink: #ffffff;
+  --moss: #2e6b4f;
+  --moss-soft: #e2efe7;
+  --amber: #9a5b00;
+  --amber-soft: #f7ebd5;
+  --indigo: #3346a8;
+  --indigo-soft: #e6e9f8;
+  --violet: #6b3fa0;
+  --violet-soft: #efe7f7;
+  --red: #b3261e;
+  --red-soft: #f8e3e0;
+  --stone: #6e6759;
+  --stone-soft: #ece8df;
+  --scrim: rgba(25, 23, 17, 0.42);
+
+  --elev-0: none;
+  --elev-1: 0 1px 2px rgba(25, 23, 17, 0.06);
+  --elev-2: 0 8px 24px -12px rgba(25, 23, 17, 0.24), 0 1px 2px rgba(25, 23, 17, 0.06);
+  --elev-3: 0 24px 64px -24px rgba(25, 23, 17, 0.32), 0 1px 2px rgba(25, 23, 17, 0.06);
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  --focus-ink: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+
+/* Dark theme "Soir" — DESIGN.md 4.2 / 14.1 */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #0f0e0b;
+  --canvas-deep: #090806;
+  --surface: #171511;
+  --surface-raised: #1f1c17;
+  --surface-sunken: #0b0a08;
+  --ink: #f3eee2;
+  --ink-2: #bdb5a5;
+  --ink-3: #837c6e;
+  --ink-inverse: #141109;
+  --line: #2a2620;
+  --line-strong: #3b362d;
+  --accent: #ff6a3d;
+  --accent-hover: #ff815c;
+  --accent-press: #e5542a;
+  --accent-soft: #2a1812;
+  --accent-ink: #1a0b05;
+  --moss: #7fb894;
+  --moss-soft: #16241c;
+  --amber: #e0a33e;
+  --amber-soft: #2a2113;
+  --indigo: #8e9bea;
+  --indigo-soft: #181b2c;
+  --violet: #b493e0;
+  --violet-soft: #221a2c;
+  --red: #ff6b5e;
+  --red-soft: #2c1512;
+  --stone: #a79f8f;
+  --stone-soft: #211e18;
+  --scrim: rgba(0, 0, 0, 0.62);
+
+  --elev-0: none;
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.6);
+  --elev-2: 0 8px 24px -12px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.6);
+  --elev-3: 0 24px 64px -24px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.6);
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  --focus-ink: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+
+/*
+ * KDS "Pass" theme — DESIGN.md 4.3 (dark only).
+ * Pass tokens are exposed directly and mapped onto the semantic tokens so
+ * shared components remain usable on the pass.
+ */
+[data-theme="pass"] {
+  color-scheme: dark;
+
+  --pass-bg: #0a0a09;
+  --pass-surface: #131311;
+  --pass-raised: #1a1a17;
+  --pass-line: #2a2a25;
+  --pass-ink: #f5f2e9;
+  --pass-ink-2: #a8a296;
+  --pass-fresh: #3e4a3f;
+  --pass-warning: #e0a33e;
+  --pass-critical: #ff5c4d;
+  --pass-allergen-bg: #ffe08a;
+  --pass-allergen-ink: #3a2a00;
+  --pass-bump: #2e6b4f;
+
+  --canvas: var(--pass-bg);
+  --canvas-deep: var(--pass-bg);
+  --surface: var(--pass-surface);
+  --surface-raised: var(--pass-raised);
+  --surface-sunken: var(--pass-bg);
+  --ink: var(--pass-ink);
+  --ink-2: var(--pass-ink-2);
+  --ink-3: var(--pass-ink-2);
+  --ink-inverse: var(--pass-bg);
+  --line: var(--pass-line);
+  --line-strong: var(--pass-line);
+  --accent: var(--pass-warning);
+  --accent-hover: var(--pass-warning);
+  --accent-press: var(--pass-warning);
+  --accent-soft: var(--pass-raised);
+  --accent-ink: var(--pass-bg);
+  --moss: var(--pass-bump);
+  --moss-soft: var(--pass-raised);
+  --amber: var(--pass-warning);
+  --amber-soft: var(--pass-raised);
+  --indigo: var(--pass-ink-2);
+  --indigo-soft: var(--pass-raised);
+  --violet: var(--pass-ink-2);
+  --violet-soft: var(--pass-raised);
+  --red: var(--pass-critical);
+  --red-soft: var(--pass-raised);
+  --stone: var(--pass-ink-2);
+  --stone-soft: var(--pass-raised);
+  --scrim: rgba(0, 0, 0, 0.7);
+
+  --elev-0: none;
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.6);
+  --elev-2: 0 8px 24px -12px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.6);
+  --elev-3: 0 24px 64px -24px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.6);
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  --focus-ink: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+
+/* Reduced motion: durations collapse to 0.01 ms (DESIGN.md 4.9). */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-theme] {
+    --motion-instant: 0.01ms;
+    --motion-fast: 0.01ms;
+    --motion-base: 0.01ms;
+    --motion-slow: 0.01ms;
+    --motion-enter: 0.01ms;
+  }
+}

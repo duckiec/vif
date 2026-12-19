@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -36,16 +36,7 @@ const allPackages = [
   "fiscal",
   "config",
 ] as const;
-const placeholderPackages = [
-  "domain",
-  "api-client",
-  "ui",
-  "tokens",
-  "i18n",
-  "integrations",
-  "fiscal",
-  "config",
-] as const;
+const placeholderPackages = ["domain", "api-client", "i18n", "integrations", "fiscal"] as const;
 
 const exactVersion = /^\d+\.\d+\.\d+$/;
 
@@ -212,5 +203,127 @@ describe("STEP-002 local stack and database wiring", () => {
     ]) {
       expect(envExample).toContain(`${key}=`);
     }
+  });
+});
+
+describe("STEP-003 design system", () => {
+  const uiComponents = [
+    "button",
+    "icon-button",
+    "input",
+    "textarea",
+    "select",
+    "combobox",
+    "checkbox",
+    "switch",
+    "radio",
+    "badge",
+    "status-dot",
+    "card",
+    "stat",
+    "tabs",
+    "segmented-control",
+    "dialog",
+    "sheet",
+    "drawer",
+    "toast",
+    "tooltip",
+    "popover",
+    "avatar",
+    "progress",
+    "skeleton",
+    "empty-state",
+    "data-table",
+    "command-palette",
+  ] as const;
+
+  it("ships every required component and a Storybook story for it", () => {
+    for (const component of uiComponents) {
+      expect(
+        existsSync(join(root, "packages/ui/src/components", `${component}.tsx`)),
+        `missing component ${component}`,
+      ).toBe(true);
+      expect(
+        existsSync(join(root, "packages/ui/stories", `${component}.stories.tsx`)),
+        `missing story ${component}`,
+      ).toBe(true);
+    }
+    expect(existsSync(join(root, "packages/ui/stories/foundations.stories.tsx"))).toBe(true);
+  });
+
+  it("exports every public component from @vif/ui", () => {
+    const index = read("packages/ui/src/index.ts");
+    for (const component of uiComponents) {
+      const exported = component
+        .split("-")
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join("");
+      expect(index, `missing export ${exported}`).toContain(exported);
+    }
+    expect(index).not.toContain("PLACEHOLDER");
+  });
+
+  it("provides light, dark, and Pass themes plus self-hosted fonts", () => {
+    const styles = read("packages/tokens/src/styles.css");
+    for (const selector of ['[data-theme="light"]', '[data-theme="dark"]', '[data-theme="pass"]']) {
+      expect(styles, `missing ${selector}`).toContain(selector);
+    }
+    expect(styles).toContain("--accent:");
+    expect(styles).toContain("--focus:");
+    expect(styles).toContain("--motion-base:");
+    for (const font of [
+      "geist-latin-wght-normal.woff2",
+      "geist-latin-ext-wght-normal.woff2",
+      "geist-mono-latin-wght-normal.woff2",
+      "geist-mono-latin-ext-wght-normal.woff2",
+    ]) {
+      expect(existsSync(join(root, "packages/tokens/src/fonts", font)), font).toBe(true);
+    }
+  });
+
+  it("maps Tailwind utilities to tokens instead of literal colors", () => {
+    const preset = read("packages/config/src/tailwind.css");
+    expect(preset).toContain('@import "@vif/tokens/styles.css"');
+    expect(preset).toContain("--color-accent: var(--accent)");
+    expect(preset).toContain("--color-ink-2: var(--ink-2)");
+    expect(preset).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(preset).not.toMatch(/\brgba?\(/);
+    expect(preset).not.toMatch(/\bhsla?\(/);
+  });
+
+  it("keeps hard-coded colors out of component sources", () => {
+    const sourceFiles = [
+      ...readdirSync(join(root, "packages/ui/src/components")).map(
+        (file) => `packages/ui/src/components/${file}`,
+      ),
+      "packages/ui/src/index.ts",
+      "packages/ui/src/defaults.ts",
+      "packages/ui/src/tones.ts",
+      "packages/ui/src/utils.ts",
+    ];
+    for (const file of sourceFiles) {
+      const source = read(file);
+      expect(source, `${file} has a hex color`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(source, `${file} has an rgb color`).not.toMatch(/\brgba?\(/);
+      expect(source, `${file} has an hsl color`).not.toMatch(/\bhsla?\(/);
+    }
+  });
+
+  it("wires Storybook themes, a11y, and static builds", () => {
+    const preview = read("packages/ui/.storybook/preview.tsx");
+    const manifest = readJson<WorkspaceManifest>("packages/ui/package.json");
+    const rootPackage = readJson<{ scripts: Record<string, string> }>("package.json");
+
+    expect(preview).toContain('title: "Thème"');
+    expect(preview).toContain('value: "light"');
+    expect(preview).toContain('value: "dark"');
+    expect(preview).toContain('value: "pass"');
+    expect(preview).toContain("dataset.theme");
+    expect(manifest.scripts.storybook).toBe("storybook dev -p 6006 --no-open");
+    expect(manifest.scripts["build-storybook"]).toBe("storybook build");
+    expect(manifest.scripts["typecheck:stories"]).toBe("tsc -p tsconfig.storybook.json");
+    expect(rootPackage.scripts.storybook).toBeTruthy();
+    expect(rootPackage.scripts["test:visual"]).toBeTruthy();
+    expect(rootPackage.scripts["test:visual:update"]).toBeTruthy();
   });
 });

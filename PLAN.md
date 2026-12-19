@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress — `STEP-001` and `STEP-002` complete (2026-12-15).
+> **Status:** In progress — `STEP-001`, `STEP-002`, and `STEP-003` complete (2026-12-15).
 > **Current milestone:** M0 — Foundation.
-> **NEXT STEP:** `STEP-003 — Design system primitives`.
+> **NEXT STEP:** `STEP-004 — App shells and i18n`.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M0 — Foundation                     |
-| Completed  | `STEP-001`, `STEP-002` (2026-12-15) |
-| Next step  | `STEP-003`                          |
+| Completed  | `STEP-001`, `STEP-002`, `STEP-003` (2026-12-15) |
+| Next step  | `STEP-004`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1348,48 +1348,48 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 
 > Update status and dates after every step. The first `TODO` with satisfied dependencies is the next step. `Done` holds the completion date (or `—`).
 
-|   # | Step                              | Milestone | Week | Est. | Depends on    | Status | Done       |
-| --: | --------------------------------- | --------- | ---: | ---: | ------------- | ------ | ---------- |
-| 001 | Initialize monorepo and tooling   | M0        |    1 |   1d | —             | `DONE` | 2026-12-15 |
-| 002 | Local stack and database          | M0        |    1 |   1d | 001           | `DONE` | 2026-12-15 |
-| 003 | Design system primitives          | M0        |    1 |   2d | 001           | `TODO` | —          |
-| 004 | App shells and i18n               | M0        |    1 |   1d | 003           | `TODO` | —          |
-| 005 | Auth, tenancy, RBAC               | M0        |    2 |   2d | 002           | `TODO` | —          |
-| 006 | CI/CD, observability, seed        | M0        |    2 |   1d | 001, 002      | `TODO` | —          |
-| 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `TODO` | —          |
-| 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `TODO` | —          |
-| 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `TODO` | —          |
-| 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `TODO` | —          |
-| 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `TODO` | —          |
-| 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `TODO` | —          |
-| 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `TODO` | —          |
-| 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `TODO` | —          |
-| 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `TODO` | —          |
-| 016 | Check management and splits       | M2        |    6 |   2d | 015           | `TODO` | —          |
-| 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `TODO` | —          |
-| 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `TODO` | —          |
-| 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `TODO` | —          |
-| 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `TODO` | —          |
-| 021 | Printing                          | M3        |    9 |   2d | 020           | `TODO` | —          |
-| 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `TODO` | —          |
-| 023 | Moneris integration               | M3        |   10 |   3d | 020           | `TODO` | —          |
-| 024 | Payment and check presentment     | M3        |   10 |   2d | 016, 023      | `TODO` | —          |
-| 025 | Reports v2                        | M3        |   11 |   2d | 016, 022      | `TODO` | —          |
-| 026 | QuickBooks and daily close        | M3        |   11 |   2d | 024, 025      | `TODO` | —          |
-| 027 | Notifications                     | M3        |   11 |   1d | 010, 011      | `TODO` | —          |
-| 028 | Training mode and demo data       | M4        |   12 |   1d | 026, 027      | `TODO` | —          |
-| 029 | Security hardening                | M4        |   12 |   2d | 005, 028      | `TODO` | —          |
-| 030 | Privacy and compliance            | M4        |   12 |   2d | 029           | `TODO` | —          |
-| 031 | Accessibility and performance     | M4        |   13 |   2d | 028           | `TODO` | —          |
-| 032 | Reliability and chaos tests       | M4        |   13 |   2d | 019, 020, 024 | `TODO` | —          |
-| 033 | Observability and support tooling | M4        |   13 |   1d | 006, 032      | `TODO` | —          |
-| 034 | Pilot runbooks                    | M4        |   14 |   1d | 033           | `TODO` | —          |
-| 035 | Shadow service                    | M4        |   14 |   4d | 034           | `TODO` | —          |
-| 036 | Go-live                           | M5        |   15 |   5d | 035           | `TODO` | —          |
-| 037 | Live week 1 and mid-pilot review  | M5        |   16 |   5d | 036           | `TODO` | —          |
-| 038 | Live week 2 and evaluation        | M5        |   17 |   5d | 037           | `TODO` | —          |
-| 039 | Scale decision and roadmap        | M6        |   18 |   2d | 038           | `TODO` | —          |
-| 040 | Post-MVP backlog grooming         | M6        |   18 |   2d | 039           | `TODO` | —          |
+|   # | Step                              | Milestone | Week | Est. | Depends on    | Status        | Done       |
+| --: | --------------------------------- | --------- | ---: | ---: | ------------- | ------------- | ---------- |
+| 001 | Initialize monorepo and tooling   | M0        |    1 |   1d | —             | `DONE`        | 2026-12-15 |
+| 002 | Local stack and database          | M0        |    1 |   1d | 001           | `DONE`        | 2026-12-15 |
+| 003 | Design system primitives          | M0        |    1 |   2d | 001           | `DONE`        | 2026-12-15 |
+| 004 | App shells and i18n               | M0        |    1 |   1d | 003           | `TODO`        | —          |
+| 005 | Auth, tenancy, RBAC               | M0        |    2 |   2d | 002           | `TODO`        | —          |
+| 006 | CI/CD, observability, seed        | M0        |    2 |   1d | 001, 002      | `TODO`        | —          |
+| 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `TODO`        | —          |
+| 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `TODO`        | —          |
+| 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `TODO`        | —          |
+| 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `TODO`        | —          |
+| 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `TODO`        | —          |
+| 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `TODO`        | —          |
+| 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `TODO`        | —          |
+| 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `TODO`        | —          |
+| 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `TODO`        | —          |
+| 016 | Check management and splits       | M2        |    6 |   2d | 015           | `TODO`        | —          |
+| 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `TODO`        | —          |
+| 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `TODO`        | —          |
+| 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `TODO`        | —          |
+| 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `TODO`        | —          |
+| 021 | Printing                          | M3        |    9 |   2d | 020           | `TODO`        | —          |
+| 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `TODO`        | —          |
+| 023 | Moneris integration               | M3        |   10 |   3d | 020           | `TODO`        | —          |
+| 024 | Payment and check presentment     | M3        |   10 |   2d | 016, 023      | `TODO`        | —          |
+| 025 | Reports v2                        | M3        |   11 |   2d | 016, 022      | `TODO`        | —          |
+| 026 | QuickBooks and daily close        | M3        |   11 |   2d | 024, 025      | `TODO`        | —          |
+| 027 | Notifications                     | M3        |   11 |   1d | 010, 011      | `TODO`        | —          |
+| 028 | Training mode and demo data       | M4        |   12 |   1d | 026, 027      | `TODO`        | —          |
+| 029 | Security hardening                | M4        |   12 |   2d | 005, 028      | `TODO`        | —          |
+| 030 | Privacy and compliance            | M4        |   12 |   2d | 029           | `TODO`        | —          |
+| 031 | Accessibility and performance     | M4        |   13 |   2d | 028           | `TODO`        | —          |
+| 032 | Reliability and chaos tests       | M4        |   13 |   2d | 019, 020, 024 | `TODO`        | —          |
+| 033 | Observability and support tooling | M4        |   13 |   1d | 006, 032      | `TODO`        | —          |
+| 034 | Pilot runbooks                    | M4        |   14 |   1d | 033           | `TODO`        | —          |
+| 035 | Shadow service                    | M4        |   14 |   4d | 034           | `TODO`        | —          |
+| 036 | Go-live                           | M5        |   15 |   5d | 035           | `TODO`        | —          |
+| 037 | Live week 1 and mid-pilot review  | M5        |   16 |   5d | 036           | `TODO`        | —          |
+| 038 | Live week 2 and evaluation        | M5        |   17 |   5d | 037           | `TODO`        | —          |
+| 039 | Scale decision and roadmap        | M6        |   18 |   2d | 038           | `TODO`        | —          |
+| 040 | Post-MVP backlog grooming         | M6        |   18 |   2d | 039           | `TODO`        | —          |
 
 ### 8.3.1 Step log
 
@@ -1468,7 +1468,7 @@ curl http://localhost:3001/health
 
 #### STEP-003 — Design system primitives
 
-- **Milestone:** M0 · **Week:** 1 · **Estimate:** 2 days · **Depends on:** 001 · **Status:** `TODO`
+- **Milestone:** M0 · **Week:** 1 · **Estimate:** 2 days · **Depends on:** 001 · **Status:** `DONE` · Completed 2026-12-15
 
 **Objective:** Implement the tokens and core components from `DESIGN.md` so every screen is built from the same system.
 
@@ -1478,11 +1478,11 @@ curl http://localhost:3001/health
 
 **Acceptance criteria:**
 
-- [ ] Every component has variants, sizes, states, and keyboard behavior.
-- [ ] Light and dark themes match `DESIGN.md`.
-- [ ] Focus rings, disabled states, and loading states are implemented.
-- [ ] Storybook builds and every component has stories.
-- [ ] No hard-coded colors outside tokens.
+- [x] Every component has variants, sizes, states, and keyboard behavior.
+- [x] Light and dark themes match `DESIGN.md`.
+- [x] Focus rings, disabled states, and loading states are implemented.
+- [x] Storybook builds and every component has stories.
+- [x] No hard-coded colors outside tokens.
 
 **Verification:**
 
@@ -1491,6 +1491,8 @@ pnpm --filter @vif/ui storybook
 pnpm --filter @vif/ui build
 pnpm test
 ```
+
+**Completed (2026-12-15):** `packages/tokens` now holds the complete Service Clair token layer: light, dark, and Pass CSS themes, typed palette/type/control/radius/motion/z-index constants, self-hosted Geist and Geist Mono variable fonts (4 latin/latin-ext woff2 files plus OFL, ~84 KB), and token-parity plus WCAG AA contrast tests. `packages/config` adds the Tailwind 4 preset: semantic colors, the 11-step type scale, control heights 36/40/44/52/56 px, radii, shadows, breakpoints, z layers, focus utilities, motion/easing, reduced-motion overrides, and component utilities. `packages/ui` implements all 27 required components plus the shared field frame on Radix, CVA, Lucide, Motion, and TanStack Table 9.3.1, with French-first overridable labels; `packages/ui/src/index.ts` exports the full public surface. Storybook 11 has 38 stories (29 tagged `visual`), a light/dark/Pass theme toolbar, docs and a11y addons, and a separate story typecheck. Vitest/jsdom covers all 27 components: variants, sizes, loading/disabled states, keyboard behavior (radio arrows, tabs, combobox, command palette, DataTable), axe accessibility, token/CSS parity, and contrast. Playwright visual regression runs against the static Storybook with system Edge at 1280×900: 29 stories × 2 themes × 1×/2× DPR = 116 baselines, 0.1% pixel threshold, animations disabled, fixed clock, and self-hosted fonts. Evidence: `pnpm lint`; `pnpm typecheck` (17/17 tasks); `pnpm test` (78/78); `pnpm test:db` (3/3); `pnpm test:e2e` (1/1); `pnpm build` (14/14 tasks); Storybook dev returned HTTP 200; `pnpm --filter @vif/ui build-storybook` succeeded; `pnpm test:visual` passed 116/116.
 
 ---
 
@@ -2648,6 +2650,8 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-15 | Local Docker stack runs inside WSL on Windows              | User wants local infra contained in WSL; `scripts/infra.mjs` delegates `docker compose` via `wsl.exe`, and named volumes stay in WSL under `/var/lib/docker/volumes`                                             | User  |
 | 2026-12-15 | Use Chainguard MinIO image pinned by digest                | Upstream `minio/minio` images are no longer publicly distributed (Docker Hub 404, Quay anonymous pulls removed); Chainguard builds MinIO RELEASE.2026-12-14T00-10-59Z, pinned by multi-arch digest for local dev | Agent |
 | 2026-12-15 | STEP-002 baseline schema is `seed_state` only              | Domain tables require RLS in the same migration (PLAN §4.3) and belong to STEP-007; `seed_state` records idempotent seed batches                                                                                 | Agent |
+| 2026-12-15 | Self-host Geist variable fonts                             | Deterministic Storybook/visual output, no third-party font requests, and a smaller privacy surface; 4 latin/latin-ext woff2 files (~84 KB) ship under the OFL                                                        | Agent |
+| 2026-12-15 | Playwright visual regression against static Storybook      | DESIGN requires 1×/2× in both themes at a 0.1% diff; Playwright + installed Edge needs no Chromatic account or browser download, and the same 116 baselines run locally or in CI                                           | Agent |
 
 **Open decisions**
 

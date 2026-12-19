@@ -1,0 +1,485 @@
+/*
+ * Vif Tailwind CSS 4 preset — "Service Clair".
+ *
+ * Consumers import this file once and point Tailwind at @vif/ui sources:
+ *   @import "@vif/config/tailwind.css";
+ *   @source "@vif/ui";
+ *
+ * Every color, font, radius, shadow, and type size maps to @vif/tokens CSS
+ * variables. No hard-coded palette values live here.
+ */
+@import "tailwindcss";
+@import "@vif/tokens/styles.css";
+@import "@vif/tokens/fonts.css";
+
+@theme inline {
+  /* Semantic colors */
+  --color-canvas: var(--canvas);
+  --color-canvas-deep: var(--canvas-deep);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-press: var(--accent-press);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-moss: var(--moss);
+  --color-moss-soft: var(--moss-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-indigo: var(--indigo);
+  --color-indigo-soft: var(--indigo-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-stone: var(--stone);
+  --color-stone-soft: var(--stone-soft);
+  --color-scrim: var(--scrim);
+
+  /* Pass (KDS) tokens */
+  --color-pass-bg: var(--pass-bg);
+  --color-pass-surface: var(--pass-surface);
+  --color-pass-raised: var(--pass-raised);
+  --color-pass-line: var(--pass-line);
+  --color-pass-ink: var(--pass-ink);
+  --color-pass-ink-2: var(--pass-ink-2);
+  --color-pass-fresh: var(--pass-fresh);
+  --color-pass-warning: var(--pass-warning);
+  --color-pass-critical: var(--pass-critical);
+  --color-pass-allergen-bg: var(--pass-allergen-bg);
+  --color-pass-allergen-ink: var(--pass-allergen-ink);
+  --color-pass-bump: var(--pass-bump);
+
+  /* Typography */
+  --font-sans: var(--vif-font-sans);
+  --font-mono: var(--vif-font-mono);
+
+  --text-2xs: var(--vif-type-2xs-size);
+  --text-2xs--line-height: var(--vif-type-2xs-line);
+  --text-2xs--letter-spacing: var(--vif-type-2xs-tracking);
+  --text-2xs--font-weight: var(--vif-type-2xs-weight);
+  --text-xs: var(--vif-type-xs-size);
+  --text-xs--line-height: var(--vif-type-xs-line);
+  --text-xs--letter-spacing: var(--vif-type-xs-tracking);
+  --text-xs--font-weight: var(--vif-type-xs-weight);
+  --text-sm: var(--vif-type-sm-size);
+  --text-sm--line-height: var(--vif-type-sm-line);
+  --text-sm--letter-spacing: var(--vif-type-sm-tracking);
+  --text-sm--font-weight: var(--vif-type-sm-weight);
+  --text-base: var(--vif-type-base-size);
+  --text-base--line-height: var(--vif-type-base-line);
+  --text-base--letter-spacing: var(--vif-type-base-tracking);
+  --text-base--font-weight: var(--vif-type-base-weight);
+  --text-md: var(--vif-type-md-size);
+  --text-md--line-height: var(--vif-type-md-line);
+  --text-md--letter-spacing: var(--vif-type-md-tracking);
+  --text-md--font-weight: var(--vif-type-md-weight);
+  --text-lg: var(--vif-type-lg-size);
+  --text-lg--line-height: var(--vif-type-lg-line);
+  --text-lg--letter-spacing: var(--vif-type-lg-tracking);
+  --text-lg--font-weight: var(--vif-type-lg-weight);
+  --text-xl: var(--vif-type-xl-size);
+  --text-xl--line-height: var(--vif-type-xl-line);
+  --text-xl--letter-spacing: var(--vif-type-xl-tracking);
+  --text-xl--font-weight: var(--vif-type-xl-weight);
+  --text-2xl: var(--vif-type-2xl-size);
+  --text-2xl--line-height: var(--vif-type-2xl-line);
+  --text-2xl--letter-spacing: var(--vif-type-2xl-tracking);
+  --text-2xl--font-weight: var(--vif-type-2xl-weight);
+  --text-3xl: var(--vif-type-3xl-size);
+  --text-3xl--line-height: var(--vif-type-3xl-line);
+  --text-3xl--letter-spacing: var(--vif-type-3xl-tracking);
+  --text-3xl--font-weight: var(--vif-type-3xl-weight);
+  --text-4xl: var(--vif-type-4xl-size);
+  --text-4xl--line-height: var(--vif-type-4xl-line);
+  --text-4xl--letter-spacing: var(--vif-type-4xl-tracking);
+  --text-4xl--font-weight: var(--vif-type-4xl-weight);
+  --text-5xl: var(--vif-type-5xl-size);
+  --text-5xl--line-height: var(--vif-type-5xl-line);
+  --text-5xl--letter-spacing: var(--vif-type-5xl-tracking);
+  --text-5xl--font-weight: var(--vif-type-5xl-weight);
+
+  /* Radius */
+  --radius-xs: var(--vif-radius-xs);
+  --radius-sm: var(--vif-radius-sm);
+  --radius-md: var(--vif-radius-md);
+  --radius-lg: var(--vif-radius-lg);
+  --radius-xl: var(--vif-radius-xl);
+  --radius-2xl: var(--vif-radius-2xl);
+  --radius-full: var(--vif-radius-full);
+
+  /* Elevation and focus */
+  --shadow-1: var(--elev-1);
+  --shadow-2: var(--elev-2);
+  --shadow-3: var(--elev-3);
+  --shadow-focus: var(--focus);
+  --shadow-focus-ink: var(--focus-ink);
+
+  /* Breakpoints (DESIGN.md 4.12) */
+  --breakpoint-sm: 390px;
+  --breakpoint-md: 744px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1194px;
+  --breakpoint-2xl: 1366px;
+
+  /* Control heights, touch targets, and component dimensions */
+  --spacing-control-sm: var(--control-sm);
+  --spacing-control-web: var(--control-web);
+  --spacing-control-md: var(--control-md);
+  --spacing-control-lg: var(--control-lg);
+  --spacing-control-xl: var(--control-xl);
+  --spacing-touch: var(--touch-min);
+  --spacing-touch-primary: var(--touch-primary);
+  --spacing-dialog-sm: var(--dialog-sm);
+  --spacing-dialog-md: var(--dialog-md);
+  --spacing-popover: var(--popover-max);
+  --spacing-toast: var(--toast-max);
+  --spacing-command: var(--command-width);
+  --spacing-drawer: var(--drawer-width);
+  --spacing-sheet-max: var(--sheet-max);
+  --spacing-switch-w: 52px;
+  --spacing-switch-h: 32px;
+  --spacing-switch-thumb: 28px;
+  --spacing-switch-travel: 20px;
+
+  /* Icon sizes (DESIGN.md 4.10) */
+  --spacing-icon-sm: var(--icon-sm);
+  --spacing-icon-md: var(--icon-md);
+  --spacing-icon-lg: var(--icon-lg);
+  --spacing-icon-xl: var(--icon-xl);
+  --spacing-icon-2xl: var(--icon-2xl);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--vif-font-sans);
+    font-size: var(--vif-type-base-size);
+    line-height: var(--vif-type-base-line);
+    letter-spacing: var(--vif-type-base-tracking);
+    font-weight: var(--vif-type-base-weight);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--ink);
+  }
+}
+
+/* Tabular figures for timers, prices, covers, and percentages (DESIGN.md 3.4). */
+@utility vif-tabular {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* Layering utilities from DESIGN.md 4.11. */
+@utility z-sticky {
+  z-index: var(--z-sticky);
+}
+@utility z-dropdown {
+  z-index: var(--z-dropdown);
+}
+@utility z-floating {
+  z-index: var(--z-floating);
+}
+@utility z-sheet {
+  z-index: var(--z-sheet);
+}
+@utility z-dialog {
+  z-index: var(--z-dialog);
+}
+@utility z-command {
+  z-index: var(--z-command);
+}
+@utility z-toast {
+  z-index: var(--z-toast);
+}
+@utility z-tooltip {
+  z-index: var(--z-tooltip);
+}
+
+@layer components {
+  /* Keyboard focus: 2 px offset in surface tone + 2 px accent ring (DESIGN.md 4.8). */
+  .vif-focus-ring:focus-visible {
+    outline: none;
+    box-shadow: var(--focus) !important;
+  }
+
+  /* Focus on accent fills. */
+  .vif-focus-ink:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ink) !important;
+  }
+
+  /* Skeleton shimmer: 40% opacity, transform-only, disabled under reduced motion. */
+  .vif-skeleton {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .vif-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.4;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--ink) 8%, transparent),
+      transparent
+    );
+    animation: vif-shimmer 1.4s linear infinite;
+  }
+}
+
+/*
+ * Motion primitives. Only opacity and transform animate, durations/easings
+ * come from @vif/tokens, and prefers-reduced-motion collapses them via tokens.
+ */
+@keyframes vif-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vif-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vif-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vif-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes vif-scale-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes vif-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes vif-slide-out-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes vif-slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes vif-slide-out-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes vif-slide-in-bottom {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes vif-slide-out-bottom {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes vif-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes vif-sync-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes vif-progress-indeterminate {
+  0% {
+    transform: translateX(-100%) scaleX(0.4);
+  }
+  100% {
+    transform: translateX(250%) scaleX(0.4);
+  }
+}
+
+/* Overlay primitives keyed off Radix data-state attributes. */
+.vif-overlay[data-state="open"] {
+  animation: vif-fade-in var(--motion-fast) var(--ease-standard);
+}
+
+.vif-overlay[data-state="closed"] {
+  animation: vif-fade-out var(--motion-base) var(--ease-exit);
+}
+
+.vif-popover-content[data-state="open"] {
+  animation: vif-rise-in var(--motion-fast) var(--ease-standard);
+}
+
+.vif-popover-content[data-state="closed"] {
+  animation: vif-fade-out var(--motion-fast) var(--ease-exit);
+}
+
+.vif-dialog-content[data-state="open"] {
+  animation: vif-scale-in var(--motion-slow) var(--ease-enter);
+}
+
+.vif-dialog-content[data-state="closed"] {
+  animation: vif-scale-out var(--motion-base) var(--ease-exit);
+}
+
+.vif-drawer-content[data-side="left"][data-state="open"] {
+  animation: vif-slide-in-left var(--motion-slow) var(--ease-enter);
+}
+
+.vif-drawer-content[data-side="left"][data-state="closed"] {
+  animation: vif-slide-out-left var(--motion-base) var(--ease-exit);
+}
+
+.vif-drawer-content[data-side="right"][data-state="open"] {
+  animation: vif-slide-in-right var(--motion-slow) var(--ease-enter);
+}
+
+.vif-drawer-content[data-side="right"][data-state="closed"] {
+  animation: vif-slide-out-right var(--motion-base) var(--ease-exit);
+}
+
+.vif-sheet-content[data-side="right"][data-state="open"] {
+  animation: vif-slide-in-right var(--motion-slow) var(--ease-enter);
+}
+
+.vif-sheet-content[data-side="right"][data-state="closed"] {
+  animation: vif-slide-out-right var(--motion-base) var(--ease-exit);
+}
+
+.vif-sheet-content[data-side="bottom"][data-state="open"] {
+  animation: vif-slide-in-bottom var(--motion-enter) var(--ease-enter);
+}
+
+.vif-sheet-content[data-side="bottom"][data-state="closed"] {
+  animation: vif-slide-out-bottom var(--motion-slow) var(--ease-exit);
+}
+
+.vif-toast[data-state="open"] {
+  animation: vif-rise-in var(--motion-base) var(--ease-enter);
+}
+
+.vif-toast[data-state="closed"] {
+  animation: vif-fade-out var(--motion-base) var(--ease-exit);
+}
+
+.vif-skeleton-shimmer {
+  animation: vif-shimmer 1.4s linear infinite;
+}
+
+.vif-sync-pulse {
+  animation: vif-sync-pulse 1.2s ease-in-out infinite;
+}
+
+.vif-progress-indeterminate {
+  animation: vif-progress-indeterminate 1.4s var(--ease-standard) infinite;
+}
+
+/* Tooltip/popover enter only; sheets already use motion tokens above. */
+@media (prefers-reduced-motion: reduce) {
+  .vif-overlay,
+  .vif-popover-content,
+  .vif-dialog-content,
+  .vif-drawer-content,
+  .vif-sheet-content,
+  .vif-toast {
+    animation-duration: 0.01ms !important;
+  }
+
+  .vif-skeleton-shimmer,
+  .vif-sync-pulse,
+  .vif-progress-indeterminate,
+  .vif-skeleton::after {
+    animation: none !important;
+  }
+
+  .vif-skeleton::after {
+    display: none;
+  }
+}
