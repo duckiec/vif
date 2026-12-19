@@ -2,19 +2,29 @@
   "name": "web",
   "version": "0.0.0",
   "private": true,
-  "description": "Next.js manager web, public booking, and QR menu. Shell arrives in STEP-004.",
+  "description": "Next.js manager web, public booking, and QR menu.",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "dev": "pnpm --filter @vif/i18n build && pnpm --filter @vif/ui build && next dev -p 3000",
+    "build": "pnpm --filter @vif/i18n build && pnpm --filter @vif/ui build && next build",
+    "start": "pnpm --filter @vif/i18n build && pnpm --filter @vif/ui build && next start -p 3000",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\""
+    "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('.next', { recursive: true, force: true }); rmSync('dist', { recursive: true, force: true });\""
+  },
+  "dependencies": {
+    "@vif/i18n": "workspace:*",
+    "@vif/ui": "workspace:*",
+    "lucide-react": "1.92.0",
+    "next": "15.5.31",
+    "next-intl": "4.17.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5"
   }
 }

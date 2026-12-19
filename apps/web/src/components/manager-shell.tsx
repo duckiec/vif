@@ -1,0 +1,277 @@
+"use client";
+
+import { Avatar, Dialog, Drawer, IconButton, StatusDot } from "@vif/ui";
+import {
+  BarChart3,
+  CalendarDays,
+  ChevronRight,
+  LayoutDashboard,
+  type LucideIcon,
+  Map as MapIcon,
+  MapPin,
+  Menu as MenuIcon,
+  Search as SearchIcon,
+  Settings as SettingsIcon,
+  Users,
+  UtensilsCrossed,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { type ReactNode, useState } from "react";
+import { LocaleSwitcher } from "./locale-switcher";
+import { ThemeToggle } from "./theme-toggle";
+
+type NavKey = "dashboard" | "floor" | "reservations" | "guests" | "menu" | "reports" | "settings";
+
+type NavGroupKey = "service" | "room" | "management";
+
+interface NavItem {
+  href: string;
+  navKey: NavKey;
+  icon: LucideIcon;
+}
+
+interface NavGroup {
+  groupKey: NavGroupKey;
+  items: ReadonlyArray<NavItem>;
+}
+
+const navGroups: ReadonlyArray<NavGroup> = [
+  {
+    groupKey: "service",
+    items: [{ href: "/dashboard", navKey: "dashboard", icon: LayoutDashboard }],
+  },
+  {
+    groupKey: "room",
+    items: [
+      { href: "/floor", navKey: "floor", icon: MapIcon },
+      { href: "/reservations", navKey: "reservations", icon: CalendarDays },
+    ],
+  },
+  {
+    groupKey: "management",
+    items: [
+      { href: "/guests", navKey: "guests", icon: Users },
+      { href: "/menu", navKey: "menu", icon: UtensilsCrossed },
+      { href: "/reports", navKey: "reports", icon: BarChart3 },
+      { href: "/settings", navKey: "settings", icon: SettingsIcon },
+    ],
+  },
+];
+
+function activeItem(pathname: string): NavItem | undefined {
+  for (const group of navGroups) {
+    for (const item of group.items) {
+      if (pathname === item.href || pathname.startsWith(`${item.href}/`)) {
+        return item;
+      }
+    }
+  }
+  return undefined;
+}
+
+interface SidebarNavProps {
+  pathname: string;
+  variant: "desktop" | "drawer";
+  onNavigate?: () => void;
+}
+
+function SidebarNav({ pathname, variant, onNavigate }: SidebarNavProps) {
+  const tNav = useTranslations("nav");
+  const isDesktop = variant === "desktop";
+
+  return (
+    <div className="flex flex-col gap-3 px-2 py-3">
+      {navGroups.map((group, index) => (
+        <div
+          key={group.groupKey}
+          className={
+            index > 0
+              ? "flex flex-col gap-1 border-t border-line pt-3 min-[1280px]:border-t-0 min-[1280px]:pt-0"
+              : "flex flex-col gap-1"
+          }
+        >
+          <p
+            className={
+              isDesktop
+                ? "hidden px-2.5 pt-1 text-2xs text-ink-3 min-[1280px]:block"
+                : "px-2.5 pt-1 text-2xs text-ink-3"
+            }
+          >
+            {tNav(group.groupKey)}
+          </p>
+          {group.items.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const Icon = item.icon;
+            const label = tNav(item.navKey);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                {...(onNavigate ? { onClick: onNavigate } : {})}
+                aria-label={label}
+                aria-current={active ? "page" : undefined}
+                title={isDesktop ? label : undefined}
+                className={[
+                  "vif-focus-ring relative flex min-h-11 items-center gap-3 rounded-md px-2.5 text-sm font-medium",
+                  "transition-colors duration-[var(--motion-fast)]",
+                  isDesktop ? "justify-center min-[1280px]:justify-start" : "",
+                  active
+                    ? "bg-accent-soft text-accent"
+                    : "text-ink-2 hover:bg-surface-sunken hover:text-ink",
+                ].join(" ")}
+              >
+                {active ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-accent"
+                  />
+                ) : null}
+                <Icon className="size-icon-lg shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className={isDesktop ? "hidden min-[1280px]:inline" : "inline"}>{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ManagerShell({ children }: { children: ReactNode }) {
+  const tWeb = useTranslations("web");
+  const tCommon = useTranslations("common");
+  const tNav = useTranslations("nav");
+  const pathname = usePathname();
+  const [navOpen, setNavOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const current = activeItem(pathname);
+  const currentLabel = current ? tNav(current.navKey) : tWeb("breadcrumbHome");
+
+  return (
+    <div className="min-h-dvh bg-canvas text-ink">
+      <a
+        href="#main-content"
+        className="vif-focus-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-command focus:rounded-md focus:bg-surface-raised focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-ink focus:shadow-3"
+      >
+        {tWeb("skipToContent")}
+      </a>
+
+      <div className="flex min-h-dvh flex-col">
+        <header className="sticky top-0 z-sticky flex h-14 items-center gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-4 lg:px-6">
+          <IconButton
+            className="lg:hidden"
+            icon={MenuIcon}
+            label={tWeb("openNavigation")}
+            variant="ghost"
+            size="md"
+            onClick={() => setNavOpen(true)}
+          />
+
+          <Link
+            href="/dashboard"
+            className="vif-focus-ring flex h-11 shrink-0 items-center gap-2 rounded-md px-1.5 text-lg font-semibold tracking-tight text-ink"
+          >
+            <span aria-hidden="true" className="size-2.5 rounded-full bg-accent" />
+            <span>{tCommon("appName")}</span>
+          </Link>
+
+          <div className="hidden min-w-0 items-center gap-1.5 text-sm text-ink-2 md:flex">
+            <span className="text-ink-3">{tWeb("breadcrumbHome")}</span>
+            <ChevronRight className="size-icon-sm shrink-0 text-ink-3" aria-hidden="true" />
+            <span className="truncate font-medium text-ink">{currentLabel}</span>
+          </div>
+
+          <div className="min-w-0 flex-1" />
+
+          <div
+            className="hidden items-center gap-1.5 text-sm font-medium text-ink-2 xl:flex"
+            title={tWeb("venueSwitcher")}
+          >
+            <MapPin
+              className="size-icon-md shrink-0 text-ink-3"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{tCommon("venueName")}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label={tCommon("search")}
+            className="vif-focus-ring hidden h-11 min-w-48 items-center gap-2 rounded-md border border-line bg-surface-sunken px-3 text-sm text-ink-3 transition-colors duration-[var(--motion-fast)] hover:border-line-strong lg:flex xl:min-w-64"
+          >
+            <SearchIcon className="size-icon-md shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-left">{tCommon("searchHint")}</span>
+            <kbd className="rounded-xs border border-line bg-surface px-1.5 py-0.5 font-mono text-2xs text-ink-3">
+              {tCommon("searchShortcut")}
+            </kbd>
+          </button>
+
+          <IconButton
+            className="lg:hidden"
+            icon={SearchIcon}
+            label={tCommon("search")}
+            variant="ghost"
+            size="md"
+            onClick={() => setSearchOpen(true)}
+          />
+
+          <span className="hidden md:inline-flex">
+            <StatusDot label={tCommon("online")} tone="moss" size="md" />
+          </span>
+
+          <LocaleSwitcher />
+          <ThemeToggle />
+
+          <div className="hidden items-center gap-2 md:flex">
+            <Avatar name={tWeb("userRole")} size="md" />
+            <span className="hidden text-sm font-medium text-ink xl:inline">
+              {tWeb("userRole")}
+            </span>
+          </div>
+        </header>
+
+        <div className="flex flex-1">
+          <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 overflow-y-auto border-r border-line bg-surface lg:flex lg:w-16 lg:flex-col min-[1280px]:w-60">
+            <nav aria-label={tWeb("sidebarLabel")} className="flex-1">
+              <SidebarNav pathname={pathname} variant="desktop" />
+            </nav>
+          </aside>
+
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+            {children}
+          </main>
+        </div>
+      </div>
+
+      <Drawer
+        open={navOpen}
+        onOpenChange={setNavOpen}
+        side="left"
+        title={tWeb("navigationTitle")}
+        closeLabel={tCommon("close")}
+      >
+        <nav aria-label={tWeb("sidebarLabel")}>
+          <SidebarNav pathname={pathname} variant="drawer" onNavigate={() => setNavOpen(false)} />
+        </nav>
+      </Drawer>
+
+      <Dialog
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        title={tWeb("searchTitle")}
+        closeLabel={tCommon("close")}
+        size="sm"
+      >
+        <div className="flex min-h-28 items-center justify-center rounded-md border border-dashed border-line bg-surface-sunken px-4 py-6 text-center text-sm text-ink-3">
+          {tWeb("searchBody")}
+        </div>
+      </Dialog>
+    </div>
+  );
+}

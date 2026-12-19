@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Vif",
+    "slug": "vif",
+    "version": "0.1.0",
+    "scheme": "vif",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router"],
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

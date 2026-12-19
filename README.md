@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress — `STEP-001`, `STEP-002`, and `STEP-003` complete (2026-12-15).
-> **Next step:** `STEP-004 — App shells and i18n`.
+> **Status:** In progress — `STEP-001`, `STEP-002`, `STEP-003`, and `STEP-004` complete (2026-12-19).
+> **Next step:** `STEP-005 — Auth, tenancy, RBAC`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -12,7 +12,7 @@
 
 ## What this repository is
 
-This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, local Docker stack, Drizzle migrations/seeds, the API health endpoint, and the Service Clair design system exist now; the app shells arrive in `STEP-004`.
+This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, local Docker stack, Drizzle migrations/seeds, the API health endpoint, the Service Clair design system, and the manager web, tablet, and KDS shells with shared FR/EN catalogs exist now; auth, tenancy, and RBAC arrive in `STEP-005`.
 
 | File                                                     | What it is                                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -105,9 +105,9 @@ Architecture, data model, API, and events: `PLAN.md` §3–§5.
 
 ```text
 apps/
-  web/          Next.js manager, public booking, QR menu   (shell: STEP-004)
-  tablet/       Expo host + server app for iPad/iPhone     (shell: STEP-004)
-  kds/          Vite kitchen display                       (shell: STEP-004)
+  web/          Next.js manager, public booking, QR menu   (STEP-004 DONE)
+  tablet/       Expo host + server app for iPad/iPhone     (STEP-004 DONE)
+  kds/          Vite kitchen display                       (STEP-004 DONE)
   hub/          Venue hub: Fastify, local DB, printing     (STEP-020)
   api/          NestJS + Fastify cloud API, /health        (STEP-002, STEP-005+)
 packages/
@@ -116,12 +116,12 @@ packages/
   api-client/   Generated OpenAPI client                   (STEP-005+)
   ui/           27 @vif/ui components + Storybook       (STEP-003 DONE)
   tokens/       DESIGN.md tokens, themes, self-hosted fonts (STEP-003 DONE)
-  i18n/         FR/EN catalogs and formatters              (STEP-004)
+  i18n/         FR/EN catalogs and formatters              (STEP-004 DONE)
   integrations/ Lightspeed, Moneris, Twilio, Postmark, QBO (STEP-022+)
   fiscal/       FiscalAdapter interface + adapters         (STEP-022)
   config/       Shared TypeScript/Biome/Tailwind presets   (STEP-003 DONE)
 tests/
-  smoke.test.ts Workspace + STEP-002/003 wiring invariants (Vitest)
+  smoke.test.ts Workspace + STEP-002–004 invariants (Vitest)
   integration/  DB + health checks against the local stack (Vitest)
   e2e/          Browser E2E (Playwright; grows from STEP-004)
   visual/       Playwright visual baselines for Storybook   (STEP-003)
@@ -132,7 +132,7 @@ docker-compose.yml  Postgres 16, Redis 7, MinIO, Mailpit (loopback-only ports)
 docs/           Pilot pack and acceptance tests
 ```
 
-Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, and `packages/config` are complete design-system packages. `apps/api` currently exposes only `GET /health`; `packages/db` holds the infrastructure `seed_state` table until domain schema + RLS land in `STEP-007`.
+Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, and `packages/config` are complete design-system packages; `packages/i18n` holds the shared catalogs; `apps/web`, `apps/tablet`, and `apps/kds` are navigable STEP-004 shells. `apps/api` currently exposes only `GET /health`; `packages/db` holds the infrastructure `seed_state` table until domain schema + RLS land in `STEP-007`.
 
 ## Local development
 
@@ -142,7 +142,7 @@ Node 22 is the target (`.nvmrc`); the current local machine runs Node 24.21.0, w
 pnpm install
 pnpm lint          # Biome
 pnpm typecheck     # all workspaces + root configs
-pnpm test          # Vitest: workspace invariants, tokens, component behavior
+pnpm test          # Vitest: workspace invariants, tokens, components, shells/i18n
 pnpm test:db       # build + DB/health integration tests (needs the local stack)
 pnpm test:e2e      # Playwright runner smoke
 pnpm build         # Turborepo, 14 workspaces
@@ -156,6 +156,16 @@ pnpm test:visual:update # regenerate baselines after an approved design change
 `@vif/tokens` is the source of visual truth: light, dark, and Pass CSS themes, typed token constants, and self-hosted Geist/Geist Mono variable fonts. `@vif/config` maps those tokens into a Tailwind 4 preset. `@vif/ui` exports 27 French-first components, with Radix handling focus, overlays, and keyboard interaction.
 
 Storybook stories cover every component. The 29 stories tagged `visual` are snapshotted in both light and dark themes at 1× and 2× device scale (1280×900) through `playwright.visual.config.ts`; baselines live in `tests/visual/__screenshots__/`. Visual tests use installed Edge by default (`VIF_VISUAL_BROWSER=chrome` to switch) and serve the static Storybook locally, so no browser download or external visual service is required. `VIF_STORYBOOK_PORT` overrides port 6007.
+
+### App shells and i18n (STEP-004)
+
+```bash
+pnpm --filter web dev      # Next.js manager shell on http://localhost:3000
+pnpm --filter tablet start # Expo dev server (Metro) for host/server tabs on :8081
+pnpm --filter kds dev      # Vite KDS full-screen pass on http://localhost:5174
+```
+
+`@vif/i18n` is the single source of copy: nested `fr-CA` (default) and `en-CA` catalogs, locale helpers, and Intl formatters (venue timezone `America/Toronto`). Web consumes them through next-intl, KDS through `createTranslator`, and tablet through `i18n-js`. Locale and theme preferences persist per device — `vif_locale`/`vif_theme` cookies on web, AsyncStorage (`vif.tablet.*`) on tablet, `localStorage` (`vif.kds.*`) on KDS — and switching updates in place without reloading. Manager web ships `ManagerShell` (sidebar/topbar, icon rail at 1024 px, drawer below), placeholder routes (`/dashboard`, `/floor`, `/reservations`, `/guests`, `/menu`, `/reports`, `/settings`), `/login`, loading skeletons, and error/not-found boundaries. KDS stays locked to `data-theme="pass"`; tablet exposes Hôte and Serveur tabs. `tests/smoke.test.ts` resolves every translation key against the catalog and rejects hard-coded JSX copy in shell source.
 
 ### Local stack (Docker in WSL on Windows)
 
@@ -183,7 +193,7 @@ pnpm --filter api dev  # API with watch mode on http://127.0.0.1:3001
 curl http://localhost:3001/health
 ```
 
-`GET /health` returns `200` with `status: "ok"` when Postgres and Redis both respond, and `503` with `status: "degraded"` plus the failing check otherwise. `pnpm dev` (all apps) and the full deterministic Maison Orme dataset arrive in `STEP-004` and `STEP-007`. Demo credentials will be printed once by the seed script; local-only and never committed.
+`GET /health` returns `200` with `status: "ok"` when Postgres and Redis both respond, and `503` with `status: "degraded"` plus the failing check otherwise. The full deterministic Maison Orme dataset arrives in `STEP-007`. Demo credentials will be printed once by the seed script; local-only and never committed.
 
 ---
 

@@ -1,6 +1,2 @@
-/**
- * PLACEHOLDER — apps/web
- * Next.js manager web, public booking, and QR menu. Shell arrives in STEP-004.
- * STEP-001: no business logic lives here.
- */
+/** Platform identity for `@vif` workspace tooling. UI lives in `src/app`. */
 export const APP_ID = "web" as const;

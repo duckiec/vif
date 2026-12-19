@@ -1,6 +1,2 @@
-/**
- * PLACEHOLDER — apps/kds
- * Vite kitchen display system. Shell arrives in STEP-004.
- * STEP-001: no business logic lives here.
- */
+/** Platform identity for workspace tooling. The KDS entry lives in `index.html`. */
 export const APP_ID = "kds" as const;

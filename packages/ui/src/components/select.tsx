@@ -59,6 +59,7 @@ export interface SelectProps {
   tone?: "default" | "filled";
   id?: string;
   containerClassName?: string;
+  labelClassName?: string;
   className?: string;
   ref?: Ref<HTMLButtonElement>;
 }
@@ -84,6 +85,7 @@ export function Select({
   tone = "default",
   id,
   containerClassName,
+  labelClassName,
   className,
   ref,
 }: SelectProps) {
@@ -106,6 +108,7 @@ export function Select({
     <FieldFrame
       id={fieldId}
       {...(label !== undefined ? { label } : {})}
+      {...(labelClassName !== undefined ? { labelClassName } : {})}
       {...(hint !== undefined ? { hint } : {})}
       {...(error !== undefined ? { error } : {})}
       className={containerClassName}

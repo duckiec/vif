@@ -1,0 +1,21 @@
+@import "@vif/config/tailwind.css";
+@source "../index.html";
+@source "./**/*.{ts,tsx}";
+@source "../../../packages/ui/src";
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+/* KDS is locked to the Pass theme (DESIGN.md 6.4 / 9.10). */
+html[data-theme="pass"] {
+  color-scheme: dark;
+}

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -13,10 +14,144 @@ function readJson<T>(relativePath: string): T {
   return JSON.parse(read(relativePath)) as T;
 }
 
+function listFiles(relativeDir: string, pattern: RegExp): string[] {
+  return readdirSync(join(root, relativeDir), { withFileTypes: true }).flatMap((entry) => {
+    const relativePath = `${relativeDir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      return listFiles(relativePath, pattern);
+    }
+    return pattern.test(entry.name) ? [relativePath] : [];
+  });
+}
+
+/** Flattens the French source catalog object literal into dotted key names. */
+function catalogKeys(source: string): Set<string> {
+  const file = ts.createSourceFile(
+    "fr-CA.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  const keys = new Set<string>();
+
+  const collect = (node: ts.Node, prefix: string): void => {
+    if (!ts.isObjectLiteralExpression(node)) {
+      return;
+    }
+    for (const property of node.properties) {
+      if (!ts.isPropertyAssignment(property)) {
+        continue;
+      }
+      const name =
+        ts.isIdentifier(property.name) ||
+        ts.isStringLiteral(property.name) ||
+        ts.isNumericLiteral(property.name)
+          ? property.name.text
+          : undefined;
+      if (!name) {
+        continue;
+      }
+      const next = prefix ? `${prefix}.${name}` : name;
+      if (ts.isObjectLiteralExpression(property.initializer)) {
+        collect(property.initializer, next);
+      } else {
+        keys.add(next);
+      }
+    }
+  };
+
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "frCA" &&
+      node.initializer
+    ) {
+      let initializer = node.initializer;
+      while (
+        ts.isAsExpression(initializer) ||
+        ts.isSatisfiesExpression(initializer) ||
+        ts.isParenthesizedExpression(initializer)
+      ) {
+        initializer = initializer.expression;
+      }
+      collect(initializer, "");
+    }
+    ts.forEachChild(node, visit);
+  };
+
+  visit(file);
+  return keys;
+}
+
+const literalTextAttributes = new Set([
+  "label",
+  "title",
+  "placeholder",
+  "accessibilityLabel",
+  "accessibilityHint",
+  "aria-label",
+  "aria-description",
+]);
+
+/** Finds user-visible copy written directly in JSX instead of through `t()`. */
+function hardCodedCopy(relativePath: string): string[] {
+  const file = ts.createSourceFile(
+    relativePath,
+    read(relativePath),
+    ts.ScriptTarget.Latest,
+    true,
+    relativePath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const findings: string[] = [];
+  const hasLetters = (value: string): boolean => /\p{L}/u.test(value);
+  const describe = (node: ts.Node, detail: string): string => {
+    const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+    return `${relativePath}:${line} ${detail}`;
+  };
+
+  const visit = (node: ts.Node): void => {
+    if (ts.isJsxText(node)) {
+      const text = node.text.trim();
+      if (hasLetters(text)) {
+        findings.push(describe(node, `JSX text "${text}"`));
+      }
+    }
+
+    if (
+      ts.isJsxAttribute(node) &&
+      literalTextAttributes.has(node.name.getText(file)) &&
+      node.initializer &&
+      ts.isStringLiteral(node.initializer) &&
+      hasLetters(node.initializer.text)
+    ) {
+      findings.push(describe(node, `literal attribute ${node.name.getText(file)}`));
+    }
+
+    if (
+      ts.isJsxExpression(node) &&
+      node.expression &&
+      ts.isStringLiteral(node.expression) &&
+      hasLetters(node.expression.text) &&
+      node.parent &&
+      (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))
+    ) {
+      findings.push(describe(node, `JSX string child "${node.expression.text}"`));
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(file);
+  return findings;
+}
+
 interface WorkspaceManifest {
   name: string;
   private: boolean;
   type: string;
+  main?: string;
   scripts: Record<string, string>;
   exports?: Record<string, { types: string; default: string }>;
   dependencies?: Record<string, string>;
@@ -24,7 +159,9 @@ interface WorkspaceManifest {
 }
 
 const allApps = ["web", "tablet", "kds", "hub", "api"] as const;
-const placeholderApps = ["web", "tablet", "kds", "hub"] as const;
+const implementedApps = ["web", "tablet", "kds"] as const;
+const placeholderApps = ["hub"] as const;
+const nodeApps = ["hub", "api"] as const;
 const allPackages = [
   "db",
   "domain",
@@ -36,7 +173,7 @@ const allPackages = [
   "fiscal",
   "config",
 ] as const;
-const placeholderPackages = ["domain", "api-client", "i18n", "integrations", "fiscal"] as const;
+const placeholderPackages = ["domain", "api-client", "integrations", "fiscal"] as const;
 
 const exactVersion = /^\d+\.\d+\.\d+$/;
 
@@ -93,14 +230,28 @@ describe("monorepo invariants", () => {
     expect(manifest.name).toBe(app);
     expect(manifest.private).toBe(true);
     expect(manifest.type).toBe("module");
-    expect(manifest.scripts.build).toBe("tsc -p tsconfig.json");
     expect(manifest.scripts.typecheck).toBe("tsc -p tsconfig.json --noEmit");
+    expect(manifest.scripts.build).toBeTruthy();
+    expect(existsSync(join(root, "apps", app, "tsconfig.json"))).toBe(true);
+    expect(existsSync(join(root, "apps", app, "src", "index.ts"))).toBe(true);
+  });
+
+  it.each(nodeApps)("node service app keeps the compiled package shape: apps/%s", (app) => {
+    const manifest = readJson<WorkspaceManifest>(`apps/${app}/package.json`);
+
+    expect(manifest.scripts.build).toBe("tsc -p tsconfig.json");
     expect(manifest.exports?.["."]).toEqual({
       types: "./dist/index.d.ts",
       default: "./dist/index.js",
     });
-    expect(existsSync(join(root, "apps", app, "tsconfig.json"))).toBe(true);
-    expect(existsSync(join(root, "apps", app, "src", "index.ts"))).toBe(true);
+  });
+
+  it.each(implementedApps)("implemented app replaces its placeholder: apps/%s", (app) => {
+    const source = read(`apps/${app}/src/index.ts`);
+
+    expect(source).toContain("APP_ID");
+    expect(source).not.toContain("PLACEHOLDER");
+    expect(source).not.toContain("no business logic");
   });
 
   it.each(placeholderApps)("app placeholder has no business logic: apps/%s", (app) => {
@@ -325,5 +476,278 @@ describe("STEP-003 design system", () => {
     expect(rootPackage.scripts.storybook).toBeTruthy();
     expect(rootPackage.scripts["test:visual"]).toBeTruthy();
     expect(rootPackage.scripts["test:visual:update"]).toBeTruthy();
+  });
+});
+
+describe("STEP-004 app shells and i18n", () => {
+  const shellSourceFiles = implementedApps
+    .flatMap((app) => listFiles(`apps/${app}/src`, /\.(ts|tsx)$/))
+    .filter((file) => !/\.test\.tsx?$/.test(file));
+  const sourceCatalogKeys = catalogKeys(read("packages/i18n/src/messages/fr-CA.ts"));
+
+  it("promotes i18n from placeholder to the shared source catalog", () => {
+    const index = read("packages/i18n/src/index.ts");
+    expect(index).not.toContain("PLACEHOLDER");
+
+    for (const symbol of [
+      "catalogs",
+      "createTranslator",
+      "defaultLocale",
+      "getMessage",
+      "htmlLang",
+      "localeCookieName",
+      "locales",
+      "messages",
+      "resolveLocale",
+    ]) {
+      expect(index, symbol).toContain(symbol);
+    }
+
+    const locales = read("packages/i18n/src/locales.ts");
+    expect(locales).toContain('["fr-CA", "en-CA"]');
+    expect(locales).toContain('defaultLocale: Locale = "fr-CA"');
+    expect(sourceCatalogKeys.size).toBeGreaterThan(100);
+
+    expect(read("apps/web/src/i18n/request.ts")).toContain('from "@vif/i18n"');
+    expect(read("apps/kds/src/i18n/provider.tsx")).toContain('from "@vif/i18n"');
+    expect(read("apps/tablet/src/i18n/instance.ts")).toContain('from "@vif/i18n"');
+  });
+
+  it("resolves every shell translation key against the shared catalog", () => {
+    const missing: string[] = [];
+
+    for (const file of shellSourceFiles) {
+      const source = read(file);
+      const namespaces = [
+        ...source.matchAll(/\b(?:getTranslations|useTranslations)\(\s*"([^"]+)"\s*\)/g),
+      ].map((match) => match[1] as string);
+
+      for (const match of source.matchAll(/(?:\bt[A-Z]\w*|\bt|\.t)\(\s*"([^"]+)"/g)) {
+        const key = match[1] as string;
+        const resolved =
+          sourceCatalogKeys.has(key) ||
+          namespaces.some((namespace) => sourceCatalogKeys.has(`${namespace}.${key}`));
+        if (!resolved) {
+          missing.push(`${file}: ${key}`);
+        }
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
+
+  it("keeps user-facing shell copy out of hard-coded JSX strings", () => {
+    const findings = [...shellSourceFiles]
+      .filter((file) => file.endsWith(".tsx"))
+      .flatMap((file) => hardCodedCopy(file));
+
+    expect(findings).toEqual([]);
+  });
+
+  it("ships the web manager shell with routes, chrome, and state boundaries", () => {
+    const manifest = readJson<WorkspaceManifest>("apps/web/package.json");
+    expect(manifest.scripts.dev).toContain("next dev");
+    expect(manifest.scripts.build).toContain("next build");
+    expect(manifest.scripts.start).toContain("next start");
+
+    for (const route of [
+      "dashboard",
+      "floor",
+      "reservations",
+      "guests",
+      "menu",
+      "reports",
+      "settings",
+    ]) {
+      const page = read(`apps/web/src/app/(manager)/${route}/page.tsx`);
+      expect(page, route).toContain("PlaceholderPage");
+      expect(page, route).toContain("getTranslations");
+    }
+
+    for (const file of [
+      "apps/web/src/app/layout.tsx",
+      "apps/web/src/app/page.tsx",
+      "apps/web/src/app/error.tsx",
+      "apps/web/src/app/global-error.tsx",
+      "apps/web/src/app/not-found.tsx",
+      "apps/web/src/app/(manager)/layout.tsx",
+      "apps/web/src/app/(manager)/loading.tsx",
+      "apps/web/src/app/(auth)/layout.tsx",
+      "apps/web/src/app/(auth)/loading.tsx",
+      "apps/web/src/app/(auth)/login/page.tsx",
+      "apps/web/src/components/manager-shell.tsx",
+      "apps/web/src/components/page-placeholder.tsx",
+      "apps/web/src/components/page-header.tsx",
+      "apps/web/src/components/locale-switcher.tsx",
+      "apps/web/src/components/theme-provider.tsx",
+      "apps/web/src/components/theme-toggle.tsx",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const shell = read("apps/web/src/components/manager-shell.tsx");
+    for (const contract of [
+      "<aside",
+      "<header",
+      "<main",
+      'id="main-content"',
+      "SidebarNav",
+      "LocaleSwitcher",
+      "ThemeToggle",
+      "Drawer",
+      "Dialog",
+      "useTranslations",
+    ]) {
+      expect(shell, contract).toContain(contract);
+    }
+    expect(read("apps/web/src/app/(manager)/layout.tsx")).toContain("ManagerShell");
+    expect(read("apps/web/src/app/page.tsx")).toContain('redirect("/dashboard")');
+    expect(read("apps/web/src/components/page-placeholder.tsx")).toContain("@vif/ui/server");
+  });
+
+  it("web switches locale and theme without a full reload", () => {
+    const request = read("apps/web/src/i18n/request.ts");
+    expect(request).toContain("localeCookieName");
+    expect(request).toContain("messages[locale]");
+    expect(request).toContain("defaultTimeZone");
+
+    const switcher = read("apps/web/src/components/locale-switcher.tsx");
+    expect(switcher).toContain("localeCookieString");
+    expect(switcher).toContain("router.refresh()");
+    expect(switcher).toContain("document.documentElement.lang");
+    expect(switcher).not.toContain("location.reload");
+
+    const layout = read("apps/web/src/app/layout.tsx");
+    expect(layout).toContain("htmlLang[locale]");
+    expect(layout).toContain("messages[locale]");
+    expect(layout).toContain("data-theme={initialTheme}");
+    expect(layout).toContain("suppressHydrationWarning");
+    expect(layout).toContain("themeBootstrapScript");
+
+    const preferences = read("apps/web/src/lib/preferences.ts");
+    expect(preferences).toContain('themeCookieName = "vif_theme"');
+    expect(preferences).toContain("prefers-color-scheme: dark");
+
+    const theme = read("apps/web/src/components/theme-provider.tsx");
+    expect(theme).toContain("themeCookieString");
+    expect(theme).toContain("document.documentElement.dataset.theme");
+    expect(theme).toContain("matchMedia");
+
+    const uiManifest = readJson<WorkspaceManifest>("packages/ui/package.json");
+    expect(uiManifest.exports?.["./server"]).toEqual({
+      types: "./dist/server.d.ts",
+      default: "./dist/server.js",
+    });
+  });
+
+  it("ships the KDS as an always-Pass full-screen shell", () => {
+    const manifest = readJson<WorkspaceManifest>("apps/kds/package.json");
+    expect(manifest.scripts.dev).toContain("vite");
+    expect(manifest.scripts.build).toContain("vite build");
+    expect(manifest.scripts.preview).toContain("vite preview");
+
+    const html = read("apps/kds/index.html");
+    expect(html).toContain('lang="fr-CA"');
+    expect(html).toContain('data-theme="pass"');
+
+    const app = read("apps/kds/src/app.tsx");
+    expect(app).toContain("BrowserRouter");
+    expect(app).toContain("PassErrorBoundary");
+    expect(app).toContain("KdsI18nProvider");
+
+    const provider = read("apps/kds/src/i18n/provider.tsx");
+    expect(provider).toContain('document.documentElement.dataset.theme = "pass"');
+    expect(provider).toContain("document.title =");
+    expect(provider).toContain("kdsLocaleStorageKey");
+
+    const shell = read("apps/kds/src/components/pass-shell.tsx");
+    for (const contract of [
+      "h-dvh",
+      "SegmentedControl",
+      "Select",
+      "LocaleSwitcher",
+      "StatusDot",
+      "PassSkeleton",
+      "allDay",
+      "connection",
+    ]) {
+      expect(shell, contract).toContain(contract);
+    }
+
+    const switcher = read("apps/kds/src/components/locale-switcher.tsx");
+    expect(switcher).toContain("setLocale");
+    expect(switcher).toContain("document.documentElement.lang");
+    expect(switcher).not.toContain("location.reload");
+
+    const boundary = read("apps/kds/src/components/error-boundary.tsx");
+    expect(boundary).toContain("componentDidCatch");
+    expect(boundary).toContain("kds.errorTitle");
+
+    expect(read("apps/kds/src/components/pass-skeleton.tsx")).toContain('aria-live="polite"');
+    expect(read("apps/kds/src/index.css")).toContain("@vif/config/tailwind.css");
+    expect(existsSync(join(root, "apps/kds/vite.config.ts"))).toBe(true);
+  });
+
+  it("ships the tablet host/server tabs with persisted locale and theme providers", () => {
+    const manifest = readJson<WorkspaceManifest>("apps/tablet/package.json");
+    expect(manifest.main).toBe("expo-router/entry");
+    expect(manifest.scripts.start).toContain("expo start");
+
+    const appConfig = readJson<{
+      expo: { plugins: string[]; web: { bundler: string } };
+    }>("apps/tablet/app.json");
+    expect(appConfig.expo.plugins).toContain("expo-router");
+    expect(appConfig.expo.web.bundler).toBe("metro");
+
+    const tabs = read("apps/tablet/src/app/(tabs)/_layout.tsx");
+    expect(tabs).toContain("Tabs.Screen");
+    expect(tabs).toContain('name="index"');
+    expect(tabs).toContain('name="server"');
+    expect(tabs).toContain('t("nav.host")');
+    expect(tabs).toContain('t("nav.server")');
+
+    for (const file of [
+      "apps/tablet/src/app/_layout.tsx",
+      "apps/tablet/src/app/(tabs)/_layout.tsx",
+      "apps/tablet/src/app/(tabs)/index.tsx",
+      "apps/tablet/src/app/(tabs)/server.tsx",
+      "apps/tablet/src/app/+not-found.tsx",
+      "apps/tablet/src/components/boot-skeleton.tsx",
+      "apps/tablet/src/components/topbar.tsx",
+      "apps/tablet/src/providers/preferences-provider.tsx",
+      "apps/tablet/src/providers/i18n-provider.tsx",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const layout = read("apps/tablet/src/app/_layout.tsx");
+    expect(layout).toContain("SafeAreaProvider");
+    expect(layout).toContain("export function ErrorBoundary");
+
+    const instance = read("apps/tablet/src/i18n/instance.ts");
+    expect(instance).toContain('from "i18n-js"');
+    expect(instance).toContain("placeholder: /\\{(\\w+)\\}/g");
+    expect(instance).toContain("enableFallback: true");
+    expect(instance).toContain("defaultLocale");
+
+    const preferences = read("apps/tablet/src/providers/preferences-provider.tsx");
+    expect(preferences).toContain("AsyncStorage");
+    expect(preferences).toContain("BootSkeleton");
+    expect(preferences).toContain("useColorScheme");
+    expect(read("apps/tablet/src/providers/i18n-provider.tsx")).toContain("createTabletI18n");
+    expect(read("apps/tablet/src/providers/i18n-provider.tsx")).toContain(
+      "document.documentElement.lang",
+    );
+
+    const host = read("apps/tablet/src/app/(tabs)/index.tsx");
+    expect(host).toContain("hostRailReservations");
+    expect(host).toContain("hostRailWaitlist");
+    expect(host).toContain("RoomRibbon");
+
+    const server = read("apps/tablet/src/app/(tabs)/server.tsx");
+    expect(server).toContain("serverEmptyTitle");
+    expect(server).toContain("seatStrip");
+
+    expect(read("apps/tablet/src/lib/preferences.ts")).toContain("AsyncStorage");
   });
 });

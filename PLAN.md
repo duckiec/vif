@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress — `STEP-001`, `STEP-002`, and `STEP-003` complete (2026-12-15).
+> **Status:** In progress — `STEP-001`, `STEP-002`, `STEP-003`, and `STEP-004` complete (2026-12-19).
 > **Current milestone:** M0 — Foundation.
-> **NEXT STEP:** `STEP-004 — App shells and i18n`.
+> **CURRENT STEP:** `STEP-005 — Auth, tenancy, RBAC`.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M0 — Foundation                     |
-| Completed  | `STEP-001`, `STEP-002`, `STEP-003` (2026-12-15) |
-| Next step  | `STEP-004`                          |
+| Completed  | `STEP-001`–`STEP-004` (2026-12-19) |
+| Current    | `STEP-005`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1353,7 +1353,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 001 | Initialize monorepo and tooling   | M0        |    1 |   1d | —             | `DONE`        | 2026-12-15 |
 | 002 | Local stack and database          | M0        |    1 |   1d | 001           | `DONE`        | 2026-12-15 |
 | 003 | Design system primitives          | M0        |    1 |   2d | 001           | `DONE`        | 2026-12-15 |
-| 004 | App shells and i18n               | M0        |    1 |   1d | 003           | `TODO`        | —          |
+| 004 | App shells and i18n               | M0        |    1 |   1d | 003           | `DONE`        | 2026-12-19 |
 | 005 | Auth, tenancy, RBAC               | M0        |    2 |   2d | 002           | `TODO`        | —          |
 | 006 | CI/CD, observability, seed        | M0        |    2 |   1d | 001, 002      | `TODO`        | —          |
 | 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `TODO`        | —          |
@@ -1499,7 +1499,7 @@ pnpm test
 
 #### STEP-004 — App shells and i18n
 
-- **Milestone:** M0 · **Week:** 1 · **Estimate:** 1 day · **Depends on:** 003 · **Status:** `TODO`
+- **Milestone:** M0 · **Week:** 1 · **Estimate:** 1 day · **Depends on:** 003 · **Status:** `DONE` · Completed 2026-12-19
 
 **Objective:** Create navigable shells for manager web, tablet host/server, and KDS, with FR/EN and theme support.
 
@@ -1507,11 +1507,11 @@ pnpm test
 
 **Acceptance criteria:**
 
-- [ ] Manager web loads with sidebar/top bar and placeholder pages.
-- [ ] Tablet app loads host and server tabs.
-- [ ] KDS loads full-screen dark shell.
-- [ ] FR/EN switch works without reload.
-- [ ] No critical string is hard-coded.
+- [x] Manager web loads with sidebar/top bar and placeholder pages.
+- [x] Tablet app loads host and server tabs.
+- [x] KDS loads full-screen dark shell.
+- [x] FR/EN switch works without reload.
+- [x] No critical string is hard-coded.
 
 **Verification:**
 
@@ -1521,6 +1521,8 @@ pnpm --filter tablet start
 pnpm --filter kds dev
 pnpm test
 ```
+
+**Completed (2026-12-19):** `@vif/i18n` holds the shared FR-first (`fr-CA`) and EN (`en-CA`) catalogs (128 keys each, parity-tested), locale helpers and cookie/`lang` mapping, `getMessage`/`createTranslator`, and Intl formatters fixed to the venue timezone (`America/Toronto`). `apps/web` runs Next.js 15.5.31 App Router with `(manager)` and `(auth)` route groups: `/` redirects to `/dashboard`, seven placeholder manager routes share `ManagerShell` (skip link, sticky topbar, sidebar 240 px at ≥1280 px and icon rail at ≥1024 px, `Drawer` below `lg`, search `Dialog`), `/login` renders without chrome, and loading skeletons plus `error.tsx`, `global-error.tsx`, and `not-found.tsx` cover both groups. Web locale and theme live in `vif_locale`/`vif_theme` cookies read during SSR; `LocaleSwitcher` writes the cookie and calls `router.refresh()` without reload, and `ThemeProvider` resolves light/dark/system before hydration. `apps/kds` is a Vite 8.4.4 + React Router 7 single full-screen pass route locked to `data-theme="pass"`: `PassShell` carries view/station/course controls, sound toggle, locale switch, live clock, empty ticket grid, and all-day footer, with `PassSkeleton`, `PassErrorBoundary`, and persisted locale/sound preferences. `apps/tablet` uses Expo 58.1.4 / Expo Router 58.1.1 with `src/app`: Hôte and Serveur tabs from `expo-router/js-tabs`, host shell (topbar, room ribbon, reservations/waitlist rail, canvas, context panel), server shell (topbar, seat strip, search, empty state), boot skeleton, `+not-found`, and route `ErrorBoundary`; `i18n-js` 4.5.4 and AsyncStorage persist locale/theme without reload. `@vif/ui/server` exposes server-safe components to Next.js server pages, and `tests/smoke.test.ts` checks STEP-004 contracts, every `t()` key against the catalog, and rejects hard-coded JSX copy. Evidence: `pnpm lint` (229 files); `pnpm typecheck` (19/19 tasks + root); `pnpm test` (110/110 across 10 files); `pnpm build` (14/14 tasks; Next.js and Vite builds pass); `pnpm --filter web dev`, `pnpm --filter kds dev`, and `pnpm --filter tablet start` (Metro on 8081) booted; `expo export --platform web` succeeded; Playwright/Edge checks at 1440×900, 1194×834, 1024×768, 744×834, and 390×844 verified all three shells, FR/EN and theme switching without reload, persistence, 404/not-found routes, no horizontal overflow, and zero console errors on web, KDS, and tablet.
 
 ---
 
@@ -2653,6 +2655,9 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-15 | STEP-002 baseline schema is `seed_state` only              | Domain tables require RLS in the same migration (PLAN §4.3) and belong to STEP-007; `seed_state` records idempotent seed batches                                                                                 | Agent |
 | 2026-12-15 | Self-host Geist variable fonts                             | Deterministic Storybook/visual output, no third-party font requests, and a smaller privacy surface; 4 latin/latin-ext woff2 files (~84 KB) ship under the OFL                                                        | Agent |
 | 2026-12-15 | Playwright visual regression against static Storybook      | DESIGN requires 1×/2× in both themes at a 0.1% diff; Playwright + installed Edge needs no Chromatic account or browser download, and the same 116 baselines run locally or in CI                                           | Agent |
+| 2026-12-19 | Shared `@vif/i18n` catalogs across web, KDS, and tablet    | One FR-first source of truth for next-intl (web), i18n-js (tablet), and `createTranslator` (KDS); parity + smoke key tests prevent copy drift across clients                                                                | Agent |
+| 2026-12-19 | Tablet styles use `@vif/tokens` constants, not `@vif/ui`   | Expo 58 pins React 19.3.0 while `@vif/ui` peers React 19.3.1; tablet composes React Native primitives with Service Clair token constants and keeps one React copy until versions align                                  | Agent |
+| 2026-12-19 | `@vif/ui/server` entry for React Server Components         | Keeps `"use client"` boundaries in app shells; Next.js server pages import server-safe presentational components rather than marking the whole UI package client-only                                                            | Agent |
 
 **Open decisions**
 
