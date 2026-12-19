@@ -1,6 +1,6 @@
 "use client";
 
-import { Avatar, Dialog, Drawer, IconButton, StatusDot } from "@vif/ui";
+import { Avatar, CommandPalette, Drawer, IconButton, StatusDot } from "@vif/ui";
 import {
   BarChart3,
   CalendarDays,
@@ -96,8 +96,8 @@ function SidebarNav({ pathname, variant, onNavigate }: SidebarNavProps) {
           <p
             className={
               isDesktop
-                ? "hidden px-2.5 pt-1 text-2xs text-ink-3 min-[1280px]:block"
-                : "px-2.5 pt-1 text-2xs text-ink-3"
+                ? "hidden px-2.5 pt-1 text-2xs text-ink-2 min-[1280px]:block"
+                : "px-2.5 pt-1 text-2xs text-ink-2"
             }
           >
             {tNav(group.groupKey)}
@@ -116,21 +116,22 @@ function SidebarNav({ pathname, variant, onNavigate }: SidebarNavProps) {
                 aria-current={active ? "page" : undefined}
                 title={isDesktop ? label : undefined}
                 className={[
-                  "vif-focus-ring relative flex min-h-11 items-center gap-3 rounded-md px-2.5 text-sm font-medium",
+                  "vif-focus-ring flex min-h-11 items-center gap-3 rounded-md px-2.5 text-sm font-medium",
                   "transition-colors duration-[var(--motion-fast)]",
                   isDesktop ? "justify-center min-[1280px]:justify-start" : "",
                   active
-                    ? "bg-accent-soft text-accent"
+                    ? "bg-accent-soft text-ink"
                     : "text-ink-2 hover:bg-surface-sunken hover:text-ink",
                 ].join(" ")}
               >
-                {active ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-accent"
-                  />
-                ) : null}
-                <Icon className="size-icon-lg shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <Icon
+                  className={[
+                    "size-icon-lg shrink-0",
+                    active ? "text-accent" : "text-current",
+                  ].join(" ")}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <span className={isDesktop ? "hidden min-[1280px]:inline" : "inline"}>{label}</span>
               </Link>
             );
@@ -163,6 +164,16 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
   const current = activeItem(pathname);
   const currentLabel = current ? tNav(current.navKey) : tWeb("breadcrumbHome");
   const roleLabel = roles[0] ? tRoles(roles[0]) : "";
+  const commandItems = navGroups.flatMap((group) =>
+    group.items.map((item) => ({
+      id: item.href,
+      label: tNav(item.navKey),
+      group: tNav(group.groupKey),
+      onSelect: () => {
+        router.push(item.href);
+      },
+    })),
+  );
 
   async function handleLogout() {
     if (loggingOut) {
@@ -207,7 +218,7 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
           </Link>
 
           <div className="hidden min-w-0 items-center gap-1.5 text-sm text-ink-2 md:flex">
-            <span className="text-ink-3">{tWeb("breadcrumbHome")}</span>
+            <span className="text-ink-2">{tWeb("breadcrumbHome")}</span>
             <ChevronRight className="size-icon-sm shrink-0 text-ink-3" aria-hidden="true" />
             <span className="truncate font-medium text-ink">{currentLabel}</span>
           </div>
@@ -219,7 +230,7 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
             title={tWeb("venueSwitcher")}
           >
             <MapPin
-              className="size-icon-md shrink-0 text-ink-3"
+              className="size-icon-md shrink-0 text-ink-2"
               strokeWidth={1.75}
               aria-hidden="true"
             />
@@ -230,11 +241,11 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label={tCommon("search")}
-            className="vif-focus-ring hidden h-11 min-w-48 items-center gap-2 rounded-md border border-line bg-surface-sunken px-3 text-sm text-ink-3 transition-colors duration-[var(--motion-fast)] hover:border-line-strong lg:flex xl:min-w-64"
+            className="vif-focus-ring hidden h-11 min-w-48 items-center gap-2 rounded-md border border-line bg-surface-sunken px-3 text-sm text-ink-2 transition-colors duration-[var(--motion-fast)] hover:border-line-strong lg:flex xl:min-w-64"
           >
             <SearchIcon className="size-icon-md shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-left">{tCommon("searchHint")}</span>
-            <kbd className="rounded-xs border border-line bg-surface px-1.5 py-0.5 font-mono text-2xs text-ink-3">
+            <kbd className="rounded-xs border border-line bg-surface px-1.5 py-0.5 font-mono text-2xs text-ink-2">
               {tCommon("searchShortcut")}
             </kbd>
           </button>
@@ -259,7 +270,7 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
             <Avatar name={user.name} size="md" />
             <div className="hidden flex-col leading-tight xl:flex">
               <span className="text-sm font-medium text-ink">{user.name}</span>
-              <span className="text-2xs text-ink-3">{roleLabel}</span>
+              <span className="text-2xs text-ink-2">{roleLabel}</span>
             </div>
           </div>
 
@@ -298,17 +309,15 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
         </nav>
       </Drawer>
 
-      <Dialog
+      <CommandPalette
         open={searchOpen}
         onOpenChange={setSearchOpen}
+        items={commandItems}
         title={tWeb("searchTitle")}
-        closeLabel={tCommon("close")}
-        size="sm"
-      >
-        <div className="flex min-h-28 items-center justify-center rounded-md border border-dashed border-line bg-surface-sunken px-4 py-6 text-center text-sm text-ink-3">
-          {tWeb("searchBody")}
-        </div>
-      </Dialog>
+        description={tWeb("searchBody")}
+        placeholder={tWeb("searchPlaceholder")}
+        emptyMessage={tWeb("searchEmpty")}
+      />
     </div>
   );
 }

@@ -161,6 +161,10 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    accent-color: var(--accent);
+    caret-color: var(--accent);
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
   }
 
   body {
@@ -171,8 +175,18 @@
     line-height: var(--vif-type-base-line);
     letter-spacing: var(--vif-type-base-tracking);
     font-weight: var(--vif-type-base-weight);
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(h1, h2, h3) {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   ::selection {
@@ -461,7 +475,11 @@
   animation: vif-progress-indeterminate 1.4s var(--ease-standard) infinite;
 }
 
-/* Tooltip/popover enter only; sheets already use motion tokens above. */
+/*
+ * Reduced motion: layer movement is replaced by a 120 ms opacity crossfade
+ * (DESIGN.md 4.9); looping or decorative motion stops. The indicator keeps a
+ * static partial width so an indeterminate progress state still reads as busy.
+ */
 @media (prefers-reduced-motion: reduce) {
   .vif-overlay,
   .vif-popover-content,
@@ -469,7 +487,24 @@
   .vif-drawer-content,
   .vif-sheet-content,
   .vif-toast {
-    animation-duration: 0.01ms !important;
+    animation-duration: var(--motion-reduced) !important;
+  }
+
+  .vif-popover-content,
+  .vif-dialog-content,
+  .vif-drawer-content,
+  .vif-sheet-content,
+  .vif-toast {
+    animation-name: vif-fade-in !important;
+  }
+
+  .vif-overlay[data-state="closed"],
+  .vif-popover-content[data-state="closed"],
+  .vif-dialog-content[data-state="closed"],
+  .vif-drawer-content[data-state="closed"],
+  .vif-sheet-content[data-state="closed"],
+  .vif-toast[data-state="closed"] {
+    animation-name: vif-fade-out !important;
   }
 
   .vif-skeleton-shimmer,
@@ -477,6 +512,11 @@
   .vif-progress-indeterminate,
   .vif-skeleton::after {
     animation: none !important;
+  }
+
+  .vif-progress-indeterminate {
+    opacity: 0.6;
+    transform: translateX(30%) scaleX(0.4);
   }
 
   .vif-skeleton::after {

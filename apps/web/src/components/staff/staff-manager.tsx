@@ -288,13 +288,13 @@ export function StaffManager({
                 >
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
-                      <span className="truncate">{member.name}</span>
+                      <span className="break-words">{member.name}</span>
                       {member.userId === actorUserId ? (
                         <Badge variant="tag">{t("youBadge")}</Badge>
                       ) : null}
                     </p>
-                    <p className="truncate text-sm text-ink-2">{member.email}</p>
-                    <p className="text-xs text-ink-3">{member.venueName ?? t("allVenues")}</p>
+                    <p className="text-sm break-all text-ink-2">{member.email}</p>
+                    <p className="text-xs text-ink-2">{member.venueName ?? t("allVenues")}</p>
                   </div>
                   <div className="w-full sm:w-52">
                     {editable ? (
@@ -310,7 +310,7 @@ export function StaffManager({
                     ) : (
                       <div className="flex items-center gap-2">
                         <Lock
-                          className="size-icon-sm shrink-0 text-ink-3"
+                          className="size-icon-sm shrink-0 text-ink-2"
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
@@ -318,7 +318,7 @@ export function StaffManager({
                           <span className="text-sm font-medium text-ink">
                             {tRoles(member.role)}
                           </span>
-                          <span className="text-xs text-ink-3">{t("ownerOnlyHint")}</span>
+                          <span className="text-xs text-ink-2">{t("ownerOnlyHint")}</span>
                         </div>
                       </div>
                     )}

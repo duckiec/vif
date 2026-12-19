@@ -7,7 +7,7 @@ import { Tooltip } from "./tooltip.js";
 const iconButtonVariants = cva(
   [
     "inline-flex shrink-0 select-none items-center justify-center rounded-md",
-    "vif-focus-ring transition-transform duration-[var(--motion-fast)] ease-[var(--ease-standard)] active:scale-[0.96]",
+    "vif-focus-ring transition-[transform,background-color,color,border-color] duration-[var(--motion-fast)] ease-[var(--ease-standard)] active:scale-[0.96]",
     "disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40",
     "data-[loading=true]:pointer-events-none data-[loading=true]:opacity-80",
   ],

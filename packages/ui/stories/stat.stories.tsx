@@ -7,7 +7,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "KPI : libellé, valeur tabulaire, écart signé avec flèche, comparaison explicite et sparkline optionnelle. Toute la carte est actionnable lorsqu'un onClick est fourni.",
+          "KPI : libellé, valeur tabulaire, écart signé avec flèche et comparaison explicite. Aucune sparkline décorative : les tendances réelles passent par les primitives de graphique avec axes, libellés et vue tableau. Toute la carte est actionnable lorsqu'un onClick est fourni.",
       },
     },
   },
@@ -25,16 +25,15 @@ export const Overview: Story = {
         value="184"
         delta={12}
         comparison="vs mardi dernier"
-        sparkline={[120, 132, 128, 148, 150, 168, 184]}
-        sparklineLabel="Couverts en hausse sur sept jours"
         onClick={() => undefined}
       />
       <Stat
         label="Annulations"
         value="6"
         delta={-3}
+        deltaDirection="down"
         comparison="vs mardi dernier"
-        sparkline={[11, 9, 10, 8, 7, 6, 6]}
+        deltaTone="moss"
       />
       <Stat
         label="Temps d'attente"
@@ -47,7 +46,6 @@ export const Overview: Story = {
         value="86 %"
         delta={4}
         comparison="vs même service la semaine dernière"
-        sparkline={[70, 72, 78, 74, 80, 84, 86]}
       />
     </div>
   ),

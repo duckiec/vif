@@ -1,7 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { breakpoints } from "@vif/tokens";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Topbar } from "../../components/topbar";
 import { useI18n } from "../../providers/i18n-provider";
 import { usePreferences } from "../../providers/preferences-provider";
@@ -15,6 +23,7 @@ export default function ServerScreen() {
   const { colors } = usePreferences();
   const { width } = useWindowDimensions();
   const [query, setQuery] = useState("");
+  const [selectedSeat, setSelectedSeat] = useState<(typeof seats)[number]>("1");
   const wide = width >= breakpoints.md;
 
   return (
@@ -32,15 +41,24 @@ export default function ServerScreen() {
             {t("tablet.seatStrip")}
           </Text>
           <View style={styles.seatRow} accessible={false}>
-            {seats.map((seat, index) => {
-              const selected = index === 0;
+            {seats.map((seat) => {
+              const selected = seat === selectedSeat;
               return (
-                <View
+                <Pressable
                   key={seat}
-                  style={[
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setSelectedSeat(seat)}
+                  style={({ pressed }) => [
                     styles.seatChip,
                     {
-                      backgroundColor: selected ? colors.accent : colors.surfaceSunken,
+                      backgroundColor: selected
+                        ? pressed
+                          ? colors.accentPress
+                          : colors.accent
+                        : pressed
+                          ? colors.line
+                          : colors.surfaceSunken,
                       borderColor: selected ? colors.accent : colors.line,
                     },
                   ]}
@@ -53,7 +71,7 @@ export default function ServerScreen() {
                   >
                     {seat}
                   </Text>
-                </View>
+                </Pressable>
               );
             })}
           </View>
@@ -65,13 +83,13 @@ export default function ServerScreen() {
             { backgroundColor: colors.surfaceSunken, borderColor: colors.line },
           ]}
         >
-          <Ionicons name="search-outline" size={20} color={colors.ink3} />
+          <Ionicons name="search-outline" size={20} color={colors.ink2} />
           <TextInput
             accessibilityLabel={t("common.search")}
             value={query}
             onChangeText={setQuery}
             placeholder={t("common.searchHint")}
-            placeholderTextColor={colors.ink3}
+            placeholderTextColor={colors.ink2}
             returnKeyType="search"
             autoCorrect={false}
             style={[styles.searchInput, typeStyle("md"), { color: colors.ink }]}

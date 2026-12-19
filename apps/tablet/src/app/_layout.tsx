@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { createTranslator, defaultLocale } from "@vif/i18n";
 import { darkColors, lightColors } from "@vif/tokens";
 import { type ErrorBoundaryProps, Stack } from "expo-router";
@@ -60,7 +61,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <SafeAreaProvider>
       <View style={[styles.errorRoot, { backgroundColor: colors.canvas }]}>
         <View style={[styles.errorIcon, { backgroundColor: colors.redSoft }]}>
-          <Text style={[typeStyle("2xl", { weight: "600" }), { color: colors.red }]}>!</Text>
+          <Ionicons name="alert-circle-outline" size={28} color={colors.red} />
         </View>
         <Text style={[typeStyle("lg", { weight: "600" }), { color: colors.ink }]}>
           {t.t("tablet.errorTitle")}

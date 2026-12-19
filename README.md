@@ -17,7 +17,8 @@ This is a **plan-first repository**. The documents are the product contract; cod
 | File                                                     | What it is                                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | [`PLAN.md`](./PLAN.md)                                   | Master plan: product, architecture, data model, API, 40 implementation steps, milestones, schedule, risks, decisions |
-| [`DESIGN.md`](./DESIGN.md)                               | Locked visual system: tokens, typography, components, screen-by-screen specs, motion, accessibility, QA              |
+| [`DESIGN.md`](./DESIGN.md)                               | Locked visual system: Impeccable-compatible frontmatter + canonical summary, then the detailed token/component/screen contract |
+| [`.impeccable/design.json`](./.impeccable/design.json)   | Machine-readable design sidecar (tonal ramps, shadows, motion, breakpoints, component snippets, narrative)            |
 | [`docs/maison-orme.md`](./docs/maison-orme.md)           | Fictional pilot venue: floor plan, 40-item menu, staff, baseline data, demo script, seed spec                        |
 | [`docs/acceptance-tests.md`](./docs/acceptance-tests.md) | RBAC matrix and testable acceptance criteria for every area                                                          |
 
@@ -155,7 +156,9 @@ pnpm test:visual:update # regenerate baselines after an approved design change
 
 ### Design system (STEP-003)
 
-`@vif/tokens` is the source of visual truth: light, dark, and Pass CSS themes, typed token constants, and self-hosted Geist/Geist Mono variable fonts. `@vif/config` maps those tokens into a Tailwind 4 preset. `@vif/ui` exports 27 French-first components, with Radix handling focus, overlays, and keyboard interaction.
+`@vif/tokens` is the source of visual truth: light, dark, and Pass CSS themes, typed token constants, and self-hosted Geist/Geist Mono variable fonts. `@vif/config` maps those tokens into a Tailwind 4 preset, including token-bound browser surfaces (selection, caret, scrollbars, focus fallback, balanced headings) and the reduced-motion opacity crossfade. `@vif/ui` exports 27 French-first components, with Radix handling focus, overlays, and keyboard interaction.
+
+`DESIGN.md` starts with the Impeccable-compatible YAML frontmatter and the eight canonical sections (`Overview`, `Colors`, `Typography`, `Layout`, `Elevation & Depth`, `Shapes`, `Components`, `Do's and Don'ts`), followed by the original detailed contract with stable section numbers. `.impeccable/design.json` is the sidecar for live panel rendering and machine consumers. The 2026-12-19 craft-floor amendment bans one-sided state rails on rounded tiles and banners, requires `ink-2` placeholders/group labels/metadata, removes decorative sparklines and fake KDS load bars, binds browser chrome to the theme, and replaces reduced-motion movement with a 120 ms opacity crossfade. Global manager search now opens the shared `CommandPalette` for page navigation instead of a placeholder dialog.
 
 Storybook stories cover every component. The 29 stories tagged `visual` are snapshotted in both light and dark themes at 1× and 2× device scale (1280×900) through `playwright.visual.config.ts`; baselines live in `tests/visual/__screenshots__/`. Visual tests use installed Edge by default (`VIF_VISUAL_BROWSER=chrome` to switch) and serve the static Storybook locally, so no browser download or external visual service is required. `VIF_STORYBOOK_PORT` overrides port 6007.
 

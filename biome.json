@@ -11,6 +11,8 @@
       "!**/dist",
       "!**/node_modules",
       "!**/.turbo",
+      "!**/.opencode",
+      "!**/.impeccable",
       "!**/coverage",
       "!**/playwright-report",
       "!**/test-results",

@@ -1,0 +1,723 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T15:45:00.000Z",
+  "title": "Design System: Vif",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Bone Canvas",
+        "canonical": "#f4f1ea",
+        "tonalRamp": [
+          "#353431",
+          "#5f5d59",
+          "#8d8b87",
+          "#c5c3bd",
+          "#f4f1ea",
+          "#f6f3ec",
+          "#f7f4ed",
+          "#f9f6ef"
+        ]
+      },
+      "canvas-deep": {
+        "role": "neutral",
+        "displayName": "Recessed Canvas",
+        "canonical": "#ebe6db",
+        "tonalRamp": [
+          "#33322e",
+          "#5c5954",
+          "#88857e",
+          "#bebab1",
+          "#ebe6db",
+          "#efeae0",
+          "#f3efe6",
+          "#f6f3ea"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Paper Surface",
+        "canonical": "#fcfaf5",
+        "tonalRamp": [
+          "#363533",
+          "#62605d",
+          "#92908d",
+          "#cccac6",
+          "#fcfaf5",
+          "#fcfaf4",
+          "#fcf9f3",
+          "#fbf9f2"
+        ]
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#373634",
+          "#636261",
+          "#949392",
+          "#cecece",
+          "#ffffff",
+          "#fefdfc",
+          "#fdfcf8",
+          "#fcfaf5"
+        ]
+      },
+      "surface-sunken": {
+        "role": "neutral",
+        "displayName": "Sunken Paper",
+        "canonical": "#ede8de",
+        "tonalRamp": [
+          "#34322f",
+          "#5c5a55",
+          "#8a8680",
+          "#c0bcb3",
+          "#ede8de",
+          "#f0ece3",
+          "#f4f0e7",
+          "#f7f3eb"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Warm Ink",
+        "canonical": "#191711",
+        "tonalRamp": [
+          "#0e0c0a",
+          "#100f0b",
+          "#13110d",
+          "#16140f",
+          "#191711",
+          "#4f4d47",
+          "#85837d",
+          "#b7b5ae"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "#5c564a",
+        "tonalRamp": [
+          "#1a1814",
+          "#282520",
+          "#38352d",
+          "#4c473d",
+          "#5c564a",
+          "#827d72",
+          "#a8a49a",
+          "#cbc7bf"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Decorative Ink",
+        "canonical": "#8c8577",
+        "tonalRamp": [
+          "#22201c",
+          "#393630",
+          "#534f46",
+          "#726c61",
+          "#8c8577",
+          "#a7a194",
+          "#c1bcb2",
+          "#dad6cc"
+        ]
+      },
+      "ink-inverse": {
+        "role": "neutral",
+        "displayName": "Inverse Ink",
+        "canonical": "#fbf8f1",
+        "tonalRamp": [
+          "#363532",
+          "#61605c",
+          "#918f8a",
+          "#cbc8c2",
+          "#fbf8f1",
+          "#fbf8f1",
+          "#fbf8f1",
+          "#fbf8f1"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e3ddd0",
+        "tonalRamp": [
+          "#32302c",
+          "#595650",
+          "#848078",
+          "#b8b3a8",
+          "#e3ddd0",
+          "#e9e3d8",
+          "#efeae0",
+          "#f4f0e7"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#cfc7b6",
+        "tonalRamp": [
+          "#2e2c27",
+          "#524e47",
+          "#797469",
+          "#a8a193",
+          "#cfc7b6",
+          "#dad3c4",
+          "#e4dfd2",
+          "#eee9df"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Ember",
+        "canonical": "#c9431b",
+        "tonalRamp": [
+          "#2d140b",
+          "#4f1f0f",
+          "#752a13",
+          "#a33817",
+          "#c9431b",
+          "#d56e4e",
+          "#e19a82",
+          "#ecc2b1"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Ember Hover",
+        "canonical": "#a83512",
+        "tonalRamp": [
+          "#27120a",
+          "#44190c",
+          "#63220e",
+          "#892c10",
+          "#a83512",
+          "#bc6448",
+          "#d0937d",
+          "#e2beae"
+        ]
+      },
+      "accent-press": {
+        "role": "primary",
+        "displayName": "Ember Press",
+        "canonical": "#8e2b0d",
+        "tonalRamp": [
+          "#231009",
+          "#3a160a",
+          "#541c0b",
+          "#74240c",
+          "#8e2b0d",
+          "#a85c44",
+          "#c28d7a",
+          "#dabbad"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Ember Tint",
+        "canonical": "#f7e3da",
+        "tonalRamp": [
+          "#35312e",
+          "#605854",
+          "#8f847e",
+          "#c8b8b0",
+          "#f7e3da",
+          "#f8e8e0",
+          "#f9ede5",
+          "#faf2ea"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Text on Ember",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#373634",
+          "#636261",
+          "#949392",
+          "#cecece",
+          "#ffffff",
+          "#fefdfc",
+          "#fdfcf8",
+          "#fcfaf5"
+        ]
+      },
+      "moss": {
+        "role": "secondary",
+        "displayName": "Moss",
+        "canonical": "#2e6b4f",
+        "tonalRamp": [
+          "#111b15",
+          "#182d22",
+          "#1f4030",
+          "#275841",
+          "#2e6b4f",
+          "#5f8d76",
+          "#90af9d",
+          "#becec0"
+        ]
+      },
+      "moss-soft": {
+        "role": "secondary",
+        "displayName": "Moss Tint",
+        "canonical": "#e2efe7",
+        "tonalRamp": [
+          "#323330",
+          "#585c58",
+          "#838a85",
+          "#b7c1ba",
+          "#e2efe7",
+          "#e8f1e9",
+          "#eef3ec",
+          "#f4f5ee"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Amber",
+        "canonical": "#9a5b00",
+        "tonalRamp": [
+          "#251907",
+          "#3e2705",
+          "#5b3704",
+          "#7d4b02",
+          "#9a5b00",
+          "#b1813a",
+          "#c9a674",
+          "#dec9a9"
+        ]
+      },
+      "amber-soft": {
+        "role": "secondary",
+        "displayName": "Amber Tint",
+        "canonical": "#f7ebd5",
+        "tonalRamp": [
+          "#35332d",
+          "#605b52",
+          "#8f887b",
+          "#c8beac",
+          "#f7ebd5",
+          "#f8eedc",
+          "#f9f1e2",
+          "#faf4e9"
+        ]
+      },
+      "indigo": {
+        "role": "secondary",
+        "displayName": "Indigo",
+        "canonical": "#3346a8",
+        "tonalRamp": [
+          "#121525",
+          "#192042",
+          "#212c62",
+          "#2b3a88",
+          "#3346a8",
+          "#6371ba",
+          "#939bcb",
+          "#bfc3db"
+        ]
+      },
+      "indigo-soft": {
+        "role": "secondary",
+        "displayName": "Indigo Tint",
+        "canonical": "#e6e9f8",
+        "tonalRamp": [
+          "#323233",
+          "#5a5a5e",
+          "#86878e",
+          "#babcc8",
+          "#e6e9f8",
+          "#ebedf6",
+          "#f0f0f5",
+          "#f5f4f3"
+        ]
+      },
+      "violet": {
+        "role": "secondary",
+        "displayName": "Violet",
+        "canonical": "#6b3fa0",
+        "tonalRamp": [
+          "#1c1423",
+          "#2e1d3f",
+          "#41285d",
+          "#583482",
+          "#6b3fa0",
+          "#8e6bb3",
+          "#b098c7",
+          "#d0c1d9"
+        ]
+      },
+      "violet-soft": {
+        "role": "secondary",
+        "displayName": "Violet Tint",
+        "canonical": "#efe7f7",
+        "tonalRamp": [
+          "#343233",
+          "#5d5a5e",
+          "#8b868e",
+          "#c1bbc7",
+          "#efe7f7",
+          "#f2ebf6",
+          "#f5eff4",
+          "#f7f3f3"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Danger Red",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "#290f0c",
+          "#471410",
+          "#691a14",
+          "#91201a",
+          "#b3261e",
+          "#c45851",
+          "#d68b83",
+          "#e5b9b2"
+        ]
+      },
+      "red-soft": {
+        "role": "secondary",
+        "displayName": "Danger Tint",
+        "canonical": "#f8e3e0",
+        "tonalRamp": [
+          "#36312f",
+          "#605856",
+          "#908481",
+          "#c9b8b5",
+          "#f8e3e0",
+          "#f9e8e4",
+          "#f9ede8",
+          "#faf2ec"
+        ]
+      },
+      "stone": {
+        "role": "secondary",
+        "displayName": "Stone",
+        "canonical": "#6e6759",
+        "tonalRamp": [
+          "#1d1b17",
+          "#2f2b25",
+          "#423e35",
+          "#5a5449",
+          "#6e6759",
+          "#908a7d",
+          "#b2ada2",
+          "#d1cdc3"
+        ]
+      },
+      "stone-soft": {
+        "role": "secondary",
+        "displayName": "Stone Tint",
+        "canonical": "#ece8df",
+        "tonalRamp": [
+          "#34322f",
+          "#5c5a55",
+          "#898680",
+          "#bfbcb4",
+          "#ece8df",
+          "#f0ece3",
+          "#f3f0e8",
+          "#f7f3ec"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Public display and the auth lockup only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "KPI values, host party names, and large payment amounts."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page and section titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default interface body, forms, and tables."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Metadata, timers, chart ticks, and helper text."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Codes, shortcuts, and MFA digits."
+      }
+    },
+    "shadows": [
+      {
+        "name": "elev-0",
+        "value": "none",
+        "purpose": "Cards, panels, and tickets use a 1 px hairline with no shadow."
+      },
+      {
+        "name": "elev-1",
+        "value": "0 1px 2px rgba(25,23,17,.06)",
+        "purpose": "Sticky headers and segmented thumbs."
+      },
+      {
+        "name": "elev-2",
+        "value": "0 8px 24px -12px rgba(25,23,17,.24), 0 1px 2px rgba(25,23,17,.06)",
+        "purpose": "Popovers, floating bars, and toasts."
+      },
+      {
+        "name": "elev-3",
+        "value": "0 24px 64px -24px rgba(25,23,17,.32), 0 1px 2px rgba(25,23,17,.06)",
+        "purpose": "Dialogs and the command palette."
+      }
+    ],
+    "motion": [
+      {
+        "name": "motion-instant",
+        "value": "0ms",
+        "purpose": "State color changes during service."
+      },
+      {
+        "name": "motion-fast",
+        "value": "120ms",
+        "purpose": "Hover, press, check, and popover fade."
+      },
+      {
+        "name": "motion-base",
+        "value": "180ms",
+        "purpose": "Fade, small slide, toast."
+      },
+      {
+        "name": "motion-slow",
+        "value": "240ms",
+        "purpose": "Sheet, dialog, panel."
+      },
+      {
+        "name": "motion-enter",
+        "value": "320ms",
+        "purpose": "Page transition, bottom sheet, command palette."
+      },
+      {
+        "name": "motion-reduced",
+        "value": "120ms",
+        "purpose": "Opacity crossfade when prefers-reduced-motion is active."
+      },
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Default easing."
+      },
+      {
+        "name": "ease-enter",
+        "value": "cubic-bezier(0, 0.7, 0.2, 1)",
+        "purpose": "Entering layers."
+      },
+      {
+        "name": "ease-exit",
+        "value": "cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "Exiting layers."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "390px"
+      },
+      {
+        "name": "md",
+        "value": "744px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1194px"
+      },
+      {
+        "name": "2xl",
+        "value": "1366px"
+      },
+      {
+        "name": "web",
+        "value": "1280px–1920px"
+      }
+    ],
+    "themes": {
+      "light": "Service Clair (default): bone paper, warm-black ink, ember accent.",
+      "dark": "Soir: warm near-black grounds, soft paper ink, bright ember accent.",
+      "pass": "Pass: dark-only KDS theme with fresh/warning/critical ticket age tokens and a high-contrast allergen banner."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single ember action in a view region; French verb label in sentence case.",
+      "html": "<button class=\"ds-btn ds-btn--primary\" type=\"button\">Installer</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; font-size: 15px; line-height: 24px; font-weight: 500; cursor: pointer; transition: background-color 120ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn--primary { background: #c9431b; color: #ffffff; } .ds-btn--primary:hover { background: #a83512; } .ds-btn--primary:active { background: #8e2b0d; transform: scale(0.98); } .ds-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px #fcfaf5, 0 0 0 4px #c9431b; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Hairline-bordered surface button for secondary actions.",
+      "html": "<button class=\"ds-btn ds-btn--secondary\" type=\"button\">Annuler</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid #cfc7b6; border-radius: 10px; font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; font-size: 15px; line-height: 24px; font-weight: 500; cursor: pointer; transition: background-color 120ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn--secondary { background: #fcfaf5; color: #191711; } .ds-btn--secondary:hover { background: #ffffff; } .ds-btn--secondary:active { background: #ede8de; transform: scale(0.98); } .ds-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px #fcfaf5, 0 0 0 4px #c9431b; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive confirmation action placed after cancel.",
+      "html": "<button class=\"ds-btn ds-btn--danger\" type=\"button\">Supprimer</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; font-size: 15px; line-height: 24px; font-weight: 500; cursor: pointer; transition: background-color 120ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn--danger { background: #b3261e; color: #fbf8f1; } .ds-btn--danger:hover { background: #a0221b; } .ds-btn--danger:active { transform: scale(0.98); } .ds-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px #fcfaf5, 0 0 0 4px #c9431b; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field on surface-sunken with a hairline border and ember focus ring; placeholder uses ink-2.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">Courriel</span><input class=\"ds-input\" type=\"email\" placeholder=\"vous@exemple.ca\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-field__label { font-size: 13px; line-height: 20px; font-weight: 500; color: #191711; } .ds-input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #e3ddd0; border-radius: 10px; background: #ede8de; color: #191711; font: inherit; font-size: 16px; line-height: 24px; } .ds-input::placeholder { color: #5c564a; opacity: 1; } .ds-input:hover { border-color: #cfc7b6; } .ds-input:focus-visible { outline: none; border-color: #cfc7b6; box-shadow: 0 0 0 2px #fcfaf5, 0 0 0 4px #c9431b; }"
+    },
+    {
+      "name": "Panel Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Grouped content surface: hairline, warm paper, no shadow at rest.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card__title\">Service du soir</h2><p class=\"ds-card__body\">184 couverts · 22 tables</p></section>",
+      "css": ".ds-card { padding: 24px; border: 1px solid #e3ddd0; border-radius: 14px; background: #fcfaf5; color: #191711; font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-card__title { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; } .ds-card__body { margin: 4px 0 0; font-size: 15px; line-height: 24px; color: #5c564a; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-status",
+      "description": "Functional tone + icon + label, never color alone.",
+      "html": "<span class=\"ds-badge\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Payée</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 999px; background: #e2efe7; color: #2e6b4f; font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.02em; white-space: nowrap; }"
+    },
+    {
+      "name": "Underline Tabs",
+      "kind": "nav",
+      "description": "Page navigation with a 2 px ember underline on the active tab and count badges.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Sections\"><button class=\"ds-tab ds-tab--active\" role=\"tab\" aria-selected=\"true\" type=\"button\">Réservations <span class=\"ds-tab__count\">24</span></button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\" type=\"button\">File d’attente <span class=\"ds-tab__count\">3</span></button></div>",
+      "css": ".ds-tabs { display: flex; gap: 4px; border-bottom: 1px solid #e3ddd0; font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-tab { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #5c564a; font: inherit; font-size: 13px; line-height: 20px; font-weight: 500; cursor: pointer; } .ds-tab:hover { color: #191711; } .ds-tab--active { border-bottom-color: #c9431b; color: #191711; } .ds-tab:focus-visible { outline: none; border-radius: 10px 10px 0 0; box-shadow: 0 0 0 2px #fcfaf5, 0 0 0 4px #c9431b; } .ds-tab__count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #ede8de; color: #191711; font-size: 11px; line-height: 16px; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "input",
+      "refersTo": "segmented-control",
+      "description": "Equal-width radio segments on a sunken track with a raised selected thumb.",
+      "html": "<div class=\"ds-segmented\" role=\"radiogroup\" aria-label=\"Langue\"><button class=\"ds-segment ds-segment--selected\" role=\"radio\" aria-checked=\"true\" type=\"button\">FR</button><button class=\"ds-segment\" role=\"radio\" aria-checked=\"false\" type=\"button\">EN</button></div>",
+      "css": ".ds-segmented { display: inline-grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 10px; background: #ede8de; font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-segment { min-width: 48px; height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: #5c564a; font: inherit; font-size: 13px; line-height: 20px; font-weight: 500; cursor: pointer; } .ds-segment--selected { background: #ffffff; color: #191711; box-shadow: 0 1px 2px rgba(25,23,17,.06); } .ds-segment:focus-visible { outline: none; box-shadow: 0 0 0 2px #fcfaf5, 0 0 0 4px #c9431b; }"
+    },
+    {
+      "name": "Dialog",
+      "kind": "custom",
+      "refersTo": "dialog",
+      "description": "Centered 560 px confirmation surface on the dialog layer with scrim, title, body, and cancel-before-destructive actions.",
+      "html": "<div class=\"ds-dialog-demo\"><div class=\"ds-dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"ds-dialog-title\"><h2 class=\"ds-dialog__title\" id=\"ds-dialog-title\">Fermer le service ?</h2><p class=\"ds-dialog__body\">Les commandes en cours resteront visibles.</p><div class=\"ds-dialog__actions\"><button class=\"ds-dialog__cancel\" type=\"button\">Annuler</button><button class=\"ds-dialog__confirm\" type=\"button\">Fermer le service</button></div></div></div>",
+      "css": ".ds-dialog-demo { display: flex; align-items: center; justify-content: center; padding: 32px; border-radius: 14px; background: rgba(25,23,17,.42); font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-dialog { width: 100%; max-width: 560px; box-sizing: border-box; padding: 24px; border: 1px solid #e3ddd0; border-radius: 24px; background: #ffffff; color: #191711; box-shadow: 0 24px 64px -24px rgba(25,23,17,.32), 0 1px 2px rgba(25,23,17,.06); } .ds-dialog__title { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; } .ds-dialog__body { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: #5c564a; } .ds-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; } .ds-dialog__cancel, .ds-dialog__confirm { height: 44px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; } .ds-dialog__cancel { border: 1px solid #cfc7b6; background: #fcfaf5; color: #191711; } .ds-dialog__confirm { border: 1px solid transparent; background: #b3261e; color: #fbf8f1; } .ds-dialog__cancel:hover { background: #ffffff; } .ds-dialog__confirm:hover { background: #a0221b; } .ds-dialog__cancel:focus-visible, .ds-dialog__confirm:focus-visible { outline: none; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #c9431b; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Service Clair",
+    "overview": "Vif is used in a loud, hurried dining room, by people standing under warm light and holding a tablet at an angle. Service Clair makes the screen feel like a well-set table: warm bone paper, warm-black ink, hairline rules, one ember accent, and numbers that line up. Surfaces feel printed, not plastic; chrome recedes so the room, the ticket, and the check dominate. The visual world is locked for the MVP and changes only through the governance in §13.\n\nThe system refuses the generic admin dashboard, the dark gamer POS, the fintech terminal, the colorful startup toy, and the airport kiosk. Structure comes from 1 px hairlines and tonal surfaces rather than floating cards. State is never color alone: every status pairs a semantic tone with an icon and a label in the active locale. The interface is French-first (`fr-CA`), survives +30% string growth without truncating critical labels, and keeps a next action in every empty, loading, error, offline, and permission state.",
+    "keyCharacteristics": [
+      "Warm bone canvas, warm-black ink, and one ember accent; no pure black or pure white page backgrounds.",
+      "1 px hairlines and tonal contrast carry structure; shadows are reserved for floating layers and dialogs.",
+      "Geist and Geist Mono are self-hosted; an 11-step scale runs from 11 px to 64 px, with tabular numerals for timers, prices, covers, and percentages.",
+      "44 px minimum touch targets, 56 px primary targets on host and KDS, and French-first copy that fits without truncation.",
+      "Three themes: light, Soir dark, and dark-only Pass for KDS; theme choice never flashes on first paint.",
+      "Calm, purposeful motion: opacity and transform only, 120–320 ms, replaced by a 120 ms opacity crossfade under reduced motion.",
+      "Browser surfaces — selection, caret, scrollbars, focus rings, underlines, and tabular figures — come from tokens, never browser defaults."
+    ],
+    "rules": [
+      {
+        "name": "The One Ember Rule",
+        "body": "Ember marks the one primary action or live emphasis in a region; everything else is neutral or functional state. A screen never introduces a second brand accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Floor Rule",
+        "body": "Placeholders, group labels, helper text, metadata, and essential 13–15 px labels use `ink-2` (≥ 4.5:1 on canvas, surface, and sunken grounds). `ink-3` is reserved for disabled or decorative elements and large non-essential text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Calm Signal Rule",
+        "body": "Functional color never travels alone. Every status, table state, sync state, and payment state pairs its tone with an icon and a label in the active locale.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Service Rule",
+        "body": "Every timer, price, cover count, percentage, and duration uses tabular, slashed-zero numerals so digits do not shift while service moves.",
+        "section": "typography"
+      },
+      {
+        "name": "The French-First Fit Rule",
+        "body": "French is written by a human, laid out first, and tested at +30% string length. Critical labels wrap or reflow; they are never truncated.",
+        "section": "typography"
+      },
+      {
+        "name": "The Quiet Heading Rule",
+        "body": "Headings balance their lines and stay within the 11-step scale; tracking never drops below -0.04em. Kickers or eyebrows above headings are not used.",
+        "section": "typography"
+      },
+      {
+        "name": "The Room-First Rule",
+        "body": "The floor plan, ticket, or check owns the remaining space; navigation, toolbars, and rails collapse before content shrinks. Quiet chrome is the default.",
+        "section": "layout"
+      },
+      {
+        "name": "The 44-Point Rule",
+        "body": "Every touch target is at least 44×44 pt with 8 px separation; host and KDS primary targets are 56 px. Keyboard paths, visible focus, and logical focus order are mandatory on web.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "If a content surface casts a shadow, it is an overlay, not a card. Cards do not float, and cards never nest inside cards.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No One-Sided Rail Rule",
+        "body": "Never draw state as a colored bar, inset shadow, or pseudo-element down one side of a rounded tile, card, banner, or ticket. Use a full border, tint, leading icon, and label so state reads from every angle and survives high contrast and color-blind viewing.",
+        "section": "shapes"
+      },
+      {
+        "name": "The No Dead-End Rule",
+        "body": "Every empty, loading, error, offline, and permission state offers a next action or an honest explanation of why none exists now. A control that looks interactive always works.",
+        "section": "components"
+      },
+      {
+        "name": "The Earned-Ink Rule",
+        "body": "No decorative sparklines, fake load bars, placeholder charts, or ornament masquerading as data. Every pixel of data visualization is backed by real values, labeled, and paired with a table view where it carries meaning.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do use only `packages/tokens` CSS variables or Tailwind token utilities; add a reviewed token or component here before introducing a new visual value.",
+      "Do keep one ember primary action per view region, labelled with a French verb in sentence case.",
+      "Do pair every state tone with an icon and label, and set timers, prices, covers, percentages, and durations in tabular numerals.",
+      "Do use `ink-2` for placeholders, group labels, helper text, and metadata, and verify ≥ 4.5:1 body and placeholder contrast in every theme.",
+      "Do let content surfaces rest on hairlines and tonal contrast, reserving `elev-2` and `elev-3` for floating layers and dialogs.",
+      "Do preserve 44×44 pt targets, visible keyboard focus, logical DOM order, French-first copy that survives +30% growth, and a next action in every empty, loading, error, offline, and permission state.",
+      "Do style selection, caret, scrollbars, focus rings, underlines, and balanced headings from tokens, and honor reduced motion with a 120 ms opacity crossfade.",
+      "Do express tile, ticket, and banner state with a full state-toned border, tint, leading icon, and label."
+    ],
+    "donts": [
+      "Don't use pure black or white page backgrounds, a second brand accent, decorative gradients, glass, blur for decoration, or stock imagery.",
+      "Don't truncate critical labels, use emoji or Unicode glyphs as icons, use system display faces, or set body copy in all caps.",
+      "Don't put shadows on content cards, nest cards inside cards, or draw a colored bar down one side of a rounded tile, card, banner, or ticket.",
+      "Don't use `ink-3` for essential text, placeholders, metadata, or helper copy.",
+      "Don't ship decorative sparklines, fake progress or load bars, or charts without axes, labels, and an accessible table view.",
+      "Don't use AI theater, chat bubbles in the service path, or legal-bill styling; confirm destructive actions and never auto-retry payments.",
+      "Don't use decorative or auto-playing motion, bounce, parallax, confetti, flashing, or layout-property animation.",
+      "Don't hard-code colors, ad-hoc font sizes, pixel shadows, or literal copy in shell JSX; add a token, component, or catalog key first."
+    ]
+  }
+}

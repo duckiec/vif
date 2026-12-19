@@ -58,7 +58,7 @@ const navigation = (
         aria-current={item.current ? "page" : undefined}
         className={
           item.current
-            ? "flex min-h-11 items-center gap-3 rounded-sm bg-accent-soft px-3 text-sm font-medium text-accent"
+            ? "flex min-h-11 items-center gap-3 rounded-sm bg-accent-soft px-3 text-sm font-medium text-ink"
             : "flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm text-ink-2 hover:bg-surface-sunken hover:text-ink"
         }
       >

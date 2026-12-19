@@ -94,7 +94,7 @@ function SortIcon({ direction }: { direction: false | "asc" | "desc" }) {
   if (direction === "desc") {
     return <ArrowDown className="size-icon-sm" strokeWidth={1.75} aria-hidden="true" />;
   }
-  return <ArrowUpDown className="size-icon-sm text-ink-3" strokeWidth={1.75} aria-hidden="true" />;
+  return <ArrowUpDown className="size-icon-sm text-ink-2" strokeWidth={1.75} aria-hidden="true" />;
 }
 
 interface TableCheckboxProps {
@@ -325,7 +325,7 @@ export function DataTable<TData extends RowData>({
               setRowSelection({});
               onSelectionChange?.({});
             }}
-            className="vif-focus-ring inline-flex items-center gap-1 rounded-sm px-1 text-xs font-medium text-accent"
+            className="vif-focus-ring inline-flex items-center gap-1 rounded-sm px-1 text-xs font-medium text-accent-hover hover:text-accent-press"
           >
             <X className="size-icon-sm" strokeWidth={1.75} aria-hidden="true" />
             {defaultLabels.clearSelection}
@@ -372,7 +372,7 @@ export function DataTable<TData extends RowData>({
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className="vif-focus-ring -mx-1 inline-flex h-8 items-center gap-1 rounded-sm px-1 hover:text-ink"
+                          className="vif-focus-ring -mx-1 inline-flex h-8 items-center gap-1 rounded-sm px-1 hover:bg-surface-sunken hover:text-ink"
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                           <SortIcon direction={direction} />
@@ -445,7 +445,7 @@ export function DataTable<TData extends RowData>({
                     className={cn(
                       "border-b border-line last:border-0 outline-none",
                       rowHeight,
-                      "focus-visible:bg-accent-soft data-[selected=true]:bg-accent-soft/40",
+                      "focus-visible:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset data-[selected=true]:bg-accent-soft/40",
                       onRowActivate && "cursor-pointer hover:bg-surface-sunken",
                     )}
                   >
@@ -479,7 +479,7 @@ export function DataTable<TData extends RowData>({
             type="button"
             onClick={onLoadMore}
             disabled={loadingMore}
-            className="vif-focus-ring inline-flex h-9 items-center gap-2 rounded-sm px-2 text-sm font-medium text-accent hover:text-accent-hover disabled:opacity-40"
+            className="vif-focus-ring inline-flex h-11 items-center gap-2 rounded-sm px-2 text-sm font-medium text-accent hover:text-accent-hover disabled:opacity-40"
           >
             {loadingMore ? (
               <LoaderCircle
@@ -501,7 +501,7 @@ export function DataTable<TData extends RowData>({
             <button
               type="button"
               aria-label={defaultLabels.tableOptions}
-              className="vif-focus-ring flex size-9 items-center justify-center rounded-sm text-ink-2 hover:bg-surface-sunken hover:text-ink"
+              className="vif-focus-ring flex size-11 items-center justify-center rounded-md text-ink-2 hover:bg-surface-sunken hover:text-ink"
             >
               <MoreHorizontal className="size-icon-lg" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -510,7 +510,7 @@ export function DataTable<TData extends RowData>({
         >
           <div className="flex flex-col gap-3">
             <div>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-ink-3">
+              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-ink-2">
                 {defaultLabels.density}
               </p>
               <SegmentedControl
@@ -525,7 +525,7 @@ export function DataTable<TData extends RowData>({
               />
             </div>
             <div>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-ink-3">
+              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-ink-2">
                 {defaultLabels.columns}
               </p>
               <div className="flex flex-col gap-2">
@@ -537,7 +537,7 @@ export function DataTable<TData extends RowData>({
                     return (
                       <label
                         key={column.id}
-                        className="flex min-h-9 items-center gap-2 text-sm text-ink"
+                        className="flex min-h-11 items-center gap-2 text-sm text-ink"
                       >
                         <input
                           type="checkbox"

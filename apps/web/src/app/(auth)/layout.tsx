@@ -23,7 +23,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
             {tAuth("tagline")}
           </p>
         </div>
-        <p className="text-sm text-ink-3">{tCommon("venueName")}</p>
+        <p className="text-sm text-ink-2">{tCommon("venueName")}</p>
       </aside>
 
       <div className="flex min-h-dvh flex-col">

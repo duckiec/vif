@@ -73,10 +73,7 @@ export function Topbar({ title, showDate = false }: TopbarProps) {
           {showTitle ? (
             <>
               <View style={[styles.divider, { backgroundColor: colors.lineStrong }]} />
-              <Text
-                numberOfLines={1}
-                style={[typeStyle("sm", { weight: "500" }), { color: colors.ink2 }]}
-              >
+              <Text style={[typeStyle("sm", { weight: "500" }), { color: colors.ink2 }]}>
                 {title}
               </Text>
             </>

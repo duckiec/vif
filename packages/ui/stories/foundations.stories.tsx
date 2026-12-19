@@ -66,25 +66,25 @@ const typeScale = [
   { token: "text-xl", label: "xl · 22", sample: "Table D04 · terrasse", weight: "font-medium" },
   {
     token: "text-lg",
-    label: "lg · 20",
+    label: "lg · 18",
     sample: "Ajouter une note au service",
     weight: "font-medium",
   },
   {
     token: "text-md",
-    label: "md · 18",
+    label: "md · 16",
     sample: "Le terminal est prêt à encaisser.",
     weight: "font-normal",
   },
   {
     token: "text-base",
-    label: "base · 16",
+    label: "base · 15",
     sample: "Toutes les tables de la section sont occupées.",
     weight: "font-normal",
   },
   {
     token: "text-sm",
-    label: "sm · 14",
+    label: "sm · 13",
     sample: "Dernière synchronisation il y a 12 secondes.",
     weight: "font-normal",
   },
@@ -126,7 +126,7 @@ function Swatch({ token, label, className }: { token: string; label: string; cla
       <div className={`size-11 shrink-0 rounded-md border border-line ${className}`} />
       <div className="min-w-0">
         <p className="text-sm font-medium text-ink">{label}</p>
-        <code className="text-2xs text-ink-3">{token}</code>
+        <code className="text-2xs text-ink-2">{token}</code>
       </div>
     </div>
   );
@@ -223,8 +223,8 @@ export const Overview: Story = {
               className="flex flex-col gap-1 border-b border-line pb-4 last:border-0"
             >
               <div className="flex items-baseline justify-between gap-4">
-                <code className="text-2xs text-ink-3">{item.token}</code>
-                <span className="text-2xs text-ink-3">{item.label}</span>
+                <code className="text-2xs text-ink-2">{item.token}</code>
+                <span className="text-2xs text-ink-2">{item.label}</span>
               </div>
               <p className={`${item.token} ${item.weight} text-ink`}>{item.sample}</p>
             </div>
@@ -243,14 +243,14 @@ export const Overview: Story = {
           {controls.map((item) => (
             <div key={item.label} className="flex flex-col items-center gap-2">
               <div className={`w-24 rounded-sm border border-line bg-surface ${item.className}`} />
-              <code className="text-2xs text-ink-3">{item.label}</code>
+              <code className="text-2xs text-ink-2">{item.label}</code>
             </div>
           ))}
           <div className="flex flex-col items-center gap-2">
             <div className="flex size-touch-primary items-center justify-center rounded-full border border-line bg-surface text-xs text-ink-2">
               56
             </div>
-            <code className="text-2xs text-ink-3">touch-primary</code>
+            <code className="text-2xs text-ink-2">touch-primary</code>
           </div>
         </div>
       </Section>
@@ -263,7 +263,7 @@ export const Overview: Story = {
           {radii.map((item) => (
             <div key={item.label} className="flex flex-col items-center gap-2">
               <div className={`size-16 border border-line bg-surface-sunken ${item.className}`} />
-              <code className="text-2xs text-ink-3">{item.label}</code>
+              <code className="text-2xs text-ink-2">{item.label}</code>
             </div>
           ))}
         </div>
@@ -273,7 +273,7 @@ export const Overview: Story = {
               <div
                 className={`size-16 rounded-lg border border-line bg-surface-raised ${item.className}`}
               />
-              <code className="text-2xs text-ink-3">{item.label}</code>
+              <code className="text-2xs text-ink-2">{item.label}</code>
             </div>
           ))}
         </div>
@@ -281,7 +281,7 @@ export const Overview: Story = {
 
       <Section
         title="Mouvement"
-        description="Uniquement opacité et transformation. Les durées et courbes viennent des jetons; prefers-reduced-motion les ramène à 0,01 ms."
+        description="Uniquement opacité et transformation. Les durées et courbes viennent des jetons; prefers-reduced-motion remplace les déplacements par un fondu de 120 ms."
       >
         <div className="grid gap-3 text-sm sm:grid-cols-2">
           {[
@@ -290,6 +290,7 @@ export const Overview: Story = {
             ["base", "180 ms · bascule, sortie de couche"],
             ["slow", "240 ms · dialogue, tiroir"],
             ["enter", "320 ms · feuille mobile"],
+            ["reduced", "120 ms · fondu d'opacité (mouvement réduit)"],
           ].map(([name, description]) => (
             <div
               key={name}

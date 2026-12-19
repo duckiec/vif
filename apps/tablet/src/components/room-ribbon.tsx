@@ -50,7 +50,7 @@ export function RoomRibbon() {
       {showStats ? (
         <View style={styles.stats}>
           <View style={styles.stat}>
-            <Text style={[typeStyle("2xs"), { color: colors.ink3 }]}>
+            <Text style={[typeStyle("2xs"), { color: colors.ink2 }]}>
               {t("tablet.coversLabel")}
             </Text>
             <Text
@@ -61,7 +61,7 @@ export function RoomRibbon() {
           </View>
           <View style={[styles.statDivider, { backgroundColor: colors.line }]} />
           <View style={styles.stat}>
-            <Text style={[typeStyle("2xs"), { color: colors.ink3 }]}>
+            <Text style={[typeStyle("2xs"), { color: colors.ink2 }]}>
               {t("tablet.pacingLabel")}
             </Text>
             <Text

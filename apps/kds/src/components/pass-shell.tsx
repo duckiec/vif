@@ -45,9 +45,6 @@ function isOneOf<T extends string>(values: readonly T[], value: string): value i
 /** Placeholder counts until tickets arrive in a later step. */
 const placeholderCounts = { items: 0, late: 0 } as const;
 
-/** Decorative all-day load bars; values double as stable keys. */
-const passLoadRatios = [0.65, 0.4, 0.5, 0.25, 0.35, 0.3] as const;
-
 function initialSoundEnabled(): boolean {
   if (typeof window === "undefined") {
     return true;
@@ -97,7 +94,7 @@ function PassWorkspace() {
 
   return (
     <div className="flex h-dvh min-h-dvh flex-col overflow-hidden bg-canvas text-ink">
-      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-surface px-4 py-1.5">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-surface px-4 py-0.5">
         <div className="flex h-11 items-center gap-2 pr-1">
           <span aria-hidden="true" className="size-2.5 rounded-full bg-accent" />
           <span className="text-lg font-semibold tracking-tight text-ink">
@@ -190,7 +187,7 @@ function PassWorkspace() {
           >
             <EmptyState
               icon={<EmptyIcon strokeWidth={1.75} />}
-              tone="amber"
+              tone="stone"
               title={emptyTitle}
               description={emptyBody}
             />
@@ -200,10 +197,8 @@ function PassWorkspace() {
 
       <footer className="flex min-h-16 shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-t border-line bg-surface px-4 py-2">
         <div className="flex h-11 items-center gap-2">
-          <ListOrdered className="size-icon-lg text-ink-3" strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-sm font-semibold tracking-wide text-ink-2 uppercase">
-            {t("kds.allDay")}
-          </span>
+          <ListOrdered className="size-icon-lg text-ink-2" strokeWidth={1.75} aria-hidden="true" />
+          <span className="text-sm font-semibold text-ink-2">{t("kds.allDay")}</span>
         </div>
 
         <div className="flex items-center gap-5">
@@ -221,15 +216,7 @@ function PassWorkspace() {
           </div>
         </div>
 
-        <div className="hidden min-w-40 flex-1 items-center gap-1.5 md:flex" aria-hidden="true">
-          {passLoadRatios.map((ratio) => (
-            <span
-              key={ratio}
-              className="h-1.5 flex-1 rounded-full bg-surface-sunken"
-              style={{ flexGrow: ratio }}
-            />
-          ))}
-        </div>
+        <div className="min-w-0 flex-1" />
 
         <StatusDot
           label={t("kds.connection")}

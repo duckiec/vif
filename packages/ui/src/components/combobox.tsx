@@ -9,7 +9,7 @@ import { FieldFrame, fieldDescribedBy } from "./field.js";
 
 const comboboxVariants = cva(
   [
-    "w-full rounded-md border bg-surface-sunken pl-10 pr-10 text-ink placeholder:text-ink-3",
+    "w-full rounded-md border bg-surface-sunken pl-10 pr-10 text-ink placeholder:text-ink-2",
     "vif-focus-ring transition-colors duration-[var(--motion-fast)] disabled:cursor-not-allowed disabled:opacity-40",
     "aria-[invalid=true]:border-red",
   ],
@@ -272,7 +272,7 @@ export function Combobox({
         <PopoverPrimitive.Anchor asChild>
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-icon-md -translate-y-1/2 text-ink-3"
+              className="pointer-events-none absolute left-3 top-1/2 size-icon-md -translate-y-1/2 text-ink-2"
               strokeWidth={1.75}
               aria-hidden="true"
             />
@@ -317,7 +317,7 @@ export function Combobox({
               }}
               onKeyDown={handleKeyDown}
             />
-            <span className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center text-ink-3">
+            <span className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center text-ink-2">
               {loading ? (
                 <LoaderCircle
                   className="size-icon-md animate-spin motion-reduce:animate-none"
@@ -361,7 +361,7 @@ export function Combobox({
                   // biome-ignore lint/a11y/useSemanticElements: group labels a listbox section; fieldset is not valid here.
                   <div key={group || "default"} role="group" aria-label={group || undefined}>
                     {group ? (
-                      <div className="px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-ink-3">
+                      <div className="px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-ink-2">
                         {group}
                       </div>
                     ) : null}

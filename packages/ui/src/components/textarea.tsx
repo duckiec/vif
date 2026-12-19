@@ -7,7 +7,7 @@ import { FieldFrame, fieldDescribedBy } from "./field.js";
 const textareaVariants = cva(
   [
     "w-full resize-y rounded-md border bg-surface-sunken px-3 py-2 text-base text-ink",
-    "placeholder:text-ink-3 transition-colors duration-[var(--motion-fast)]",
+    "placeholder:text-ink-2 transition-colors duration-[var(--motion-fast)]",
     "vif-focus-ring disabled:cursor-not-allowed disabled:opacity-40 read-only:text-ink-2",
     "aria-[invalid=true]:border-red aria-[invalid=true]:focus-visible:shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--red)]",
   ],

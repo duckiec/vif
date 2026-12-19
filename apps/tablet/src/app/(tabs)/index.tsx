@@ -30,7 +30,10 @@ function EmptyBlock({
       <View style={[styles.emptyIcon, { backgroundColor: colors.accentSoft }]}>
         <Ionicons name={icon} size={28} color={colors.accent} />
       </View>
-      <Text style={[typeStyle("lg", { weight: "600" }), styles.centerText, { color: colors.ink }]}>
+      <Text
+        accessibilityRole="header"
+        style={[typeStyle("lg", { weight: "600" }), styles.centerText, { color: colors.ink }]}
+      >
         {title}
       </Text>
       <Text style={[typeStyle("base"), styles.centerText, { color: colors.ink2 }]}>{body}</Text>
@@ -120,7 +123,11 @@ export default function HostScreen() {
             ? t("tablet.hostRailReservationsEmpty")
             : t("tablet.hostRailWaitlistEmpty")
         }
-        body={t("tablet.hostRailReservations")}
+        body={
+          railTab === "reservations"
+            ? t("tablet.hostRailReservationsBody")
+            : t("tablet.hostRailWaitlistBody")
+        }
       />
     </View>
   );

@@ -7,7 +7,7 @@ import { cn } from "../utils.js";
 export const buttonVariants = cva(
   [
     "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium",
-    "vif-focus-ring transition-transform duration-[var(--motion-fast)] ease-[var(--ease-standard)] active:scale-[0.98]",
+    "vif-focus-ring transition-[transform,background-color,color,border-color] duration-[var(--motion-fast)] ease-[var(--ease-standard)] active:scale-[0.98]",
     "disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40",
     "data-[loading=true]:pointer-events-none data-[loading=true]:opacity-80",
   ],

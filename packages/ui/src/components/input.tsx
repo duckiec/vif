@@ -6,7 +6,7 @@ import { FieldFrame, fieldDescribedBy } from "./field.js";
 
 const inputVariants = cva(
   [
-    "w-full rounded-md border bg-surface-sunken text-ink placeholder:text-ink-3",
+    "w-full rounded-md border bg-surface-sunken text-ink placeholder:text-ink-2",
     "transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]",
     "vif-focus-ring disabled:cursor-not-allowed disabled:opacity-40 read-only:text-ink-2",
     "aria-[invalid=true]:border-red aria-[invalid=true]:focus-visible:shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--red)]",
@@ -97,7 +97,7 @@ export function Input({
       <div className="relative">
         {leadingIcon ? (
           <span
-            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-3"
+            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-2"
             aria-hidden="true"
           >
             {leadingIcon}

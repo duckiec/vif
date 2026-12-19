@@ -9,7 +9,7 @@ import { FieldFrame, fieldDescribedBy } from "./field.js";
 const selectTriggerVariants = cva(
   [
     "flex w-full items-center justify-between gap-2 rounded-md border bg-surface-sunken px-3 text-left text-ink",
-    "vif-focus-ring transition-colors duration-[var(--motion-fast)] data-[placeholder]:text-ink-3",
+    "vif-focus-ring transition-colors duration-[var(--motion-fast)] data-[placeholder]:text-ink-2",
     "disabled:cursor-not-allowed disabled:opacity-40",
     "aria-[invalid=true]:border-red aria-[invalid=true]:focus-visible:shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--red)]",
   ],
@@ -132,7 +132,7 @@ export function Select({
           <SelectPrimitive.Value placeholder={placeholder} />
           <SelectPrimitive.Icon asChild>
             <ChevronDown
-              className="size-icon-lg shrink-0 text-ink-3"
+              className="size-icon-lg shrink-0 text-ink-2"
               strokeWidth={1.5}
               aria-hidden
             />
@@ -145,14 +145,14 @@ export function Select({
             collisionPadding={8}
             className="vif-popover-content z-dropdown max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-line bg-surface-raised text-ink shadow-2"
           >
-            <SelectPrimitive.ScrollUpButton className="flex h-6 items-center justify-center text-ink-3">
+            <SelectPrimitive.ScrollUpButton className="flex h-6 items-center justify-center text-ink-2">
               <ChevronDown className="size-icon-md rotate-180" strokeWidth={1.75} aria-hidden />
             </SelectPrimitive.ScrollUpButton>
             <SelectPrimitive.Viewport className="p-2">
               {[...groups.entries()].map(([group, groupOptions]) => (
                 <SelectPrimitive.Group key={group || "default"}>
                   {group ? (
-                    <SelectPrimitive.Label className="px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-ink-3">
+                    <SelectPrimitive.Label className="px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-ink-2">
                       {group}
                     </SelectPrimitive.Label>
                   ) : null}
@@ -187,7 +187,7 @@ export function Select({
                 </SelectPrimitive.Group>
               ))}
             </SelectPrimitive.Viewport>
-            <SelectPrimitive.ScrollDownButton className="flex h-6 items-center justify-center text-ink-3">
+            <SelectPrimitive.ScrollDownButton className="flex h-6 items-center justify-center text-ink-2">
               <ChevronDown className="size-icon-md" strokeWidth={1.75} aria-hidden />
             </SelectPrimitive.ScrollDownButton>
           </SelectPrimitive.Content>

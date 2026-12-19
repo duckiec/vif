@@ -14,7 +14,7 @@ export function LocaleSwitcher() {
       value={locale}
       size="lg"
       fullWidth={false}
-      className="w-24"
+      className="w-28"
       options={locales.map((value) => ({
         value,
         label: localeShortLabels[value],

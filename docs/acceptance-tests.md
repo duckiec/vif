@@ -219,7 +219,7 @@
 | AT-KDS-03 | Ticket                | Bump                 | < 300 ms; undo toast 5 s; audit `order.item.bumped`                                                          | I, E  |
 | AT-KDS-04 | Bumped ticket         | Recall               | Reopens; audit; timer continues                                                                              | I, E  |
 | AT-KDS-05 | Guest allergy         | Ticket render        | Allergen banner visible and non-dismissable until bump                                                       | U, E  |
-| AT-KDS-06 | Ticket age 8 / 15 min | Render               | Amber / red rail + icon/label; one chime at critical                                                         | U, E  |
+| AT-KDS-06 | Ticket age 8 / 15 min | Render               | Full amber / red ticket border + age label + icon (no one-sided rail); one chime at critical                 | U, E  |
 | AT-KDS-07 | Station filter        | Cook selects `chaud` | Only chaud tickets; persisted per device                                                                     | E     |
 | AT-KDS-08 | Sound muted           | New ticket           | No chime; visual entry still animates                                                                        | E     |
 | AT-KDS-09 | WAN down              | New order via hub    | KDS still receives; hub badge; sync later                                                                    | I, E  |

@@ -68,25 +68,23 @@ describe("display primitives", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("renders Stat delta, comparison, sparkline label, and drill-down", async () => {
+  it("renders Stat delta, comparison, and drill-down without decorative charts", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
     render(
       <Stat
-        label="Annulations"
-        value="6"
-        delta={-3}
+        label="Couverts"
+        value="184"
+        delta={12}
         comparison="vs mardi dernier"
-        sparkline={[11, 9, 8, 7, 6]}
-        sparklineLabel="Annulations en baisse"
         onClick={onClick}
       />,
     );
-    expect(screen.getByText("Annulations")).toBeInTheDocument();
-    expect(screen.getByText("6")).toHaveClass("vif-tabular");
-    expect(screen.getByText("−3 %")).toHaveClass("text-red");
+    expect(screen.getByText("Couverts")).toBeInTheDocument();
+    expect(screen.getByText("184")).toHaveClass("vif-tabular");
+    expect(screen.getByText("+12 %")).toHaveClass("text-moss");
     expect(screen.getByText("vs mardi dernier")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Annulations en baisse" })).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button"));
     expect(onClick).toHaveBeenCalledTimes(1);
   });

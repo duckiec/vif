@@ -488,6 +488,80 @@ describe("STEP-003 design system", () => {
     expect(rootPackage.scripts["test:visual"]).toBeTruthy();
     expect(rootPackage.scripts["test:visual:update"]).toBeTruthy();
   });
+
+  it("keeps DESIGN.md in canonical Impeccable form with a matching design sidecar", () => {
+    const design = read("DESIGN.md");
+    expect(design).toMatch(/^---\r?\n/);
+    const frontmatterEnd = design.indexOf("\n---", 4);
+    expect(frontmatterEnd).toBeGreaterThan(0);
+    const frontmatter = design.slice(4, frontmatterEnd);
+    for (const key of [
+      "name: Vif",
+      "colors:",
+      "typography:",
+      "rounded:",
+      "spacing:",
+      "components:",
+    ]) {
+      expect(frontmatter, key).toContain(key);
+    }
+
+    const canonicalHeadings = [
+      "## Overview",
+      "## Colors",
+      "## Typography",
+      "## Layout",
+      "## Elevation & Depth",
+      "## Shapes",
+      "## Components",
+      "## Do's and Don'ts",
+    ];
+    let previous = -1;
+    for (const heading of canonicalHeadings) {
+      const index = design.indexOf(`\n${heading}\n`);
+      expect(index, heading).toBeGreaterThan(previous);
+      previous = index;
+    }
+    expect(design).toContain("## 0. How this file is used");
+    expect(design).toContain("**The No One-Sided Rail Rule.**");
+    expect(design).toContain("**The No Dead-End Rule.**");
+
+    const sidecar = readJson<{
+      schemaVersion: number;
+      title: string;
+      extensions: { colorMeta: Record<string, unknown>; motion: Array<{ name: string }> };
+      components: Array<{ name: string; css: string; html: string }>;
+      narrative: {
+        northStar: string;
+        overview: string;
+        keyCharacteristics: string[];
+        rules: Array<{ name: string }>;
+        dos: string[];
+        donts: string[];
+      };
+    }>(".impeccable/design.json");
+    expect(sidecar.schemaVersion).toBe(2);
+    expect(sidecar.title).toBe("Design System: Vif");
+    expect(sidecar.narrative.northStar).toBe("Service Clair");
+    expect(sidecar.narrative.overview.length).toBeGreaterThan(200);
+    expect(sidecar.narrative.keyCharacteristics.length).toBeGreaterThanOrEqual(5);
+    expect(sidecar.narrative.rules.map((rule) => rule.name)).toContain(
+      "The No One-Sided Rail Rule",
+    );
+    expect(sidecar.narrative.dos.length).toBeGreaterThanOrEqual(5);
+    expect(sidecar.narrative.donts.length).toBeGreaterThanOrEqual(5);
+    expect(sidecar.extensions.colorMeta.accent).toBeDefined();
+    expect(sidecar.extensions.motion.some((entry) => entry.name === "motion-reduced")).toBe(true);
+    expect(sidecar.components.length).toBeGreaterThanOrEqual(5);
+    for (const component of sidecar.components) {
+      expect(component.html, component.name).toContain("ds-");
+      expect(component.css, component.name).toContain(".ds-");
+    }
+
+    expect(read("packages/ui/src/components/stat.tsx")).not.toContain("sparkline");
+    expect(read("apps/kds/src/components/pass-shell.tsx")).not.toContain("passLoadRatios");
+    expect(read("docs/acceptance-tests.md")).not.toContain("Amber / red rail");
+  });
 });
 
 describe("STEP-004 app shells and i18n", () => {
@@ -606,7 +680,7 @@ describe("STEP-004 app shells and i18n", () => {
       "LocaleSwitcher",
       "ThemeToggle",
       "Drawer",
-      "Dialog",
+      "CommandPalette",
       "useTranslations",
     ]) {
       expect(shell, contract).toContain(contract);

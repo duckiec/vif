@@ -1,6 +1,7 @@
-import { Card, EmptyState } from "@vif/ui/server";
+import { buttonVariants, Card, EmptyState } from "@vif/ui/server";
 import { Lock } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { StaffManager } from "@/components/staff/staff-manager";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function StaffPage() {
   const { me, cookieHeader } = await requireServerSession();
-  const t = await getTranslations("staff");
+  const [t, tErrors] = await Promise.all([getTranslations("staff"), getTranslations("errors")]);
   const canManage = me.permissions.includes("invite_edit_staff");
 
   if (!canManage) {
@@ -29,6 +30,14 @@ export default async function StaffPage() {
               icon={<Lock strokeWidth={1.75} />}
               title={t("lockedTitle")}
               description={t("lockedBody")}
+              secondaryAction={
+                <Link
+                  href="/dashboard"
+                  className={buttonVariants({ variant: "secondary", size: "md" })}
+                >
+                  {tErrors("dashboard")}
+                </Link>
+              }
             />
           </Card>
         </div>

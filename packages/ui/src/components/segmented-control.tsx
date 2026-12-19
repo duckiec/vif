@@ -1,18 +1,14 @@
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
-import { cva, type VariantProps } from "class-variance-authority";
 import type { ReactNode } from "react";
 import { cn } from "../utils.js";
 
-const trackVariants = cva("inline-grid w-full rounded-md bg-surface-sunken p-1", {
-  variants: {
-    size: {
-      sm: "h-9",
-      md: "h-10",
-      lg: "h-11",
-    },
-  },
-  defaultVariants: { size: "md" },
-});
+const segmentSize = {
+  sm: "min-h-9",
+  md: "min-h-11",
+  lg: "min-h-11",
+} as const;
+
+export type SegmentedControlSize = keyof typeof segmentSize;
 
 export interface SegmentedOption {
   value: string;
@@ -27,7 +23,7 @@ export interface SegmentedControlProps {
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
-  size?: NonNullable<VariantProps<typeof trackVariants>["size"]>;
+  size?: SegmentedControlSize;
   fullWidth?: boolean;
   className?: string;
 }
@@ -35,7 +31,8 @@ export interface SegmentedControlProps {
 /**
  * Equal-width segmented control (DESIGN.md 7.8). Built on a radio group so
  * arrow keys, labels, and checked semantics come for free; the selected thumb
- * carries elevation, not just color.
+ * carries elevation, not just color. Every segment keeps a 44 px target at the
+ * default and large sizes; labels wrap rather than truncating.
  */
 export function SegmentedControl({
   options,
@@ -55,9 +52,8 @@ export function SegmentedControl({
       aria-label={label}
       orientation="horizontal"
       className={cn(
-        trackVariants({ size }),
+        "inline-grid w-full gap-1 rounded-md bg-surface-sunken p-1",
         fullWidth ? "grid w-full" : "inline-grid w-auto",
-        "gap-1",
         className,
       )}
       style={{ gridTemplateColumns: `repeat(${Math.max(options.length, 1)}, minmax(0, 1fr))` }}
@@ -68,10 +64,11 @@ export function SegmentedControl({
           value={option.value}
           disabled={option.disabled ?? false}
           className={cn(
-            "vif-focus-ring flex h-full min-w-0 select-none items-center justify-center gap-1.5 rounded-sm px-2 text-sm font-medium",
+            "vif-focus-ring flex min-w-0 select-none items-center justify-center gap-1.5 rounded-sm px-2 py-1.5 text-center text-sm leading-tight font-medium",
             "text-ink-2 transition-[background-color,box-shadow,color] duration-[var(--motion-fast)]",
             "data-[state=checked]:bg-surface-raised data-[state=checked]:text-ink data-[state=checked]:shadow-1",
             "disabled:pointer-events-none disabled:opacity-40",
+            segmentSize[size],
           )}
         >
           {option.icon ? (
@@ -79,7 +76,7 @@ export function SegmentedControl({
               {option.icon}
             </span>
           ) : null}
-          <span className="truncate">{option.label}</span>
+          <span className="min-w-0">{option.label}</span>
         </RadioGroupPrimitive.Item>
       ))}
     </RadioGroupPrimitive.Root>

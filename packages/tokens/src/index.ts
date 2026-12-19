@@ -219,6 +219,8 @@ export const motion = {
   base: 180,
   slow: 240,
   enter: 320,
+  /** Opacity-only crossfade used when prefers-reduced-motion is active. */
+  reduced: 120,
 } as const;
 
 export type MotionToken = keyof typeof motion;

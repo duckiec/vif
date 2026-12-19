@@ -262,7 +262,7 @@ export function CommandPalette({
             </VisuallyHidden>
             <div className="flex h-control-lg shrink-0 items-center gap-3 border-b border-line px-4">
               <Search
-                className="size-icon-lg shrink-0 text-ink-3"
+                className="size-icon-lg shrink-0 text-ink-2"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
@@ -313,7 +313,7 @@ export function CommandPalette({
                       break;
                   }
                 }}
-                className="h-full min-w-0 flex-1 border-0 bg-transparent text-md text-ink outline-none placeholder:text-ink-3"
+                className="h-full min-w-0 flex-1 border-0 bg-transparent text-md text-ink outline-none placeholder:text-ink-2"
               />
               <kbd className="rounded-xs border border-line bg-surface-sunken px-1.5 py-0.5 text-2xs text-ink-2">
                 {defaultLabels.commandClose}
@@ -332,7 +332,7 @@ export function CommandPalette({
                 groups.map(([group, groupItems]) => (
                   // biome-ignore lint/a11y/useSemanticElements: group labels a listbox section; fieldset is not valid here.
                   <div key={group} role="group" aria-label={group} className="mb-1 last:mb-0">
-                    <div className="px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-ink-3">
+                    <div className="px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-ink-2">
                       {group}
                     </div>
                     {groupItems.map((item) => {
@@ -356,8 +356,8 @@ export function CommandPalette({
                           onClick={() => run(item)}
                           className={cn(
                             "flex min-h-11 cursor-default select-none items-center gap-3 rounded-sm px-2 text-sm",
-                            isActive && "bg-surface-sunken",
-                            unavailable && "cursor-not-allowed opacity-50",
+                            isActive && !unavailable && "bg-surface-sunken",
+                            unavailable && "cursor-not-allowed",
                           )}
                         >
                           {item.icon ? (
@@ -369,13 +369,15 @@ export function CommandPalette({
                             </span>
                           ) : null}
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm text-ink">{item.label}</p>
+                            <p className={cn("text-sm", unavailable ? "text-ink-2" : "text-ink")}>
+                              {item.label}
+                            </p>
                             {item.description ? (
                               <p className="text-xs font-normal text-ink-2">{item.description}</p>
                             ) : null}
                           </div>
                           {unavailable ? (
-                            <span className="flex items-center gap-1 text-xs text-ink-3">
+                            <span className="flex items-center gap-1 text-xs text-ink-2">
                               <Lock
                                 className="size-icon-sm"
                                 strokeWidth={1.75}

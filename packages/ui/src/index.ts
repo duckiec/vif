@@ -44,6 +44,7 @@ export { Radio, type RadioOption, type RadioProps } from "./components/radio.js"
 export {
   SegmentedControl,
   type SegmentedControlProps,
+  type SegmentedControlSize,
   type SegmentedOption,
 } from "./components/segmented-control.js";
 export {

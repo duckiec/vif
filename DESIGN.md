@@ -1,11 +1,332 @@
+---
+name: Vif
+description: Calm, French-first restaurant operating system for live full-service service — Service Clair.
+colors:
+  canvas: "#f4f1ea"
+  canvas-deep: "#ebe6db"
+  surface: "#fcfaf5"
+  surface-raised: "#ffffff"
+  surface-sunken: "#ede8de"
+  ink: "#191711"
+  ink-2: "#5c564a"
+  ink-3: "#8c8577"
+  ink-inverse: "#fbf8f1"
+  line: "#e3ddd0"
+  line-strong: "#cfc7b6"
+  accent: "#c9431b"
+  accent-hover: "#a83512"
+  accent-press: "#8e2b0d"
+  accent-soft: "#f7e3da"
+  accent-ink: "#ffffff"
+  moss: "#2e6b4f"
+  moss-soft: "#e2efe7"
+  amber: "#9a5b00"
+  amber-soft: "#f7ebd5"
+  indigo: "#3346a8"
+  indigo-soft: "#e6e9f8"
+  violet: "#6b3fa0"
+  violet-soft: "#efe7f7"
+  red: "#b3261e"
+  red-soft: "#f8e3e0"
+  stone: "#6e6759"
+  stone-soft: "#ece8df"
+typography:
+  display:
+    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "4rem"
+    fontWeight: 600
+    lineHeight: "4rem"
+    letterSpacing: "-0.03em"
+  headline:
+    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "1.75rem"
+    fontWeight: 600
+    lineHeight: "2.125rem"
+    letterSpacing: "-0.02em"
+  title:
+    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "1.375rem"
+    fontWeight: 600
+    lineHeight: "1.875rem"
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: "1.5rem"
+    letterSpacing: "0"
+  label:
+    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 500
+    lineHeight: "1rem"
+    letterSpacing: "0.01em"
+  mono:
+    fontFamily: "Geist Mono, SFMono-Regular, Consolas, monospace"
+    fontSize: "0.8125rem"
+    fontWeight: 500
+    lineHeight: "1.25rem"
+    letterSpacing: "0"
+rounded:
+  xs: "4px"
+  sm: "8px"
+  md: "10px"
+  lg: "14px"
+  xl: "18px"
+  "2xl": "24px"
+  full: "999px"
+spacing:
+  space-0: "0px"
+  space-1: "2px"
+  space-2: "4px"
+  space-3: "6px"
+  space-4: "8px"
+  space-5: "12px"
+  space-6: "16px"
+  space-7: "20px"
+  space-8: "24px"
+  space-9: "32px"
+  space-10: "40px"
+  space-11: "48px"
+  space-12: "64px"
+  space-13: "80px"
+components:
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "44px"
+  button-primary-hover:
+    backgroundColor: "{colors.accent-hover}"
+  button-primary-active:
+    backgroundColor: "{colors.accent-press}"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "44px"
+  button-secondary-hover:
+    backgroundColor: "{colors.surface-raised}"
+  button-danger:
+    backgroundColor: "{colors.red}"
+    textColor: "{colors.ink-inverse}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "44px"
+  input:
+    backgroundColor: "{colors.surface-sunken}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "0 12px"
+    height: "44px"
+  input-placeholder:
+    textColor: "{colors.ink-2}"
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "24px"
+  card-interactive:
+    backgroundColor: "{colors.surface-raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "24px"
+  badge-status:
+    backgroundColor: "{colors.moss-soft}"
+    textColor: "{colors.moss}"
+    rounded: "{rounded.full}"
+    padding: "0 8px"
+    height: "24px"
+  segmented-control:
+    backgroundColor: "{colors.surface-sunken}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "4px"
+    height: "52px"
+  dialog:
+    backgroundColor: "{colors.surface-raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.2xl}"
+    padding: "24px"
+---
+
+# Design System: Vif
+
+## Overview
+
+**Creative North Star: "Service Clair"**
+
+Vif is used in a loud, hurried dining room, by people standing under warm light and holding a tablet at an angle. Service Clair makes the screen feel like a well-set table: warm bone paper, warm-black ink, hairline rules, one ember accent, and numbers that line up. Surfaces feel printed, not plastic; chrome recedes so the room, the ticket, and the check dominate. The visual world is locked for the MVP and changes only through the governance in §13.
+
+The system refuses the generic admin dashboard, the dark gamer POS, the fintech terminal, the colorful startup toy, and the airport kiosk. Structure comes from 1 px hairlines and tonal surfaces rather than floating cards. State is never color alone: every status pairs a semantic tone with an icon and a label in the active locale. The interface is French-first (`fr-CA`), survives +30% string growth without truncating critical labels, and keeps a next action in every empty, loading, error, offline, and permission state.
+
+**Key Characteristics:**
+
+- Warm bone canvas, warm-black ink, and one ember accent; no pure black or pure white page backgrounds.
+- 1 px hairlines and tonal contrast carry structure; shadows are reserved for floating layers and dialogs.
+- Geist and Geist Mono are self-hosted; an 11-step scale runs from 11 px to 64 px, with tabular numerals for timers, prices, covers, and percentages.
+- 44 px minimum touch targets, 56 px primary targets on host and KDS, and French-first copy that fits without truncation.
+- Three themes: light, Soir dark, and dark-only Pass for KDS; theme choice never flashes on first paint.
+- Calm, purposeful motion: opacity and transform only, 120–320 ms, replaced by a 120 ms opacity crossfade under reduced motion.
+- Browser surfaces — selection, caret, scrollbars, focus rings, underlines, and tabular figures — come from tokens, never browser defaults.
+
+## Colors
+
+Service Clair pairs a warm neutral paper scale with one ember accent. Moss, amber, indigo, violet, red, and stone are functional state colors only; light, Soir dark, and Pass themes share the same semantic roles.
+
+### Primary
+
+- **Ember** (`accent`, `accent-hover`, `accent-press`, `accent-soft`, `accent-ink`): the only brand accent. Fills the single primary action per view region, live and active emphasis, and focus rings. `accent-soft` tints selected rows with `ink` text; `accent-hover` is the text-safe ember on `accent-soft`.
+
+### Secondary
+
+- **Moss** (`moss`, `moss-soft`): success, available, paid, online, and positive deltas.
+- **Amber** (`amber`, `amber-soft`): warnings, aging tickets, allergens, and ordering.
+- **Indigo** (`indigo`, `indigo-soft`): reserved and informational states.
+- **Violet** (`violet`, `violet-soft`): coursed and special service states.
+- **Red** (`red`, `red-soft`): danger, blocked, conflicts, declines, and errors.
+- **Stone** (`stone`, `stone-soft`): dirty, neutral, offline, and quiet states.
+
+### Neutral
+
+- **Paper** (`canvas`, `canvas-deep`, `surface`, `surface-raised`, `surface-sunken`): page, recessed, panel, popover, and input grounds. Pure `#000` and `#FFF` page grounds are forbidden.
+- **Ink** (`ink`, `ink-2`, `ink-3`, `ink-inverse`): primary text, secondary text, disabled/decorative only, and text on dark fills.
+- **Hairlines** (`line`, `line-strong`): dividers, card borders, input borders, and selected outlines.
+- **Scrim**: modal overlays only; dark and light themes define their own opacity.
+
+### Named Rules
+
+**The One Ember Rule.** Ember marks the one primary action or live emphasis in a region; everything else is neutral or functional state. A screen never introduces a second brand accent.
+
+**The Ink Floor Rule.** Placeholders, group labels, helper text, metadata, and essential 13–15 px labels use `ink-2` (≥ 4.5:1 on canvas, surface, and sunken grounds). `ink-3` is reserved for disabled or decorative elements and large non-essential text.
+
+**The Calm Signal Rule.** Functional color never travels alone. Every status, table state, sync state, and payment state pairs its tone with an icon and a label in the active locale.
+
+## Typography
+
+**Display / Body / Label Fonts:** Geist variable (self-hosted woff2, latin and latin-ext, with metric-adjusted fallback), paired with Geist Mono for codes, shortcuts, and MFA digits. Geist gives the interface a precise, contemporary, quietly warm voice without the editorial-serif costume common to hospitality brands.
+
+### Hierarchy
+
+- **Display** (600, 64/64 px, -0.03em): public display and the auth lockup only; never an in-app page title.
+- **Headline** (600, 28/34 px, -0.02em): KPI values, host party names, and payment amounts (up to 48 px in payment flows).
+- **Title** (600, 22/30 px, -0.01em): page titles, section headers, and KDS table numbers (32 px in tickets).
+- **Body** (400, 15/24 px, 0 tracking, 65–75ch measure): default UI body, forms, and tables. Dense web tables may use 13 px; tablet and iPhone body never drops below 15 px.
+- **Label** (500, 12/16 px, +0.01em): metadata, timers, chart ticks, and helper text. The 11 px `2xs` step is reserved for compact overlines, table-state labels, and dense metadata.
+- **Mono** (500, 13/20 px): codes, keyboard shortcuts, MFA digits, and other literal strings — never body copy as a technical costume.
+
+### Named Rules
+
+**The Tabular Service Rule.** Every timer, price, cover count, percentage, and duration uses tabular, slashed-zero numerals so digits do not shift while service moves.
+
+**The French-First Fit Rule.** French is written by a human, laid out first, and tested at +30% string length. Critical labels wrap or reflow; they are never truncated.
+
+**The Quiet Heading Rule.** Headings balance their lines and stay within the 11-step scale; tracking never drops below -0.04em. Kickers or eyebrows above headings are not used.
+
+## Layout
+
+The 4 pt grid governs every spacing value. Manager web uses a 56 px topbar, a 240 px sidebar (64 px icon rail at 1024–1279 px, drawer below 1024 px), a sticky 64 px page header, and content up to 1440 px with a 12-column grid, 24 px gutter, and 32 px page padding. Host iPad starts at 1194×834 landscape with a 64 px topbar, 72 px room ribbon, 280 px left rail, fluid floor canvas, 320 px context rail, and a 72 px bottom action bar only when something is selected. Server iPhone is designed at 390×844 first. KDS uses a 56 px header, a 3/2/1-column ticket grid at 1194/1024/744 px, and a 64 px all-day bar.
+
+Breakpoints are `sm` 390, `md` 744, `lg` 1024, `xl` 1194, `2xl` 1366, with manager desktop targeted at 1280–1920. Density is per surface: comfortable (56 px rows, 15 px body, 16 px padding) for host, server, and public; compact (44 px rows, 13 px body, 12 px padding) for manager tables and reports; pass (22 px items, 16 px padding) for KDS. The same spacing rhythm applies throughout, with more space above a heading than below it.
+
+### Named Rules
+
+**The Room-First Rule.** The floor plan, ticket, or check owns the remaining space; navigation, toolbars, and rails collapse before content shrinks. Quiet chrome is the default.
+
+**The 44-Point Rule.** Every touch target is at least 44×44 pt with 8 px separation; host and KDS primary targets are 56 px. Keyboard paths, visible focus, and logical focus order are mandatory on web.
+
+## Elevation & Depth
+
+Depth is tonal first. Recessed areas step down to `canvas-deep` or `surface-sunken`, panels step up to `surface`, and popovers step up to `surface-raised`; a 1 px hairline separates each layer. Content surfaces — cards, panels, tables, tickets — have no shadow at rest. Elevation appears only when a layer floats above the page or receives focus.
+
+**Shadow Vocabulary**
+
+- `elev-0` (`none` + 1 px `line`): cards, panels, tickets, and non-floating surfaces.
+- `elev-1` (`0 1px 2px rgba(25,23,17,.06)`): sticky headers and segmented thumbs.
+- `elev-2` (`0 8px 24px -12px rgba(25,23,17,.24), 0 1px 2px rgba(25,23,17,.06)`): popovers, floating bars, and toasts.
+- `elev-3` (`0 24px 64px -24px rgba(25,23,17,.32), 0 1px 2px rgba(25,23,17,.06)`): dialogs and the command palette.
+- `focus` (`0 0 0 2px var(--surface), 0 0 0 4px var(--accent)`): keyboard focus ring; `focus-ink` swaps the outer ring to `ink` on accent fills.
+
+In dark and Pass themes, shadows use deeper black with softer spread and rely more on `line-strong` for separation. Hovering an interactive card or table tile uses `line-strong` and `surface-raised`, not a new shadow.
+
+### Named Rules
+
+**The Hairline Rule.** If a content surface casts a shadow, it is an overlay, not a card. Cards do not float, and cards never nest inside cards.
+
+## Shapes
+
+Corners are soft rectangles with precise hairlines: 4 px for badges, tags, and checkboxes; 8 px for chips and segmented thumbs; 10 px for buttons, inputs, and segmented tracks; 14 px for cards, table tiles, and tickets; 18 px for sheets; 24 px for dialogs and the command palette; full radius only for avatars, state dots, count badges, and status pills. Nested radii follow outer minus padding, never below 8 px. Circles and pills are never used as a default container shape.
+
+State on a tile, ticket, card, or banner is expressed through the complete boundary: a full 1 px state-toned border, a tonal fill, and a leading icon with label. A colored strip down one side of a rounded box is never used.
+
+### Named Rules
+
+**The No One-Sided Rail Rule.** Never draw state as a colored bar, inset shadow, or pseudo-element down one side of a rounded tile, card, banner, or ticket. Use a full border, tint, leading icon, and label so state reads from every angle and survives high contrast and color-blind viewing.
+
+## Components
+
+Components are built in `packages/ui` for web, composed from shared tokens on tablet, and specified screen by screen in §7 and §9. Every control ships default, hover, focus-visible, active, disabled, loading where relevant, error where relevant, and empty states.
+
+**Buttons and IconButton.** Primary fills `accent` with `accent-ink`; secondary uses `surface` with a `line-strong` hairline; ghost is transparent; danger fills `red`; link uses underlined ember text. Sizes step 36/44/52/56 px with 12–24 px horizontal padding. Press scales to 0.98, loading swaps the leading icon for a spinner without changing width, and one primary action appears per view region. IconButton is at least 44×44 px (56 px for host/KDS primary controls), requires an accessible label, reveals a tooltip after 400 ms on web, and uses `accent-soft` with an accent icon when active.
+
+**Inputs, Select, and Combobox.** Labels sit above controls; placeholders are examples, never labels, and use `ink-2` for ≥ 4.5:1 contrast. Controls sit on `surface-sunken` with a `line` hairline and 10 px radius, rise to `line-strong` on hover, and show a 2 px ember ring on focus. Errors pair a `red` border with a `circle-alert` icon and a 13 px message linked through `aria-describedby`; errors appear on blur or submit, never on the first keystroke. Select and Combobox share the trigger anatomy; group labels use `ink-2`, options highlight with `surface-sunken`, and the selected option shows a check.
+
+**Tabs and SegmentedControl.** Underline tabs use a 2 px ember underline for page navigation; pill tabs and segmented controls use a `surface-sunken` track with a `surface-raised` thumb plus `elev-1` for in-panel filters. Segmented controls use equal-width segments with 44 px minimum height at default and large sizes, wrap labels onto a second line instead of truncating, and move selection with arrow keys. Tabs and segmented items keep visible focus and support arrow, Home, and End keys.
+
+**Badges, Avatars, and Status.** Status badges pair a functional soft tone, a 14 px icon, and text at 24 px height (28 px on iPad), with full-radius pills. Allergen badges use `amber-soft` and a `triangle-alert` icon; tags use `surface-sunken` with `ink-2`; count badges are 20 px circles with tabular numerals. Avatars use deterministic initials from a fixed six-tone neutral palette, never photos; staff role rings use a semantic tone. SyncPill and StatusDot always keep a text label in the accessibility tree, even when the visual label is hidden; syncing pulses opacity for 1.2 s and stops under reduced motion.
+
+**Card and KPI Stat.** Cards use `surface`, a 1 px `line` border, 14 px radius, and 20–24 px padding, with no shadow at rest; interactive cards lift tonally to `surface-raised` with a `line-strong` border and never gain elevation. KPI Stat shows a `text-xs` label in `ink-2`, a 28 px tabular value, an arrowed signed delta in moss, red, or stone, an unambiguous comparison line, and makes the whole card a drill-down target when clickable. It carries no sparkline; real trends use the chart primitives with axes, labels, and a table view.
+
+**Overlays and Toast.** Popovers use `surface-raised`, 14 px radius, `elev-2`, and a 120 ms fade plus 4 px rise. Sheets rise from the bottom or slide from the right with a 36×4 px grabber, 56 px header, sticky footer, and safe-area padding. Dialogs center at 480 or 560 px with 24 px radius and `elev-3`; destructive dialogs state the consequence, put cancel before the destructive action, and require a manager PIN or TOTP when policy demands. Toast sits bottom-center on web and top on iPad, max 420 px wide, with success/error/offline icons; errors never auto-dismiss, at most three stack visibly, and every close target is 44×44 px.
+
+**Command Palette and Data Table.** The command palette opens at 560 px wide near 15 vh, groups Actions, Navigation, Guests, and Menu items, remembers recent commands, runs with Enter, and keeps locked actions visible with a lock icon and label rather than hiding them. DataTable uses a sticky 40 px header, 44/52 px rows, right-aligned tabular numerics, sortable header buttons, a 44 px selection hit area, a bulk-action bar, a column/density popover, cursor-based “Afficher plus” pagination, in-body empty and loading states, and full keyboard row navigation. Manager global search opens the same command surface for page navigation.
+
+**Empty, Loading, and Error States.** EmptyState centers a 64 px tonal circle with a 28 px icon — Lucide on web/KDS, outlined Ionicons on tablet until RN parity (48 px when compact), an 18 px title, a short body, one primary action, and at most one secondary action. Skeletons match the final layout with `surface-sunken` blocks and a transform-only shimmer that becomes static under reduced motion. Toasts and alerts pair icons with plain-language French recovery copy; errors explain what happened and what to do next, never blame the user, and never auto-retry payments.
+
+**Service Signature Components.** TableTile, RoomRibbon, GuestHeader, CheckSummary, TipSelector, PaymentStatus, and TicketCard are the product-specific objects of Service Clair, specified in §7.15–§7.25. They are drawn as objects rather than forms: table labels stay visible, cover dots cap at eight, timers and money stay tabular, allergies keep an amber icon banner, tip presets have no default, and KDS tickets use 22 px items, 32 px table numbers, an unmissable allergen banner, and a 56 px bump target. State tints, borders, and labels come from §4.4 and the theme tokens.
+
+### Named Rules
+
+**The No Dead-End Rule.** Every empty, loading, error, offline, and permission state offers a next action or an honest explanation of why none exists now. A control that looks interactive always works.
+
+**The Earned-Ink Rule.** No decorative sparklines, fake load bars, placeholder charts, or ornament masquerading as data. Every pixel of data visualization is backed by real values, labeled, and paired with a table view where it carries meaning.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** use only `packages/tokens` CSS variables or Tailwind token utilities; add a reviewed token or component here before introducing a new visual value.
+- **Do** keep one ember primary action per view region, labelled with a French verb in sentence case.
+- **Do** pair every state tone with an icon and label, and set timers, prices, covers, percentages, and durations in tabular numerals.
+- **Do** use `ink-2` for placeholders, group labels, helper text, and metadata, and verify ≥ 4.5:1 body and placeholder contrast in every theme.
+- **Do** let content surfaces rest on hairlines and tonal contrast, reserving `elev-2` and `elev-3` for floating layers and dialogs.
+- **Do** preserve 44×44 pt targets, visible keyboard focus, logical DOM order, French-first copy that survives +30% growth, and a next action in every empty, loading, error, offline, and permission state.
+- **Do** style selection, caret, scrollbars, focus rings, underlines, and balanced headings from tokens, and honor reduced motion with a 120 ms opacity crossfade.
+- **Do** express tile, ticket, and banner state with a full state-toned border, tint, leading icon, and label.
+
+### Don't:
+
+- **Don't** use pure black or white page backgrounds, a second brand accent, decorative gradients, glass, blur for decoration, or stock imagery.
+- **Don't** truncate critical labels, use emoji or Unicode glyphs as icons, use system display faces, or set body copy in all caps.
+- **Don't** put shadows on content cards, nest cards inside cards, or draw a colored bar down one side of a rounded tile, card, banner, or ticket.
+- **Don't** use `ink-3` for essential text, placeholders, metadata, or helper copy.
+- **Don't** ship decorative sparklines, fake progress or load bars, or charts without axes, labels, and an accessible table view.
+- **Don't** use AI theater, chat bubbles in the service path, or legal-bill styling; confirm destructive actions and never auto-retry payments.
+- **Don't** use decorative or auto-playing motion, bounce, parallax, confetti, flashing, or layout-property animation.
+- **Don't** hard-code colors, ad-hoc font sizes, pixel shadows, or literal copy in shell JSX; add a token, component, or catalog key first.
+
+---
+
 # Vif — Design System & Interface Specification
 
 > **Design language:** _Service Clair_ — warm paper, sharp ink, one ember accent, hairline structure.
-> **Status:** Locked for MVP. Changes require a decision-log entry in `PLAN.md`.
+> **Status:** Locked for MVP. Amended 2026-12-19 with the Impeccable canonical overview above and the craft-floor rules in this contract; changes require a decision-log entry in `PLAN.md`.
 > **Applies to:** manager web, host iPad, server iPhone/iPad, KDS, public booking, QR menu, transactional email/SMS.
 > **Implementation owner:** `STEP-003` (tokens + primitives), `STEP-004` (shells), then every UI step.
 
-This file is a contract, not inspiration. If a screen cannot be built from the tokens and components defined here, the screen is wrong — or this file gets a reviewed amendment first.
+This file is a contract, not inspiration. If a screen cannot be built from the tokens and components defined here, the screen is wrong — or this file gets a reviewed amendment first. The canonical sections above are the machine-readable summary; sections 0–14 below remain the detailed implementation contract and keep their stable section numbers for cross-references across `PLAN.md`, `README.md`, and the codebase.
 
 ---
 
@@ -74,6 +395,9 @@ Vif is used in a loud room, in a hurry, by people wearing aprons, standing under
 13. **No stock imagery.** Public pages use venue-supplied photography or typography. Never generic food photos.
 14. **No emoji in product UI.** Icons only.
 15. **Every destructive action is confirmed or undoable within 5 seconds.**
+16. **No one-sided state rails.** Rounded tiles, cards, banners, and tickets express state with a full state-toned border, tint, leading icon, and label — never a colored bar down one side.
+17. **Browser surfaces belong to the theme.** Selection, caret, scrollbars, focus rings, underlines, and tabular numerals come from tokens, never browser defaults.
+18. **Charts earn their ink.** No decorative sparklines, fake load bars, or placeholder charts. Data visualization uses real values, labels, and a table view.
 
 ---
 
@@ -118,8 +442,9 @@ Tokens are the only source of visual truth. Names are stable; values may evolve 
 
 - `--ink` on `--canvas` / `--surface`: ≥ 13:1.
 - `--ink-2` on `--canvas`: ≥ 6:1.
-- `--ink-3` only for disabled/decorative or text ≥ 18 px; never for essential 13–15 px labels.
-- White text on `--accent`: ≥ 4.5:1 (validated at `#C9431B`).
+- `--ink-3` only for disabled/decorative elements or non-essential text ≥ 18 px; never for essential 13–15 px labels, metadata, helper text, group labels, or placeholders.
+- Placeholders, group labels, metadata, and helper text use `--ink-2`: ≥ 4.5:1 on `canvas`, `surface`, and `surface-sunken` in both light and dark themes.
+- White text on `--accent`: ≥ 4.5:1 (validated at `#C9431B`). Text-safe ember on `--accent-soft` is `--accent-hover` (≥ 4.5:1); raw `--accent` on `--accent-soft` is reserved for icons and graphics (≥ 3:1).
 - Focus ring: 2 px `--accent` + 2 px offset, or 2 px `--ink` on accent fills.
 
 ### 4.2 Color — dark theme ("Soir": server after 8 pm, manager dark, optional host)
@@ -165,9 +490,9 @@ Tokens are the only source of visual truth. Names are stable; values may evolve 
 | `--pass-line`         | `#2A2A25` | Ticket border         |
 | `--pass-ink`          | `#F5F2E9` | Primary               |
 | `--pass-ink-2`        | `#A8A296` | Secondary             |
-| `--pass-fresh`        | `#3E4A3F` | Age rail, < 8 min     |
-| `--pass-warning`      | `#E0A33E` | Age rail, 8–14 min    |
-| `--pass-critical`     | `#FF5C4D` | Age rail, ≥ 15 min    |
+| `--pass-fresh`        | `#3E4A3F` | Ticket rest border, < 8 min |
+| `--pass-warning`      | `#E0A33E` | Ticket border + age label, 8–14 min |
+| `--pass-critical`     | `#FF5C4D` | Ticket border + age label, ≥ 15 min |
 | `--pass-allergen-bg`  | `#FFE08A` | Allergen banner       |
 | `--pass-allergen-ink` | `#3A2A00` | Allergen text         |
 | `--pass-bump`         | `#2E6B4F` | Bump action           |
@@ -189,7 +514,7 @@ Color is never the only signal. Each state has: rail color, icon, French label, 
 | `cleaning`  | stone  | `spray-can`      | Nettoyage     | Cleaning  |
 | `blocked`   | red    | `ban`            | Bloquée       | Blocked   |
 
-**Tile treatment:** 3 px left rail in the state color; 6% state-tint background; state label in `text-2xs`; icon 14 px. Seated/ordering/coursed tiles use a live timer. `paid` tiles fade to 60% after 60 seconds. `blocked` uses a 45° hatch pattern at 6% opacity.
+**Tile treatment:** full 1.5 px state-toned border and 6% state-tint background; state label in `text-2xs`; icon 14 px. Never draw a colored rail down one side. Seated/ordering/coursed tiles use a live timer. `paid` tiles fade to 60% after 60 seconds. `blocked` uses a 45° hatch pattern at 6% opacity inside the full border.
 
 ### 4.5 Typography
 
@@ -291,6 +616,7 @@ Dark theme shadows use `rgba(0,0,0,.6)` and rely more on `--line-strong`.
 | `motion-base`    | 180 ms                                       | Fade, slide small, toast           |
 | `motion-slow`    | 240 ms                                       | Sheet, dialog, panel               |
 | `motion-enter`   | 320 ms                                       | Page transition, command palette   |
+| `motion-reduced` | 120 ms                                       | Opacity crossfade under reduced motion |
 | `ease-standard`  | `cubic-bezier(.2,.8,.2,1)`                   | Default                            |
 | `ease-enter`     | `cubic-bezier(0,.7,.2,1)`                    | Entering                           |
 | `ease-exit`      | `cubic-bezier(.4,0,1,1)`                     | Exiting                            |
@@ -300,14 +626,14 @@ Dark theme shadows use `rgba(0,0,0,.6)` and rely more on `--line-strong`.
 
 - Animate `opacity` and `transform` only. Never animate `width`, `height`, `top`, `left` (use FLIP for layout).
 - New KDS ticket: 180 ms slide-in + 1 sound; no flashing.
-- Reduced motion: all durations → 0.01 ms; replace movement with a 120 ms opacity crossfade.
+- Reduced motion: durations collapse to 0.01 ms, movement is replaced with a 120 ms (`motion-reduced`) opacity crossfade for overlays, dialogs, drawers, sheets, popovers, and toasts, looping/decorative motion stops, and indeterminate progress keeps a static partial indicator.
 - Haptics (iPad/iPhone): light on seat/transfer, success on payment, warning on 86, error on failed send.
 - No confetti, no bounce on data, no looping animation except a 1.2 s pulse on the sync dot while syncing (respect reduced motion).
 
 ### 4.10 Iconography
 
-- **Library:** Lucide, tree-shaken.
-- **Stroke:** 1.75 px at 24 px; 1.5 px at 20 px.
+- **Library:** Lucide, tree-shaken on web and KDS. Tablet uses Expo Ionicons through `@expo/vector-icons` until React Native primitive parity lands; icon size, weight, and meaning stay matched to the same set.
+- **Stroke:** 1.75 px at 24 px; 1.5 px at 20 px (Ionicons outlined variants on tablet).
 - **Sizes:** 14, 16, 20, 24, 28. No other sizes.
 - **Color:** inherits text color. Functional icons use their state token.
 - **Filled icons:** only active bottom-tab and selected segmented control.
@@ -342,6 +668,20 @@ Dark theme shadows use `rgba(0,0,0,.6)` and rely more on `--line-strong`.
 Host board is designed at **1194×834 landscape** first, then 1024×1366 portrait.
 KDS is designed at **1194×834 landscape**, 2–3 columns.
 Server is designed at **390×844** first, then iPad split view.
+
+### 4.13 Browser surfaces
+
+Browser defaults do not ship. Base styles in `@vif/config/tailwind.css` bind every surface to the active theme:
+
+| Surface             | Token / rule                                                     |
+| ------------------- | ---------------------------------------------------------------- |
+| Text selection      | `accent-soft` background with `ink` text                         |
+| Caret and accents   | `accent` via `caret-color` and `accent-color`                    |
+| Scrollbars          | Thin, `line-strong` thumb on a transparent track                 |
+| Focus fallback      | 2 px `accent` outline with 2 px offset for elements without `.vif-focus-ring` |
+| Link underlines     | Offset from the text (`text-underline-offset`), never clipping descenders |
+| Headings            | Balanced line wrapping (`text-wrap: balance`)                    |
+| Numbers             | Tabular, slashed-zero figures for timers, prices, covers, and percentages |
 
 ---
 
@@ -503,7 +843,7 @@ Every component below lives in `packages/ui` (web) or `apps/tablet/components` (
 **Rules**
 
 - Label above, never placeholder-only.
-- Placeholder is an example, not a label.
+- Placeholder is an example, not a label, and uses `ink-2` for ≥ 4.5:1 contrast in every theme (never `ink-3`).
 - Errors appear on blur and on submit, never while typing the first character.
 - Numeric fields use `inputMode="numeric"` and tabular numerals.
 - French labels wrap; never truncate.
@@ -514,7 +854,7 @@ Height 44, `search` icon, placeholder _Rechercher un plat, un invité…_, `⌘K
 
 ### 7.5 Select / Combobox
 
-Trigger matches Input. Menu: `surface-raised`, radius `lg`, elev-2, max height 320, 8 px padding, options 40 px. Selected option shows a check. Combobox filters locally; async search shows a spinner in the field. No native select on iPad.
+Trigger matches Input. Menu: `surface-raised`, radius `lg`, elev-2, max height 320, 8 px padding, options 40 px. Group labels use `ink-2`. Selected option shows a check. Combobox filters locally; async search shows a spinner in the field. No native select on iPad.
 
 ### 7.6 Stepper (quantity)
 
@@ -529,7 +869,7 @@ Trigger matches Input. Menu: `surface-raised`, radius `lg`, elev-2, max height 3
 
 ### 7.8 SegmentedControl
 
-Track `surface-sunken`, radius `md`, 4 px padding, height 40 (44 on iPad). Selected thumb `surface-raised` + elev-1 + `ink` label; unselected `ink-2`. Equal widths. Used for floor tabs, service/date toggles, tip presets, language. Max 4 segments visible; more becomes a Select.
+Track `surface-sunken`, radius `md`, 4 px padding. Segment minimum height is 36 px (`sm`) or 44 px (`md`/`lg`), so the default and large track outer height is 52 px including padding. Selected thumb `surface-raised` + elev-1 + `ink` label; unselected `ink-2`. Equal widths. Labels wrap without truncation rather than clipping. Used for floor tabs, service/date toggles, tip presets, language. Max 4 segments visible; more becomes a Select.
 
 ### 7.9 Tabs
 
@@ -562,7 +902,7 @@ Initials, 28/32/40. Background derived from a fixed 6-color neutral palette (not
 
 ### 7.13 Card / Panel
 
-`surface`, 1 px `line`, radius `lg`, padding 20 (24 on web). No shadow. Header: title 18/600 + optional action. Cards are for grouped content, not page layout. Max nesting depth 1.
+`surface`, 1 px `line`, radius `lg`, padding 20 (24 on web). No shadow at rest. Interactive cards or KPI drill-downs hover to `surface-raised` with a `line-strong` border and no elevation. Header: title 18/600 + optional action. Cards are for grouped content, not page layout. Max nesting depth 1.
 
 ### 7.14 KPI Stat
 
@@ -570,13 +910,13 @@ Initials, 28/32/40. Background derived from a fixed 6-color neutral palette (not
 ┌─────────────────────────────┐
 │ Couverts            ↗ +12 % │  12/500 ink-2
 │ 184                         │  28/34 600 tabular
-│ ▁▂▃▅▆▇▆                      │  32 px sparkline, accent
+│ vs mardi dernier            │  12/16 ink-2
 └─────────────────────────────┘
 ```
 
-- Label `text-xs` `ink-2`; value `text-2xl`; delta `text-xs` with arrow + moss/red; sparkline optional.
+- Label `text-xs` `ink-2`; value `text-2xl`; delta `text-xs` with arrow + moss/red/stone; comparison label explicit (_vs mardi dernier_, never ambiguous).
 - Whole card tappable → drill-down.
-- Comparison label: _vs mardi dernier_ (never ambiguous).
+- No sparkline in Stat. Real trends use the chart primitives (§7.32) with axes, labels, and a table view; a decorative line standing in for data is not shipped.
 
 ### 7.15 TableTile
 
@@ -585,12 +925,12 @@ Initials, 28/32/40. Background derived from a fixed 6-color neutral palette (not
 
 ```
 ┌──────────────────────────┐
-│▌ D04              ⏱ 42m │  rail 3px · label 13/600 · timer 12 tabular
+│ D04               ⏱ 42m │  label 13/600 · timer 12 tabular
 │  ●●●●                    │  cover dots 6px, filled = seated
 │  Camille · 4             │  server initials + covers
 └──────────────────────────┘
 ```
-**States:** all table states in §4.4; selected = 2 px accent ring + 4 px offset; hover (web) = elev-1; conflict = red dashed ring + `triangle-alert`.
+**States:** all table states in §4.4; state = full 1.5 px state-toned border + 6% state tint + icon + label (no one-sided rail); selected = 2 px accent ring + 4 px offset; hover (web) = `surface-raised` + `line-strong` border, no elevation; conflict = red dashed ring + `triangle-alert`.
 **Interactions**
 
 - Tap: select + open context panel (right rail).
@@ -638,7 +978,7 @@ GuestHeader appears above an order and in the host right rail:
 └──────────────────────────────────────────┘
 ```
 
-- Allergy banner always `amber-soft` with icon; severe allergy adds a 2 px amber left rail.
+- Allergy banner always `amber-soft` with icon; severe allergy uses a full 1 px `amber` border on the banner (never a one-sided rail).
 - VIP uses `star` icon + tag, never gold color alone.
 - Notes clamp to 2 lines with _Tout voir_.
 - Edit is a ghost icon button, permissioned.
@@ -709,8 +1049,8 @@ States: `idle` → `sent` → `waiting` → `approved` / `declined` / `timeout` 
 
 ```
 ┌────────────────────────────────────┐
-│▌ 12        4 couverts      04:12   │  rail · table 32/600 · covers · timer
-│  Camille · Entrée                  │  server · course 13 uppercase
+│ 12         4 couverts      04:12   │  table 32/600 · covers · timer
+│ Camille · Entrée                   │  server · course 13 uppercase
 │ ────────────────────────────────── │
 │  2× Tartare de bœuf                │  22/600
 │     sans œuf · allergie œuf        │  18/500 amber
@@ -721,7 +1061,7 @@ States: `idle` → `sent` → `waiting` → `approved` / `declined` / `timeout` 
 └────────────────────────────────────┘
 ```
 
-- Age rail: fresh `--pass-fresh`, warning at 8 min, critical at 15 min.
+- Age state: fresh at rest with `--pass-line` tag; warning at 8 min with full 1 px `--pass-warning` border + amber age label; critical at 15 min with full 1 px `--pass-critical` border + `triangle-alert` icon + red age label. Never a one-sided age rail.
 - New ticket: slide in 180 ms, 1 chime; chime muted per device.
 - Bump: entire card tappable + explicit 56 px button; 120 ms fade; 5 s undo toast.
 - Recall: long-press card or swipe; reopens with audit.
@@ -753,7 +1093,7 @@ States: `idle` → `sent` → `waiting` → `approved` / `declined` / `timeout` 
 
 ### 7.29 Toast
 
-Bottom-center on web, top on iPad (below status bar), 8 px from safe area. Max width 420. Variants: default, success (moss icon), error (red), offline (stone). 5 s auto-dismiss; errors persist until dismissed. One action max (_Annuler_, _Réessayer_). Never stack more than 3; collapse to _+2_.
+Bottom-center on web, top on iPad (below status bar), 8 px from safe area. Max width 420. Variants: default, success (moss icon), error (red), offline (stone). 5 s auto-dismiss; errors persist until dismissed. One action max (_Annuler_, _Réessayer_). Close control is at least 44×44 px. Never stack more than 3; collapse to _+2_.
 
 ### 7.30 Dialog / Sheet / Popover
 
@@ -1169,9 +1509,9 @@ Each screen below is a build contract. "Acceptance" items are testable and belon
 
 **Line mode:** §6.4 + §7.25. Station name, course filter, sound toggle, connection dot, clock.
 **Expo mode:** table-grouped columns by course; each table card lists all stations with per-station status; _Tout prêt_ fires the course; late tickets pinned left.
-**All-day bar:** item counts, late count, station load (thin bars), _Rappel_.
+**All-day bar:** item counts, late count, _Rappel_. Decorative fake load bars are not shown; station load appears only when backed by real ticket data.
 **Interactions:** tap card = bump; long-press = recall menu; swipe = recall; sound mute per device persisted.
-**Alerts:** 8 min amber rail; 15 min red rail + one chime; no flashing.
+**Alerts:** 8 min full amber border + amber age label; 15 min full red border + `triangle-alert` + one chime; no flashing, no one-sided rail.
 **Offline:** hub badge _Hub_; tickets continue; cloud sync indicator separate.
 **Acceptance**
 
@@ -1570,41 +1910,41 @@ export const tokens = {
 
 ### 14.4 Component status board
 
+The 27 required web primitives ship from `packages/ui`, each with a Storybook story and Vitest/axe coverage. Check a box only when the component is implemented, documented, and covered by a visual and accessibility test. Tablet composes React Native primitives from `@vif/tokens` constants; dedicated RN parity for shared composites lands with the later tablet UI steps.
+
 | Component        | Web | RN  | Story | A11y test |
 | ---------------- | --- | --- | ----- | --------- |
-| Button           | ☐   | ☐   | ☐     | ☐         |
-| IconButton       | ☐   | ☐   | ☐     | ☐         |
-| Input            | ☐   | ☐   | ☐     | ☐         |
-| SearchField      | ☐   | ☐   | ☐     | ☐         |
-| Select           | ☐   | ☐   | ☐     | ☐         |
-| Stepper          | ☐   | ☐   | ☐     | ☐         |
-| SegmentedControl | ☐   | ☐   | ☐     | ☐         |
-| Tabs             | ☐   | ☐   | ☐     | ☐         |
-| Badge/Chip       | ☐   | ☐   | ☐     | ☐         |
-| SyncPill         | ☐   | ☐   | ☐     | ☐         |
-| Avatar           | ☐   | ☐   | ☐     | ☐         |
-| Card             | ☐   | ☐   | ☐     | ☐         |
-| KPI Stat         | ☐   | —   | ☐     | ☐         |
-| TableTile        | —   | ☐   | ☐     | ☐         |
-| RoomRibbon       | —   | ☐   | ☐     | ☐         |
-| PartyRow         | ☐   | ☐   | ☐     | ☐         |
-| GuestHeader      | ☐   | ☐   | ☐     | ☐         |
-| MenuItemCard     | —   | ☐   | ☐     | ☐         |
-| ModifierSheet    | —   | ☐   | ☐     | ☐         |
-| OrderLine        | —   | ☐   | ☐     | ☐         |
-| CheckSummary     | ☐   | ☐   | ☐     | ☐         |
-| TipSelector      | ☐   | ☐   | ☐     | ☐         |
-| PaymentStatus    | ☐   | ☐   | ☐     | ☐         |
-| TicketCard       | —   | —   | ☐     | ☐         |
-| EmptyState       | ☐   | ☐   | ☐     | ☐         |
-| Skeleton         | ☐   | ☐   | ☐     | —         |
-| DataTable        | ☐   | —   | ☐     | ☐         |
-| Toast            | ☐   | ☐   | ☐     | ☐         |
-| Dialog/Sheet     | ☐   | ☐   | ☐     | ☐         |
-| CommandPalette   | ☐   | —   | ☐     | ☐         |
-| Charts           | ☐   | —   | ☐     | ☐         |
+| Avatar           | ☑   | —   | ☑     | ☑         |
+| Badge / Chip     | ☑   | —   | ☑     | ☑         |
+| Button           | ☑   | —   | ☑     | ☑         |
+| Card             | ☑   | —   | ☑     | ☑         |
+| Checkbox         | ☑   | —   | ☑     | ☑         |
+| Combobox         | ☑   | —   | ☑     | ☑         |
+| CommandPalette   | ☑   | —   | ☑     | ☑         |
+| DataTable        | ☑   | —   | ☑     | ☑         |
+| Dialog           | ☑   | —   | ☑     | ☑         |
+| Drawer           | ☑   | —   | ☑     | ☑         |
+| EmptyState       | ☑   | —   | ☑     | ☑         |
+| IconButton       | ☑   | —   | ☑     | ☑         |
+| Input            | ☑   | —   | ☑     | ☑         |
+| Popover          | ☑   | —   | ☑     | ☑         |
+| Progress         | ☑   | —   | ☑     | ☑         |
+| Radio            | ☑   | —   | ☑     | ☑         |
+| SegmentedControl | ☑   | —   | ☑     | ☑         |
+| Select           | ☑   | —   | ☑     | ☑         |
+| Sheet            | ☑   | —   | ☑     | ☑         |
+| Skeleton         | ☑   | —   | ☑     | ☑         |
+| Stat             | ☑   | —   | ☑     | ☑         |
+| StatusDot        | ☑   | —   | ☑     | ☑         |
+| Switch           | ☑   | —   | ☑     | ☑         |
+| Tabs             | ☑   | —   | ☑     | ☑         |
+| Textarea         | ☑   | —   | ☑     | ☑         |
+| Toast            | ☑   | —   | ☑     | ☑         |
+| Tooltip          | ☑   | —   | ☑     | ☑         |
 
-Check a box only when the component is implemented, documented, and covered by a visual and accessibility test.
+`FieldFrame` ships beside these as the shared field anatomy used by Input, Textarea, Select, Combobox, and Radio.
+
+**Product composites** — SearchField, Stepper, SyncPill, KPI charts, TableTile, RoomRibbon, PartyRow, GuestHeader, MenuItemCard, ModifierSheet, OrderLine, CheckSummary, TipSelector, PaymentStatus, TicketCard, and FloorCanvas — are specified in §7 and implemented in their owning product steps. Host and KDS shells currently render only empty-state placeholders for RoomRibbon and the ticket grid; no decorative placeholder data ships.
 
 ---
 

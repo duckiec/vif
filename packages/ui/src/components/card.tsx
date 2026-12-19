@@ -16,7 +16,7 @@ const cardVariants = cva("rounded-lg border border-line", {
       lg: "p-6",
     },
     interactive: {
-      true: "vif-focus-ring cursor-pointer transition-[background-color,box-shadow,transform] duration-[var(--motion-fast)] hover:bg-surface-raised hover:shadow-1 active:scale-[0.995]",
+      true: "vif-focus-ring cursor-pointer transition-[background-color,border-color,transform] duration-[var(--motion-fast)] hover:border-line-strong hover:bg-surface-raised active:scale-[0.995]",
       false: "",
     },
   },
@@ -37,7 +37,7 @@ export interface CardProps
   description?: ReactNode;
   action?: ReactNode;
   footer?: ReactNode;
-  /** Hover elevation plus keyboard activation when onClick is present. */
+  /** Hover tonal lift plus keyboard activation when onClick is present. */
   interactive?: boolean;
   children?: ReactNode;
   ref?: Ref<HTMLDivElement>;

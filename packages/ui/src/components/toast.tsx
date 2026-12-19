@@ -149,7 +149,7 @@ export function ToastProvider({
                 </div>
                 <ToastPrimitive.Close
                   aria-label={defaultLabels.notificationClose}
-                  className="vif-focus-ring -mr-1 -mt-1 flex size-8 items-center justify-center rounded-sm text-ink-3 hover:bg-surface-sunken hover:text-ink"
+                  className="vif-focus-ring -mr-2 -mt-2 flex size-11 shrink-0 items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-sunken hover:text-ink"
                 >
                   <X className="size-icon-md" strokeWidth={1.75} aria-hidden="true" />
                 </ToastPrimitive.Close>

@@ -246,7 +246,7 @@ export function LoginForm() {
                   <div
                     key={cellKey}
                     className={[
-                      "flex h-12 items-center justify-center rounded-md border bg-surface-sunken font-mono text-xl text-ink",
+                      "vif-tabular flex h-12 items-center justify-center rounded-md border bg-surface-sunken font-mono text-xl text-ink",
                       code[index] ? "border-line-strong" : "border-line",
                     ].join(" ")}
                   >
