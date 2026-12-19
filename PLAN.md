@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress — `STEP-001`, `STEP-002`, `STEP-003`, and `STEP-004` complete (2026-12-19).
+> **Status:** In progress — `STEP-001`, `STEP-002`, `STEP-003`, `STEP-004`, and `STEP-005` complete (2026-12-19).
 > **Current milestone:** M0 — Foundation.
-> **CURRENT STEP:** `STEP-005 — Auth, tenancy, RBAC`.
+> **CURRENT STEP:** `STEP-006 — CI/CD, observability, seed`.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M0 — Foundation                     |
-| Completed  | `STEP-001`–`STEP-004` (2026-12-19) |
-| Current    | `STEP-005`                          |
+| Completed  | `STEP-001`–`STEP-005` (2026-12-19) |
+| Current    | `STEP-006`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1354,7 +1354,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 002 | Local stack and database          | M0        |    1 |   1d | 001           | `DONE`        | 2026-12-15 |
 | 003 | Design system primitives          | M0        |    1 |   2d | 001           | `DONE`        | 2026-12-15 |
 | 004 | App shells and i18n               | M0        |    1 |   1d | 003           | `DONE`        | 2026-12-19 |
-| 005 | Auth, tenancy, RBAC               | M0        |    2 |   2d | 002           | `TODO`        | —          |
+| 005 | Auth, tenancy, RBAC               | M0        |    2 |   2d | 002           | `DONE`        | 2026-12-19 |
 | 006 | CI/CD, observability, seed        | M0        |    2 |   1d | 001, 002      | `TODO`        | —          |
 | 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `TODO`        | —          |
 | 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `TODO`        | —          |
@@ -1529,7 +1529,7 @@ pnpm test
 
 #### STEP-005 — Auth, tenancy, RBAC
 
-- **Milestone:** M0 · **Week:** 2 · **Estimate:** 2 days · **Depends on:** 002 · **Status:** `TODO`
+- **Milestone:** M0 · **Week:** 2 · **Estimate:** 2 days · **Depends on:** 002 · **Status:** `DONE` · Completed 2026-12-19
 
 **Objective:** Secure login, tenant/venue membership, roles, and Postgres RLS.
 
@@ -1537,11 +1537,11 @@ pnpm test
 
 **Acceptance criteria:**
 
-- [ ] Login/logout/MFA work.
-- [ ] Owner can invite staff and assign roles.
-- [ ] RLS blocks cross-tenant reads/writes in automated tests.
-- [ ] Permissions enforced server-side.
-- [ ] Audit event on role change and login.
+- [x] Login/logout/MFA work.
+- [x] Owner can invite staff and assign roles.
+- [x] RLS blocks cross-tenant reads/writes in automated tests.
+- [x] Permissions enforced server-side.
+- [x] Audit event on role change and login.
 
 **Verification:**
 
@@ -1550,6 +1550,8 @@ pnpm test:auth
 pnpm test:rls
 pnpm test:e2e -- auth
 ```
+
+**Completed (2026-12-19):** `@vif/domain` encodes the full RBAC matrix from `docs/acceptance-tests.md` §1 (8 roles × 36 actions with `allow`/`read`/`approval`/`own`/`bar` cells, `hasPermission`, `canAssignRole`) and the auth primitives (Argon2id via `hash-wasm` 4.13.0, RFC 6238 TOTP with ±1 step window, `otpauth://` URI, normalized Zod schemas). `packages/db` migration `0001_auth_tenancy_rbac.sql` adds `tenant`, `venue`, `app_user`, `membership`, `invite`, `auth_session`, and append-only `audit_event` with indexes/FKs, enables + forces RLS on all six tenant tables scoped by transaction-local `app.tenant_id`/`app.user_id`/`app.invite_token_hash`, runs API queries as non-owner `vif_app` (`SET LOCAL ROLE`), and grants only SELECT+INSERT on `audit_event`. `runAuthSeed` seeds Groupe Orme, Maison Orme, Maison Orme — Formation, Bistro Test, 21 staff accounts and memberships, and prints local-only credentials once (`Élise` has TOTP MFA). `apps/api` adds RFC 7807 `application/problem+json` errors and the auth surface: `POST /v1/auth/login` (Argon2id verify, generic 401, 5-failure/15-min 423 lockout with no enumeration, HTTP-only `vif_session` cookie + HS256 JWT + revocable `auth_session` row, audit `auth.login`), `POST /v1/auth/mfa/verify` plus setup/enable, `POST /v1/auth/logout`, `GET /v1/me`, invite create/preview/accept (single-use, 7-day expiry, SHA-256 token hash), staff listing and role updates with owner-only grants, last-owner protection, and `rbac.denied`/`staff.role_changed` audits, plus venue read/update and audit log endpoints. `apps/web` replaces the `/login` placeholder with the DESIGN 9.1 split-screen FR/EN sign-in (credentials → 6-cell TOTP step → venue picker, cookie-driven session via `/api/auth/*` proxy routes, edge middleware + server layout guard, manager shell shows the real user/role/venue and a logout control), adds `/invite/[token]` acceptance, and `/settings/staff` for owners/managers to create invite links and change roles while restricted roles see a locked explanation. Evidence: `pnpm test:auth` (14/14 covering AT-AUTH-01–12, 14 plus RBAC/venue/MFA enrollment), `pnpm test:rls` (6/6 DB-level and API-level cross-tenant isolation), `pnpm test:e2e -- auth` (5/5 in Edge: FR/EN login at 390 px, server login/logout, MFA TOTP, owner venue picker + invite + single-use + role change, manager owner restriction), `pnpm test` (121/121 across 12 files), `pnpm lint` (272 files), `pnpm typecheck` (20/20 + root), `pnpm build` (14/14), `pnpm test:db` (23/23), `pnpm db:reset` plus idempotent `db:migrate`/`db:seed`. Deferred to their owning steps: invite email delivery via Postmark/Mailpit, AT-AUTH-13 rate-limit burst and AT-AUTH-15 integration-credential encryption, and optional invite-acceptance MFA enrollment UI (setup/enable endpoints exist).
 
 ---
 
@@ -2659,6 +2661,10 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-19 | Shared `@vif/i18n` catalogs across web, KDS, and tablet    | One FR-first source of truth for next-intl (web), i18n-js (tablet), and `createTranslator` (KDS); parity + smoke key tests prevent copy drift across clients                                                                | Agent |
 | 2026-12-19 | Tablet styles use `@vif/tokens` constants, not `@vif/ui`   | Expo 58 pins React 19.3.0 while `@vif/ui` peers React 19.3.1; tablet composes React Native primitives with Service Clair token constants and keeps one React copy until versions align                                  | Agent |
 | 2026-12-19 | `@vif/ui/server` entry for React Server Components         | Keeps `"use client"` boundaries in app shells; Next.js server pages import server-safe presentational components rather than marking the whole UI package client-only                                                            | Agent |
+| 2026-12-19 | Argon2id via pure-WASM `hash-wasm` instead of native `argon2` | Native `argon2` 0.45.3 failed to build on Windows (no Visual Studio toolchain) and adds a native addon; `hash-wasm` 4.13.0 emits standard `$argon2id$` PHC hashes in pure WASM with no compiler requirement                                                                  | Agent |
+| 2026-12-19 | HS256 session JWTs backed by revocable `auth_session` rows | No extra JWT/cookie dependencies (Node `crypto` + explicit `Set-Cookie`); roles and venue access are reloaded from Postgres on every request so role changes and logout revocations take effect immediately; HTTP-only `vif_session` cookie, SameSite=Lax, Secure in production | Agent |
+| 2026-12-19 | RLS enforced through `vif_app` role + transaction-local context | API queries run in transactions that `SET LOCAL ROLE vif_app` (NOLOGIN, NOBYPASSRLS) and set `app.tenant_id`/`app.user_id`/`app.invite_token_hash`; unfiltered queries still return only the active tenant and `audit_event` allows SELECT+INSERT only                                             | Agent |
+| 2026-12-19 | Invite links returned once by the API; no email delivery yet | Invite creation returns a single-use `/invite/{token}` link (SHA-256 hash stored, 7-day expiry); Postmark/Mailpit delivery and password-reset notifications arrive with the notification/integration steps                                                                         | Agent |
 
 **Open decisions**
 

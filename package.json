@@ -24,6 +24,8 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:db": "pnpm build && vitest run --config vitest.db.config.ts",
+    "test:auth": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/auth.test.mjs",
+    "test:rls": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/rls.test.mjs",
     "test:e2e": "playwright test",
     "test:visual": "pnpm --filter @vif/ui build-storybook && playwright test -c playwright.visual.config.ts",
     "test:visual:update": "pnpm --filter @vif/ui build-storybook && playwright test -c playwright.visual.config.ts --update-snapshots",

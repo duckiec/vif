@@ -8,6 +8,13 @@
       "when": 1797350086313,
       "tag": "0000_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797716759109,
+      "tag": "0001_auth_tenancy_rbac",
+      "breakpoints": true
     }
   ]
 }

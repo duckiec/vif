@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress — `STEP-001`, `STEP-002`, `STEP-003`, and `STEP-004` complete (2026-12-19).
-> **Next step:** `STEP-005 — Auth, tenancy, RBAC`.
+> **Status:** In progress — `STEP-001`, `STEP-002`, `STEP-003`, `STEP-004`, and `STEP-005` complete (2026-12-19).
+> **Next step:** `STEP-006 — CI/CD, observability, seed`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -12,7 +12,7 @@
 
 ## What this repository is
 
-This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, local Docker stack, Drizzle migrations/seeds, the API health endpoint, the Service Clair design system, and the manager web, tablet, and KDS shells with shared FR/EN catalogs exist now; auth, tenancy, and RBAC arrive in `STEP-005`.
+This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, local Docker stack, Drizzle migrations/seeds, the API health endpoint, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, and secure auth, tenancy, and RBAC exist now; the full domain schema and Maison Orme dataset arrive in `STEP-007`.
 
 | File                                                     | What it is                                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -109,11 +109,11 @@ apps/
   tablet/       Expo host + server app for iPad/iPhone     (STEP-004 DONE)
   kds/          Vite kitchen display                       (STEP-004 DONE)
   hub/          Venue hub: Fastify, local DB, printing     (STEP-020)
-  api/          NestJS + Fastify cloud API, /health        (STEP-002, STEP-005+)
+  api/          NestJS + Fastify cloud API, /health, /v1/auth (STEP-002, STEP-005 DONE)
 packages/
-  db/           Drizzle schema, migrations, seeds, pool    (STEP-002, STEP-007)
-  domain/       Entities, rules, Zod schemas               (STEP-005+)
-  api-client/   Generated OpenAPI client                   (STEP-005+)
+  db/           Drizzle schema, migrations, seeds, pool    (STEP-002, STEP-005, STEP-007)
+  domain/       RBAC matrix, auth crypto, Zod schemas      (STEP-005 DONE)
+  api-client/   Generated OpenAPI client                   (STEP-028)
   ui/           27 @vif/ui components + Storybook       (STEP-003 DONE)
   tokens/       DESIGN.md tokens, themes, self-hosted fonts (STEP-003 DONE)
   i18n/         FR/EN catalogs and formatters              (STEP-004 DONE)
@@ -121,9 +121,9 @@ packages/
   fiscal/       FiscalAdapter interface + adapters         (STEP-022)
   config/       Shared TypeScript/Biome/Tailwind presets   (STEP-003 DONE)
 tests/
-  smoke.test.ts Workspace + STEP-002–004 invariants (Vitest)
-  integration/  DB + health checks against the local stack (Vitest)
-  e2e/          Browser E2E (Playwright; grows from STEP-004)
+  smoke.test.ts Workspace + STEP-002–005 invariants (Vitest)
+  integration/  DB, health, auth, and RLS checks against the local stack (Vitest)
+  e2e/          Browser E2E (Playwright; auth flow from STEP-005)
   visual/       Playwright visual baselines for Storybook   (STEP-003)
 scripts/
   infra.mjs     Local Docker launcher (delegates to Docker in WSL on Windows)
@@ -132,7 +132,7 @@ docker-compose.yml  Postgres 16, Redis 7, MinIO, Mailpit (loopback-only ports)
 docs/           Pilot pack and acceptance tests
 ```
 
-Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, and `packages/config` are complete design-system packages; `packages/i18n` holds the shared catalogs; `apps/web`, `apps/tablet`, and `apps/kds` are navigable STEP-004 shells. `apps/api` currently exposes only `GET /health`; `packages/db` holds the infrastructure `seed_state` table until domain schema + RLS land in `STEP-007`.
+Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` are navigable STEP-004 shells, and `apps/web` now hosts the working sign-in, invite acceptance, and staff/roles screens. `apps/api` exposes `GET /health` plus the STEP-005 auth, tenancy, staff, venue, and audit endpoints; `packages/db` holds `seed_state` plus the STEP-005 tenant, venue, user, membership, invite, session, and audit tables with RLS until the full domain schema and Maison Orme dataset land in `STEP-007`.
 
 ## Local development
 
@@ -142,9 +142,11 @@ Node 22 is the target (`.nvmrc`); the current local machine runs Node 24.21.0, w
 pnpm install
 pnpm lint          # Biome
 pnpm typecheck     # all workspaces + root configs
-pnpm test          # Vitest: workspace invariants, tokens, components, shells/i18n
-pnpm test:db       # build + DB/health integration tests (needs the local stack)
-pnpm test:e2e      # Playwright runner smoke
+pnpm test          # Vitest: workspace invariants, tokens, components, shells/i18n, domain RBAC/auth
+pnpm test:db       # build + integration tests: DB, health, auth, RLS (needs the local stack)
+pnpm test:auth     # build + STEP-005 auth, invite, role, and audit integration tests
+pnpm test:rls      # build + STEP-005 Postgres RLS and cross-tenant isolation tests
+pnpm test:e2e      # Playwright against installed Edge; starts API + web automatically
 pnpm build         # Turborepo, 14 workspaces
 pnpm storybook     # Storybook dev on http://127.0.0.1:6006
 pnpm test:visual       # build Storybook + 116 Playwright image comparisons
@@ -167,6 +169,26 @@ pnpm --filter kds dev      # Vite KDS full-screen pass on http://localhost:5174
 
 `@vif/i18n` is the single source of copy: nested `fr-CA` (default) and `en-CA` catalogs, locale helpers, and Intl formatters (venue timezone `America/Toronto`). Web consumes them through next-intl, KDS through `createTranslator`, and tablet through `i18n-js`. Locale and theme preferences persist per device — `vif_locale`/`vif_theme` cookies on web, AsyncStorage (`vif.tablet.*`) on tablet, `localStorage` (`vif.kds.*`) on KDS — and switching updates in place without reloading. Manager web ships `ManagerShell` (sidebar/topbar, icon rail at 1024 px, drawer below), placeholder routes (`/dashboard`, `/floor`, `/reservations`, `/guests`, `/menu`, `/reports`, `/settings`), `/login`, loading skeletons, and error/not-found boundaries. KDS stays locked to `data-theme="pass"`; tablet exposes Hôte and Serveur tabs. `tests/smoke.test.ts` resolves every translation key against the catalog and rejects hard-coded JSX copy in shell source.
 
+### Auth, tenancy, and RBAC (STEP-005)
+
+```bash
+pnpm --filter api dev      # API on http://127.0.0.1:3001
+pnpm --filter web dev      # manager web on http://localhost:3000 (sign in at /login)
+pnpm db:seed               # seeds Groupe Orme / Bistro Test fixtures; prints local-only credentials once
+```
+
+**Passwords and sessions.** Passwords are hashed with Argon2id (`hash-wasm` 4.13.0, standard `$argon2id$` PHC strings). Login issues an HS256 JWT stored in the HTTP-only `vif_session` cookie (SameSite=Lax, Secure in production) and backed by a revocable `auth_session` row; `/v1/me` and every protected route re-read the session, user, memberships, venues, and roles from Postgres on each request, so logout and role changes take effect on the next request. Five failed logins lock the account for 15 minutes with a generic 401/423 response and no account enumeration (unknown emails get the same timing-equalized handling and lockout).
+
+**MFA.** TOTP (RFC 6238, SHA-1, 30 s, 6 digits, ±1 step window) is verified through `POST /v1/auth/mfa/verify` only after a short-lived signed challenge; no session exists until the code is valid. `POST /v1/auth/mfa/setup` and `/enable` enroll a secret with audit `auth.mfa_enabled`. Seed owner Élise has MFA enabled; her local-only TOTP secret and otpauth URI are printed once by `pnpm db:seed` / `db:reset`.
+
+**Invites and roles.** Owners and managers manage staff at `/settings/staff`. Invite creation returns a single-use `/invite/{token}` link (only its SHA-256 hash is stored; 7-day expiry); acceptance creates the account, applies the role membership, signs the user in, and audits `staff.invite_accepted`. Role changes audit `staff.role_changed`; managers can never grant or modify the owner role (403 + `rbac.denied` audit), and the last owner cannot be demoted. Email delivery of invite links arrives with the notification integrations.
+
+**Tenancy and RLS.** Migration `0001_auth_tenancy_rbac.sql` creates `tenant`, `venue`, `app_user`, `membership`, `invite`, `auth_session`, and `audit_event`, enables and forces RLS on every tenant table, and adds the non-login `vif_app` role. API queries run inside transactions that `SET LOCAL ROLE vif_app` and set `app.tenant_id`, `app.user_id`, or `app.invite_token_hash` via `set_config(..., true)`; unfiltered queries return only the active tenant, cross-tenant writes fail the policy check, and `audit_event` grants SELECT + INSERT only (append-only). `@vif/domain` encodes the RBAC matrix from `docs/acceptance-tests.md` §1 (8 roles × 36 actions) and the API enforces it server-side through `PolicyService`.
+
+API surface added: `POST /v1/auth/login`, `POST /v1/auth/mfa/verify`, `POST /v1/auth/mfa/setup`, `POST /v1/auth/mfa/enable`, `POST /v1/auth/logout`, `GET /v1/auth/invites/{token}`, `POST /v1/auth/invites/accept`, `GET /v1/me`, `GET /v1/tenants/{tenantId}/venues`, `GET /v1/tenants/{tenantId}/staff`, `POST /v1/tenants/{tenantId}/invites`, `PATCH /v1/tenants/{tenantId}/memberships/{membershipId}`, `GET/PATCH /v1/venues/{venueId}`, `GET /v1/venues/{venueId}/audit`. Errors use RFC 7807 `application/problem+json` with a trace id. Auth endpoints audit `auth.login`, `auth.logout`, `auth.mfa_enabled`, `staff.invited`, `staff.invite_accepted`, `staff.role_changed`, `venue.updated`, and `rbac.denied`.
+
+Web login follows DESIGN 9.1: split-screen lockup, French-first copy with reload-free FR/EN switch, generic announced errors, 6-cell TOTP entry, venue picker for multi-venue actors, and a 390 px-friendly form. Tests: `tests/integration/auth.test.mjs`, `tests/integration/rls.test.mjs`, `tests/e2e/auth.spec.ts`. Not yet covered here: password reset and invite email delivery (notification/integration steps), rate-limit burst and credential-encryption tests (AT-AUTH-13/15, hardening/integrations steps), and an invite-acceptance MFA enrollment UI.
+
 ### Local stack (Docker in WSL on Windows)
 
 All containers, images, and named volumes stay inside WSL on Windows; nothing is installed or stored on Windows. `scripts/infra.mjs` detects `win32`, converts the repo path with `wslpath`, and runs `docker compose` in the default WSL distro (override with `VIF_WSL_DISTRO=<name>`). Ensure the Docker daemon is running inside WSL (`wsl -- sudo systemctl start docker`) before starting the stack. On Linux/macOS the script calls `docker compose` directly.
@@ -184,16 +206,16 @@ pnpm infra:ps      # container status
 pnpm infra:logs    # last 100 log lines
 pnpm infra:down    # stop containers (named volumes are kept)
 
-pnpm db:migrate    # apply Drizzle migrations
-pnpm db:seed       # idempotent baseline seed (full Maison Orme data lands in STEP-007)
-pnpm db:reset      # drop public + drizzle schemas, re-migrate, re-seed
+pnpm db:migrate    # apply Drizzle migrations (0000 baseline + 0001 auth/tenancy/RLS)
+pnpm db:seed       # idempotent baseline + auth fixtures; prints local-only credentials once
+pnpm db:reset      # drop public + drizzle schemas, re-migrate, re-seed, print credentials once
 pnpm db:generate   # generate a new migration from packages/db/src/schema.ts
 
 pnpm --filter api dev  # API with watch mode on http://127.0.0.1:3001
 curl http://localhost:3001/health
 ```
 
-`GET /health` returns `200` with `status: "ok"` when Postgres and Redis both respond, and `503` with `status: "degraded"` plus the failing check otherwise. The full deterministic Maison Orme dataset arrives in `STEP-007`. Demo credentials will be printed once by the seed script; local-only and never committed.
+`GET /health` returns `200` with `status: "ok"` when Postgres and Redis both respond, and `503` with `status: "degraded"` plus the failing check otherwise. `pnpm db:seed` creates the Groupe Orme / Maison Orme / Bistro Test tenants and 21 staff fixtures and prints their generated local-only passwords (and Élise's TOTP secret) once to the console; nothing is committed. The full deterministic Maison Orme dataset arrives in `STEP-007`.
 
 ---
 

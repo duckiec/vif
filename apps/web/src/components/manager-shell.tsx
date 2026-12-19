@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChevronRight,
   LayoutDashboard,
+  LogOut,
   type LucideIcon,
   Map as MapIcon,
   MapPin,
@@ -16,7 +17,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { LocaleSwitcher } from "./locale-switcher";
@@ -140,16 +141,42 @@ function SidebarNav({ pathname, variant, onNavigate }: SidebarNavProps) {
   );
 }
 
-export function ManagerShell({ children }: { children: ReactNode }) {
+export interface ManagerShellProps {
+  children: ReactNode;
+  user: { name: string };
+  roles: ReadonlyArray<string>;
+  venueName: string;
+}
+
+export function ManagerShell({ children, user, roles, venueName }: ManagerShellProps) {
   const tWeb = useTranslations("web");
   const tCommon = useTranslations("common");
   const tNav = useTranslations("nav");
+  const tRoles = useTranslations("roles");
+  const tAuth = useTranslations("auth");
+  const router = useRouter();
   const pathname = usePathname();
   const [navOpen, setNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const current = activeItem(pathname);
   const currentLabel = current ? tNav(current.navKey) : tWeb("breadcrumbHome");
+  const roleLabel = roles[0] ? tRoles(roles[0]) : "";
+
+  async function handleLogout() {
+    if (loggingOut) {
+      return;
+    }
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // The login screen still loads and the stale cookie is rejected by the API.
+    }
+    router.replace("/login");
+    router.refresh();
+  }
 
   return (
     <div className="min-h-dvh bg-canvas text-ink">
@@ -196,7 +223,7 @@ export function ManagerShell({ children }: { children: ReactNode }) {
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <span>{tCommon("venueName")}</span>
+            <span>{venueName}</span>
           </div>
 
           <button
@@ -229,11 +256,21 @@ export function ManagerShell({ children }: { children: ReactNode }) {
           <ThemeToggle />
 
           <div className="hidden items-center gap-2 md:flex">
-            <Avatar name={tWeb("userRole")} size="md" />
-            <span className="hidden text-sm font-medium text-ink xl:inline">
-              {tWeb("userRole")}
-            </span>
+            <Avatar name={user.name} size="md" />
+            <div className="hidden flex-col leading-tight xl:flex">
+              <span className="text-sm font-medium text-ink">{user.name}</span>
+              <span className="text-2xs text-ink-3">{roleLabel}</span>
+            </div>
           </div>
+
+          <IconButton
+            icon={LogOut}
+            label={tAuth("logout")}
+            variant="ghost"
+            size="md"
+            loading={loggingOut}
+            onClick={handleLogout}
+          />
         </header>
 
         <div className="flex flex-1">

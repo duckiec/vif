@@ -2,6 +2,20 @@ import { createDb, createPool } from "./client.js";
 import { loadRootEnv, resolveDatabaseConfig } from "./env.js";
 import { runMigrations } from "./migrate.js";
 import { runSeed } from "./seed.js";
+import { type AuthSeedResult, runAuthSeed } from "./seed-auth.js";
+
+function printCredentials(result: AuthSeedResult): void {
+  if (result.credentials.length === 0) {
+    return;
+  }
+  console.log("[db:reset] local-only credentials (printed once, never committed):");
+  for (const credential of result.credentials) {
+    const mfa = credential.mfaSecret ? ` mfa=${credential.mfaSecret} (${credential.mfaUri})` : "";
+    console.log(
+      `  ${credential.email} / ${credential.password} role=${credential.role} tenant=${credential.tenantId}${mfa}`,
+    );
+  }
+}
 
 async function main(): Promise<void> {
   loadRootEnv();
@@ -13,7 +27,11 @@ async function main(): Promise<void> {
     const db = createDb(pool);
     await runMigrations(db);
     const result = await runSeed(db);
-    console.log(`[db:reset] schema rebuilt; ${result.inserted} seed row(s) inserted`);
+    const auth = await runAuthSeed(pool);
+    console.log(
+      `[db:reset] schema rebuilt; ${result.inserted} seed row(s), ${auth.usersInserted} user(s) inserted`,
+    );
+    printCredentials(auth);
   } finally {
     await pool.end();
   }

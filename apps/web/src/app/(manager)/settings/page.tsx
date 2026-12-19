@@ -9,15 +9,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SettingsPage() {
-  const [tWeb, tErrors] = await Promise.all([getTranslations("web"), getTranslations("errors")]);
+  const [tWeb, tStaff] = await Promise.all([getTranslations("web"), getTranslations("staff")]);
 
   return (
     <PlaceholderPage
       title={tWeb("settingsTitle")}
       subtitle={tWeb("settingsSubtitle")}
       icon={<Settings strokeWidth={1.75} />}
-      primaryHref="/dashboard"
-      primaryLabel={tErrors("dashboard")}
+      primaryHref="/settings/staff"
+      primaryLabel={tStaff("title")}
     />
   );
 }

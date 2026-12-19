@@ -2,7 +2,7 @@
   "name": "@vif/domain",
   "version": "0.0.0",
   "private": true,
-  "description": "Entities, rules, and Zod schemas. Built in STEP-005 onward.",
+  "description": "Entities, rules, RBAC, auth helpers, and Zod schemas.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -11,6 +11,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
+  },
+  "dependencies": {
+    "hash-wasm": "4.13.0",
+    "zod": "4.6.7"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

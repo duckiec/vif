@@ -173,7 +173,8 @@ const allPackages = [
   "fiscal",
   "config",
 ] as const;
-const placeholderPackages = ["domain", "api-client", "integrations", "fiscal"] as const;
+const placeholderPackages = ["api-client", "integrations", "fiscal"] as const;
+const implementedPackages = ["domain"] as const;
 
 const exactVersion = /^\d+\.\d+\.\d+$/;
 
@@ -283,6 +284,16 @@ describe("monorepo invariants", () => {
     expect(source).toContain("PLACEHOLDER");
     expect(source).toContain("PACKAGE_ID");
   });
+
+  it.each(implementedPackages)(
+    "implemented package replaces its placeholder: packages/%s",
+    (pkg) => {
+      const source = read(`packages/${pkg}/src/index.ts`);
+
+      expect(source).not.toContain("PLACEHOLDER");
+      expect(source).not.toContain("PACKAGE_ID");
+    },
+  );
 
   it("declares apps and packages as pnpm workspaces", () => {
     const workspace = read("pnpm-workspace.yaml");
@@ -749,5 +760,224 @@ describe("STEP-004 app shells and i18n", () => {
     expect(server).toContain("seatStrip");
 
     expect(read("apps/tablet/src/lib/preferences.ts")).toContain("AsyncStorage");
+  });
+});
+
+describe("STEP-005 auth, tenancy, and RBAC", () => {
+  it("implements the RBAC matrix and auth helpers in @vif/domain", () => {
+    const domainManifest = readJson<WorkspaceManifest>("packages/domain/package.json");
+    expect(domainManifest.dependencies).toMatchObject({
+      "hash-wasm": "4.13.0",
+      zod: "4.6.7",
+    });
+
+    const rbac = read("packages/domain/src/rbac.ts");
+    for (const contract of [
+      "export const roles",
+      "export const permissionActions",
+      "export const rbacMatrix",
+      "export function evaluatePermission",
+      "export function hasPermission",
+      "export function canAssignRole",
+      '"approval"',
+      '"own"',
+      '"bar"',
+      '"kitchen_manager"',
+      '"invite_edit_staff"',
+      '"grant_revoke_owner"',
+      '"view_audit_log"',
+    ]) {
+      expect(rbac, contract).toContain(contract);
+    }
+
+    const auth = read("packages/domain/src/auth.ts");
+    for (const contract of [
+      "export function generateTotp",
+      "export function verifyTotp",
+      "export async function hashPassword",
+      "export async function verifyPassword",
+      "argon2id",
+      "export function totpUri",
+      "loginSchema",
+      "inviteAcceptSchema",
+    ]) {
+      expect(auth, contract).toContain(contract);
+    }
+    expect(existsSync(join(root, "packages/domain/src/rbac.test.ts"))).toBe(true);
+    expect(existsSync(join(root, "packages/domain/src/auth.test.ts"))).toBe(true);
+  });
+
+  it("adds the auth schema with RLS policies and append-only audit grants", () => {
+    const migration = read("packages/db/migrations/0001_auth_tenancy_rbac.sql");
+    for (const table of [
+      "tenant",
+      "venue",
+      "membership",
+      "invite",
+      "auth_session",
+      "audit_event",
+    ]) {
+      expect(migration, table).toContain(`ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY`);
+      expect(migration, table).toContain(`ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY`);
+    }
+    expect(migration).toContain(
+      "CREATE ROLE vif_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS",
+    );
+    expect(migration).toContain('REVOKE ALL ON "audit_event" FROM vif_app');
+    expect(migration).toContain('GRANT SELECT, INSERT ON "audit_event" TO vif_app');
+    expect(migration).toContain("current_setting('app.tenant_id', true)");
+    expect(migration).toContain("current_setting('app.user_id', true)");
+    expect(migration).toContain("current_setting('app.invite_token_hash', true)");
+
+    const schema = read("packages/db/src/schema.ts");
+    for (const table of [
+      "tenant",
+      "venue",
+      "app_user",
+      "membership",
+      "invite",
+      "auth_session",
+      "audit_event",
+    ]) {
+      expect(schema, table).toMatch(new RegExp(`pgTable\\(\\s*"${table}"`));
+    }
+    expect(read("packages/db/src/rls.ts")).toContain("set local role vif_app");
+    expect(read("packages/db/src/rls.ts")).toContain("set_config('app.tenant_id'");
+    expect(read("packages/db/src/seed-auth.ts")).toContain("runAuthSeed");
+    expect(read("packages/db/src/seed-cli.ts")).toContain("printed once");
+  });
+
+  it("wires server-side auth, RBAC enforcement, audit, and problem+json errors in the API", () => {
+    for (const file of [
+      "apps/api/src/problem.ts",
+      "apps/api/src/auth/cookies.ts",
+      "apps/api/src/auth/jwt.ts",
+      "apps/api/src/auth/auth.types.ts",
+      "apps/api/src/auth/auth.service.ts",
+      "apps/api/src/auth/session.service.ts",
+      "apps/api/src/auth/policy.service.ts",
+      "apps/api/src/auth/staff.service.ts",
+      "apps/api/src/auth/venues.service.ts",
+      "apps/api/src/auth/auth.controller.ts",
+      "apps/api/src/auth/tenants.controller.ts",
+      "apps/api/src/auth/venues.controller.ts",
+      "apps/api/src/auth/me.controller.ts",
+      "apps/api/src/auth/auth.guard.ts",
+      "apps/api/src/audit/audit.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    expect(read("apps/api/src/app.ts")).toContain("ProblemFilter");
+    expect(read("apps/api/src/problem.ts")).toContain("application/problem+json");
+    expect(read("apps/api/src/auth/cookies.ts")).toContain("HttpOnly");
+    expect(read("apps/api/src/auth/cookies.ts")).toContain("SameSite=Lax");
+    expect(read("apps/api/src/auth/jwt.ts")).toContain("HS256");
+
+    const authService = read("apps/api/src/auth/auth.service.ts");
+    expect(authService).toContain("MAX_LOGIN_ATTEMPTS = 5");
+    expect(authService).toContain("LOCKOUT_SECONDS = 15 * 60");
+    expect(authService).toContain("MAX_MFA_ATTEMPTS = 5");
+    expect(authService).toContain("verifyTotp");
+    expect(authService).toContain("hashPassword");
+
+    const sessionService = read("apps/api/src/auth/session.service.ts");
+    expect(sessionService).toContain('action: "auth.login"');
+    expect(sessionService).toContain('action: "auth.logout"');
+    expect(sessionService).toContain("revoked_at");
+    expect(sessionService).toContain("resolveActor");
+
+    const policy = read("apps/api/src/auth/policy.service.ts");
+    expect(policy).toContain("hasPermission");
+    expect(policy).toContain("canAssignRole");
+    expect(policy).toContain('action: "rbac.denied"');
+
+    const staff = read("apps/api/src/auth/staff.service.ts");
+    expect(staff).toContain('action: "staff.invited"');
+    expect(staff).toContain('action: "staff.role_changed"');
+
+    const authController = read("apps/api/src/auth/auth.controller.ts");
+    for (const route of [
+      '@Post("login")',
+      '@Post("mfa/verify")',
+      '@Post("mfa/setup")',
+      '@Post("mfa/enable")',
+      '@Post("logout")',
+      '@Post("invites/accept")',
+      '@Get("invites/:token")',
+    ]) {
+      expect(authController, route).toContain(route);
+    }
+    expect(read("apps/api/src/auth/tenants.controller.ts")).toContain('@Controller("v1/tenants")');
+    expect(read("apps/api/src/auth/venues.controller.ts")).toContain('@Controller("v1/venues")');
+    expect(read("apps/api/src/auth/me.controller.ts")).toContain('@Controller("v1/me")');
+    expect(read("apps/api/src/auth/auth.guard.ts")).toContain("readSessionCookie");
+
+    const rootPackage = readJson<{ scripts: Record<string, string> }>("package.json");
+    expect(rootPackage.scripts["test:auth"]).toContain("tests/integration/auth.test.mjs");
+    expect(rootPackage.scripts["test:rls"]).toContain("tests/integration/rls.test.mjs");
+    expect(existsSync(join(root, "tests/integration/auth.test.mjs"))).toBe(true);
+    expect(existsSync(join(root, "tests/integration/rls.test.mjs"))).toBe(true);
+  });
+
+  it("ships the web login, MFA, venue picker, invite acceptance, and staff console", () => {
+    for (const file of [
+      "apps/web/src/middleware.ts",
+      "apps/web/src/lib/session-cookies.ts",
+      "apps/web/src/lib/session.ts",
+      "apps/web/src/lib/api.ts",
+      "apps/web/src/lib/api-route.ts",
+      "apps/web/src/app/api/auth/login/route.ts",
+      "apps/web/src/app/api/auth/mfa/verify/route.ts",
+      "apps/web/src/app/api/auth/logout/route.ts",
+      "apps/web/src/app/api/auth/invites/accept/route.ts",
+      "apps/web/src/app/api/staff/invites/route.ts",
+      "apps/web/src/app/api/staff/memberships/[membershipId]/role/route.ts",
+      "apps/web/src/components/auth/login-form.tsx",
+      "apps/web/src/components/auth/invite-form.tsx",
+      "apps/web/src/components/staff/staff-manager.tsx",
+      "apps/web/src/app/(auth)/invite/[token]/page.tsx",
+      "apps/web/src/app/(manager)/settings/staff/page.tsx",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const middleware = read("apps/web/src/middleware.ts");
+    expect(middleware).toContain("sessionCookieName");
+    expect(middleware).toContain("NextResponse.redirect");
+
+    const loginForm = read("apps/web/src/components/auth/login-form.tsx");
+    for (const contract of [
+      'fetch("/api/auth/login"',
+      'fetch("/api/auth/mfa/verify"',
+      "challengeToken",
+      "venueCookieString",
+      'role="alert"',
+      'autoComplete="one-time-code"',
+      'autoComplete="current-password"',
+    ]) {
+      expect(loginForm, contract).toContain(contract);
+    }
+
+    const inviteForm = read("apps/web/src/components/auth/invite-form.tsx");
+    expect(inviteForm).toContain('fetch("/api/auth/invites/accept"');
+    expect(inviteForm).toContain("invitePasswordError");
+
+    const staffManager = read("apps/web/src/components/staff/staff-manager.tsx");
+    expect(staffManager).toContain('fetch("/api/staff/invites"');
+    expect(staffManager).toContain("/api/staff/memberships/");
+    expect(staffManager).toContain("canAssignOwner");
+
+    expect(read("apps/web/src/app/(manager)/layout.tsx")).toContain("requireServerSession");
+    const shell = read("apps/web/src/components/manager-shell.tsx");
+    expect(shell).toContain("handleLogout");
+    expect(shell).toContain('tAuth("logout")');
+    expect(shell).toContain("venueName");
+    expect(read("apps/web/src/app/(manager)/settings/staff/page.tsx")).toContain(
+      "invite_edit_staff",
+    );
+    expect(read("apps/web/src/app/(manager)/settings/staff/page.tsx")).toContain("lockedTitle");
+    expect(read("apps/web/src/app/(auth)/layout.tsx")).toContain("LocaleSwitcher");
+    expect(read("apps/web/src/app/(auth)/layout.tsx")).toContain('tAuth("tagline")');
   });
 });
