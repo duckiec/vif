@@ -7,11 +7,12 @@
   "scripts": {
     "dev": "pnpm --filter @vif/i18n build && pnpm --filter @vif/ui build && next dev -p 3000",
     "build": "pnpm --filter @vif/i18n build && pnpm --filter @vif/ui build && next build",
-    "start": "pnpm --filter @vif/i18n build && pnpm --filter @vif/ui build && next start -p 3000",
+    "start": "pnpm --filter @vif/i18n build && pnpm --filter @vif/ui build && next start",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('.next', { recursive: true, force: true }); rmSync('dist', { recursive: true, force: true });\""
   },
   "dependencies": {
+    "@sentry/nextjs": "11.28.0",
     "@vif/i18n": "workspace:*",
     "@vif/ui": "workspace:*",
     "lucide-react": "1.92.0",

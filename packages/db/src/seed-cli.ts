@@ -1,34 +1,19 @@
 import { createDb, createPool } from "./client.js";
 import { loadRootEnv, resolveDatabaseConfig } from "./env.js";
-import { runSeed } from "./seed.js";
-import { type AuthSeedResult, runAuthSeed } from "./seed-auth.js";
-
-function printCredentials(result: AuthSeedResult): void {
-  if (result.credentials.length === 0) {
-    return;
-  }
-  console.log("[db:seed] local-only credentials (printed once, never committed):");
-  for (const credential of result.credentials) {
-    const mfa = credential.mfaSecret ? ` mfa=${credential.mfaSecret} (${credential.mfaUri})` : "";
-    console.log(
-      `  ${credential.email} / ${credential.password} role=${credential.role} tenant=${credential.tenantId}${mfa}`,
-    );
-  }
-}
+import { printSeedOutput, runSeedBatches } from "./seed.js";
 
 async function main(): Promise<void> {
   loadRootEnv();
   const pool = createPool(resolveDatabaseConfig());
   try {
-    const result = await runSeed(createDb(pool));
+    const result = await runSeedBatches({ db: createDb(pool), pool });
+    for (const batch of result.batches) {
+      console.log(`[db:seed] ${batch.key}: ${batch.status} (v${batch.version})`);
+    }
     console.log(
-      `[db:seed] ${result.inserted} inserted, ${result.skipped} skipped (${result.total} total)`,
+      `[db:seed] ${result.applied} applied, ${result.skipped} skipped (${result.total} total)`,
     );
-    const auth = await runAuthSeed(pool);
-    console.log(
-      `[db:seed] auth fixtures: ${auth.tenantsInserted} tenant(s), ${auth.venuesInserted} venue(s), ${auth.usersInserted} user(s), ${auth.membershipsInserted} membership(s) inserted`,
-    );
-    printCredentials(auth);
+    printSeedOutput("[db:seed]", result);
   } finally {
     await pool.end();
   }

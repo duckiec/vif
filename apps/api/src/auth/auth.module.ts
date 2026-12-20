@@ -13,6 +13,6 @@ import { VenuesService } from "./venues.service.js";
 @Module({
   controllers: [AuthController, MeController, TenantsController, VenuesController],
   providers: [AuthService, AuthGuard, PolicyService, SessionService, StaffService, VenuesService],
-  exports: [AuthService, SessionService],
+  exports: [AuthService, SessionService, PolicyService, AuthGuard],
 })
 export class AuthModule {}

@@ -15,6 +15,13 @@
       "when": 1797716759109,
       "tag": "0001_auth_tenancy_rbac",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797729109690,
+      "tag": "0002_feature_flags",
+      "breakpoints": true
     }
   ]
 }

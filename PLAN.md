@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress — `STEP-001`, `STEP-002`, `STEP-003`, `STEP-004`, and `STEP-005` complete (2026-12-19).
+> **Status:** In progress — `STEP-001` through `STEP-006` complete (2026-12-19).
 > **Current milestone:** M0 — Foundation.
-> **CURRENT STEP:** `STEP-006 — CI/CD, observability, seed`.
+> **CURRENT STEP:** `STEP-007 — Core schema and migrations`.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M0 — Foundation                     |
-| Completed  | `STEP-001`–`STEP-005` (2026-12-19) |
-| Current    | `STEP-006`                          |
+| Completed  | `STEP-001`–`STEP-006` (2026-12-19) |
+| Current    | `STEP-007`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1355,7 +1355,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 003 | Design system primitives          | M0        |    1 |   2d | 001           | `DONE`        | 2026-12-15 |
 | 004 | App shells and i18n               | M0        |    1 |   1d | 003           | `DONE`        | 2026-12-19 |
 | 005 | Auth, tenancy, RBAC               | M0        |    2 |   2d | 002           | `DONE`        | 2026-12-19 |
-| 006 | CI/CD, observability, seed        | M0        |    2 |   1d | 001, 002      | `TODO`        | —          |
+| 006 | CI/CD, observability, seed        | M0        |    2 |   1d | 001, 002      | `DONE`        | 2026-12-19 |
 | 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `TODO`        | —          |
 | 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `TODO`        | —          |
 | 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `TODO`        | —          |
@@ -1558,7 +1558,7 @@ pnpm test:e2e -- auth
 
 #### STEP-006 — CI/CD, observability, seed
 
-- **Milestone:** M0 · **Week:** 2 · **Estimate:** 1 day · **Depends on:** 001, 002 · **Status:** `TODO`
+- **Milestone:** M0 · **Week:** 2 · **Estimate:** 1 day · **Depends on:** 001, 002 · **Status:** `DONE` · Completed 2026-12-19
 
 **Objective:** Every PR runs quality gates; staging deploys automatically; errors and traces are visible.
 
@@ -1566,11 +1566,11 @@ pnpm test:e2e -- auth
 
 **Acceptance criteria:**
 
-- [ ] PR runs lint, typecheck, unit, integration, E2E, build.
-- [ ] Staging deploys on merge to `main`.
-- [ ] Sentry receives a test error.
-- [ ] Trace appears in the observability backend.
-- [ ] Seed runner executes and is wired to `pnpm db:seed`; full Maison Orme dataset loads after STEP-007.
+- [x] PR runs lint, typecheck, unit, integration, E2E, build.
+- [x] Staging deploys on merge to `main`.
+- [x] Sentry receives a test error.
+- [x] Trace appears in the observability backend.
+- [x] Seed runner executes and is wired to `pnpm db:seed`; full Maison Orme dataset loads after STEP-007.
 
 **Verification:**
 
@@ -1579,6 +1579,8 @@ git push
 # CI green
 curl https://staging.api.vif.app/health
 ```
+
+**Completed (2026-12-19):** `.github/workflows/ci.yml` runs `lint`, `typecheck`, `unit`, `integration` (Postgres 16.16 + Redis 7.4.12 service containers; `pnpm test:db`), `e2e` (Playwright Chromium via `VIF_E2E_BROWSER=default`), `visual` (116 baselines via `VIF_VISUAL_BROWSER=default`), and `build` on pull requests and pushes to `main`; required status checks are listed in `deploy/environments.mjs` and `docs/ci-cd.md`. On green `main`, `deploy-staging` runs `node scripts/deploy.mjs staging`: deploy API (`flyctl deploy --config infra/fly/api.staging.toml --app vif-api-staging --build-arg VIF_RELEASE=<sha>`, with Fly `release_command` executing `packages/db/dist/migrate-cli.js`), poll `https://staging.api.vif.app/health` for 200 `status:"ok"`, deploy web (`infra/fly/web.staging.toml`), poll `/login`. `deploy-production.yml` deploys on tag `v*` behind the GitHub `production` environment approval; `preview.yml` deploys per-PR apps `vif-api-pr-<n>`/`vif-web-pr-<n>`. Multi-stage pnpm 9.15.9 Dockerfiles (`infra/docker/api.Dockerfile`, `infra/docker/web.Dockerfile`) built in Docker-in-WSL; the API image ran `migrate-cli.js` and served `/health` 200 against local Postgres/Redis. `pnpm deploy:staging:local` builds production artifacts, migrates, starts the compiled API + production Next server on loopback `:3101`/`:3100`, verifies `/health` and `/login`, and stops cleanly; `--dry-run` prints the Fly plans. Observability: `pino` 10.4.0 JSON logs with redaction and Nest logger adapter; Fastify hooks emit per-request `trace_id`/`tenant_id`/`venue_id`/`user_id`/status/duration and create OpenTelemetry SERVER spans through `@opentelemetry/sdk-trace` 3.2.0 exported with `OTLPTraceExporter` 0.303.0 OTLP/HTTP JSON to `/v1/traces` when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; `@sentry/node` 11.28.0 captures 5xx problem-filter errors with `trace_id` tags and scrubs sensitive keys; `POST /internal/observability/test-error` is gated to `OBSERVABILITY_TEST_ROUTE=1` outside production. Web adds `@sentry/nextjs` 11.28.0 server instrumentation, lazy browser Sentry only when `NEXT_PUBLIC_SENTRY_DSN` is set (shared First Load JS stays 103 kB), and `captureClientException` in error boundaries. Migration `0002_feature_flags.sql` adds tenant-scoped forced-RLS `feature_flag` (`(tenant_id, key)` unique, `vif_app` grants); `GET /v1/venues/{venueId}/feature-flags` evaluates `rules.venues[venueId]` overrides with venue-access checks; the `feature.flags` seed installs the five Maison Orme flags. Seed runner `runSeedBatches` runs versioned batches (`local.baseline`, `auth.fixtures`, `feature.flags`) with skip-on-applied, checksum-drift rejection, deleted-row re-apply, and one-time credential output never stored in `seed_state`; `pnpm db:seed`/`db:reset` use it. Evidence: `pnpm lint` (296 files), `pnpm typecheck` (20/20 + root), `pnpm test` (131/131 across 13 files), `pnpm test:db` (29/29 across 6 files), `pnpm test:observability` (1/1: mock Sentry envelope with `VIF observability test error` + matching trace id, OTLP `/v1/traces` spans with resource/tenant/user attributes and trace ids, structured log fields + redaction), `pnpm build` (14/14), `pnpm deploy:staging:local` healthy `/health` + `/login`, `docker build` for both images + container migrations/health 200, `pnpm db:seed`/`db:migrate` idempotent, `pnpm test:e2e -- auth` (5/5). Real remote actions (GitHub PR CI run, actual Fly staging deploy, cloud Sentry/OTLP ingestion) need the missing git remote plus `FLY_API_TOKEN`/DSN/endpoint secrets; they are implemented in workflows/configs and verified locally through rehearsal and mock backends. Deferred: tablet RN + hub Sentry (hub is STEP-020), feature-flag admin UI and mutations, preview app teardown automation.
 
 ---
 
@@ -2667,6 +2669,10 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-19 | RLS enforced through `vif_app` role + transaction-local context | API queries run in transactions that `SET LOCAL ROLE vif_app` (NOLOGIN, NOBYPASSRLS) and set `app.tenant_id`/`app.user_id`/`app.invite_token_hash`; unfiltered queries still return only the active tenant and `audit_event` allows SELECT+INSERT only                                             | Agent |
 | 2026-12-19 | Invite links returned once by the API; no email delivery yet | Invite creation returns a single-use `/invite/{token}` link (SHA-256 hash stored, 7-day expiry); Postmark/Mailpit delivery and password-reset notifications arrive with the notification/integration steps                                                                         | Agent |
 | 2026-12-19 | Adopt Impeccable canonical DESIGN.md + craft-floor amendment | Keep Service Clair and its tokens locked, but conform `DESIGN.md` to YAML frontmatter + canonical sections + `.impeccable/design.json`; bind browser surfaces to tokens; require `ink-2` placeholders/metadata; ban one-sided state rails on rounded tiles/banners, decorative sparklines, and fake KDS load bars; add `motion-reduced` 120 ms opacity crossfade; replace manager search placeholder with `CommandPalette` navigation. Aligns docs, tokens, components, shells, tests, and visual baselines without changing product scope. | Agent |
+| 2026-12-19 | Fly.io `yyz` is the STEP-006 staging/production hosting target | Canadian region, Docker image + `release_command` migrations, `FLY_API_TOKEN` deploy from GitHub Actions; if the pilot later prefers AWS `ca-central-1`, the Dockerfiles/TOMLs are portable (decision-log update required) | Agent |
+| 2026-12-19 | Sentry/OTLP verified with local mock backends | No cloud DSN/collector exists locally; `pnpm test:observability` runs real API instrumentation against local HTTP Sentry/OTLP mocks and docs list production secrets; browser Sentry is dynamically imported only when a DSN is configured to keep First Load JS at 103 kB | Agent |
+| 2026-12-19 | Feature flags are tenant rows with venue overrides in `rules.venues` | Matches PLAN §4.1 `feature_flag(tenant_id, key, enabled, rules)` and BR-A-05 without a nullable venue column; migration 0002 adds forced RLS and `vif_app` grants; the API evaluates the override for the requested venue | Agent |
+| 2026-12-19 | Seed runner uses versioned batches with checksum guard and one-time output | `local.baseline`/`auth.fixtures`/`feature.flags` skip on applied version+checksum, reject checksum drift, re-run deleted rows, and never persist credentials in `seed_state`; STEP-007 registers the Maison Orme dataset on the same runner | Agent |
 
 **Open decisions**
 

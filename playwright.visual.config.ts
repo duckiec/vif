@@ -2,7 +2,9 @@ import { defineConfig } from "@playwright/test";
 
 const port = Number(process.env.VIF_STORYBOOK_PORT ?? 6007);
 const baseURL = `http://127.0.0.1:${port}`;
+// Local runs use installed Edge; CI installs Chromium and sets VIF_VISUAL_BROWSER=default.
 const channel = process.env.VIF_VISUAL_BROWSER ?? "msedge";
+const channelOption = channel === "default" ? {} : { channel };
 
 const themes = [
   { name: "light", colorScheme: "light" as const },
@@ -39,7 +41,7 @@ export default defineConfig({
   },
   use: {
     baseURL,
-    channel,
+    ...channelOption,
     viewport: { width: 1280, height: 900 },
     trace: "on-first-retry",
   },

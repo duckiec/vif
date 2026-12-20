@@ -1,0 +1,114 @@
+# Vif — CI/CD, Environments, Observability, and Seed Runner
+
+> **Status:** Implemented in `STEP-006`. Local verification uses Docker-in-WSL for infrastructure, mock Sentry/OTLP backends, and a local staging rehearsal; real cloud deploys and Sentry/OTLP ingestion require the repository remote, GitHub/Fly.io credentials, and project DSNs/endpoints listed below.
+
+---
+
+## 1. Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. Jobs run on Node 22 with pnpm 9.15.9 and npm caching (`pnpm install --frozen-lockfile`).
+
+| Check | Job | Command | What it proves |
+| --- | --- | --- | --- |
+| Required | `lint` | `pnpm lint` | Biome formatting and lint across apps, packages, workflows, and tests |
+| Required | `typecheck` | `pnpm typecheck` | All workspaces + root configs typecheck with strict TypeScript |
+| Required | `unit` | `pnpm test` | Vitest unit/invariant suites (domain, tokens, UI, shells/i18n, observability helpers) |
+| Required | `integration` | `pnpm test:db` | Postgres 16.16 + Redis 7.4.12 service containers; migrations, seed runner, health, auth, RLS, feature flags, observability pipeline |
+| Required | `e2e` | `pnpm test:e2e` | Playwright against the running API + web dev servers (Chromium in CI; installed Edge locally) |
+| Required | `visual` | `pnpm test:visual` | 116 Storybook visual baselines across light/dark at 1×/2× (Chromium in CI; Edge locally) |
+| Required | `build` | `pnpm build` | Turborepo build of all 14 workspaces |
+
+Playwright browser selection: `VIF_E2E_BROWSER` and `VIF_VISUAL_BROWSER` default to installed `msedge` locally; CI installs Playwright Chromium (`pnpm exec playwright install --with-deps chromium`) and sets both to `default` so no channel override is used.
+
+**Branch protection:** mark `lint`, `typecheck`, `unit`, `integration`, `e2e`, `visual`, and `build` as required status checks on `main`. The same list lives in `deploy/environments.mjs` (`requiredStatusChecks`). `deploy-staging` is a CD job, not a PR check.
+
+---
+
+## 2. Environments and deployment
+
+Hosting target: **Fly.io, Toronto (`yyz`)** (Canadian region; recorded in the `STEP-006` decision log). Configs live under `infra/fly/*.toml`, Dockerfiles under `infra/docker/`, and environment metadata in `deploy/environments.mjs`.
+
+| Environment | API app / URL | Web app / URL | Trigger | Data |
+| --- | --- | --- | --- | --- |
+| Preview | `vif-api-pr-<PR>` · `https://vif-api-pr-<PR>.fly.dev` | `vif-web-pr-<PR>` · `https://vif-web-pr-<PR>.fly.dev` | `.github/workflows/preview.yml` on PR open/sync/reopen (same-repo PRs) | Ephemeral database branch URL stored as Fly secrets on the preview app |
+| Staging | `vif-api-staging` · `https://staging.api.vif.app/health` | `vif-web-staging` · `https://staging.app.vif.app` | `deploy-staging` job in `ci.yml` after all required checks pass on push to `main`; GitHub `staging` environment | Synthetic Maison Orme data |
+| Production | `vif-api-production` · `https://api.vif.app/health` | `vif-web-production` · `https://app.vif.app` | `.github/workflows/deploy-production.yml` on tag `v*`; GitHub `production` environment requires manual approval | Real venue data, Canadian region |
+
+**Deploy flow** (`scripts/deploy.mjs`):
+
+1. API deploys first with `flyctl deploy --remote-only --config infra/fly/api.<env>.toml --app <api-app> --build-arg VIF_RELEASE=<release>`. The Fly `release_command` runs `node packages/db/dist/migrate-cli.js`, so migrations finish before the new release receives traffic.
+2. The script polls `GET <api-url>/health` until it returns `200` with `{"status":"ok"}`.
+3. Web deploys next with `NEXT_PUBLIC_VIF_ENV`, `NEXT_PUBLIC_VIF_RELEASE`, and optional `NEXT_PUBLIC_SENTRY_DSN` build args. Preview deploys stage `VIF_API_URL=https://vif-api-pr-<PR>.fly.dev` as a Fly secret on the preview web app; staging/production set `VIF_API_URL` in their TOML.
+4. The script polls `<web-url>/login` for `200` with the French login page.
+
+**Commands:**
+
+```bash
+node scripts/deploy.mjs staging --dry-run    # print flyctl commands + health checks
+pnpm deploy:staging                          # cloud staging (needs FLY_API_TOKEN + flyctl)
+pnpm deploy:staging:local                    # local staging rehearsal (see below)
+pnpm deploy:preview --pr 42                  # per-PR preview apps
+pnpm deploy:production                       # tag + approval path
+```
+
+**Local staging rehearsal** (`pnpm deploy:staging:local [-- --skip-build]`): builds production artifacts, runs migrations, starts the compiled API (`apps/api/dist/main.js`) and production Next server (`next start`) on loopback ports `3101`/`3100` with `NODE_ENV=production`, `VIF_ENV=staging`, and a local-only staging secret, verifies `/health` and `/login`, then shuts both down. Override ports with `STAGING_API_PORT`/`STAGING_WEB_PORT`. This proves the deploy/health path without cloud credentials; it does not replace a real Fly deploy.
+
+**Required GitHub secrets and variables:**
+
+- Secret `FLY_API_TOKEN` — Fly.io deploy token with access to `vif-api-*` and `vif-web-*` apps.
+- Variable `NEXT_PUBLIC_SENTRY_DSN` — browser Sentry DSN baked into the web build (optional; blank disables client reporting).
+- GitHub environments `staging`, `preview`, and `production`; add required reviewers to `production` for tag approval.
+
+**Required Fly secrets per API app** (`flyctl secrets set -a <api-app> ...`): `DATABASE_URL`, `REDIS_URL`, `AUTH_JWT_SECRET` (≥ 32 characters), `SENTRY_DSN`, and `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). The API TOMLs already set `NODE_ENV=production`, `VIF_ENV`, `API_HOST=0.0.0.0`, `API_PORT=3001`, `LOG_LEVEL`, and `OTEL_SERVICE_NAME`. Preview apps additionally need `OBSERVABILITY_TEST_ROUTE=1` only while verifying a staging/preview test error (never production).
+
+---
+
+## 3. Observability
+
+### Structured logs (`pino`)
+
+`apps/api/src/observability/logger.ts` creates a pino JSON logger (`service`, `environment`, `release`, ISO timestamp, `level` label). Fastify hooks in `observability/request-observability.ts` emit one `request.completed` line per request with:
+
+`trace_id`, `tenant_id`, `venue_id`, `user_id`, `method`, `route`, `path`, `status_code`, `duration_ms`.
+
+- `trace_id` equals the OpenTelemetry span trace id and the `x-trace-id` response header.
+- `tenant_id`/`user_id` come from the authenticated actor when a route is guarded.
+- `request.failed` is logged by the problem filter for 5xx errors with `trace_id`, `code`, `status`, and `err`.
+- Credentials, cookies, authorization headers, MFA secrets, password hashes, and card-like fields are redacted (`[redacted]`) via pino `redact` paths and are never written to logs.
+
+`LOG_LEVEL` accepts `fatal|error|warn|info|debug|trace|silent` (default `info`, `silent` under `NODE_ENV=test`). Nest's framework logger is bridged into pino.
+
+### Traces (OpenTelemetry)
+
+`apps/api/src/observability/telemetry.ts` builds a `TracerProvider` with resource attributes `service.name` (`OTEL_SERVICE_NAME`, default `vif-api`), `service.version` (`VIF_RELEASE`/`GITHUB_SHA`), and `deployment.environment.name` (`VIF_ENV`). Each API request is a SERVER span named `<METHOD> <route>` with `http.request.method`, `url.path`, `http.route`, `http.response.status_code`, `http.server.request.duration`, and, when authenticated, `vif.tenant_id`, `vif.venue_id`, and `vif.user_id`.
+
+When `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`) is set, spans export via OTLP/HTTP JSON (`/v1/traces`) with a batch span processor; without an endpoint spans are dropped but trace ids stay valid for correlation. Shutdown flushes pending spans.
+
+### Errors (Sentry)
+
+- **API:** `@sentry/node` is initialized only when `SENTRY_DSN` is set. 5xx problem-filter errors are captured with tags `trace_id`, `error_code`, `http.status_code`, `http.method`, `url.path`, `tenant_id`, and `user_id`; events are scrubbed by `sanitizeSentryEvent` before send, and PII/user info/cookies/headers/bodies/query params are disabled via `dataCollection`.
+- **Web:** `@sentry/nextjs` server instrumentation initializes when `NEXT_PUBLIC_SENTRY_DSN` is set; browser Sentry is loaded dynamically only when that DSN exists (so it stays out of the default initial bundle). `error.tsx`, `global-error.tsx`, and `onRequestError` report to Sentry with the same no-PII collection settings.
+- **Test error route:** `POST /internal/observability/test-error` throws `Error("VIF observability test error")` and returns the RFC 7807 500 problem with `traceId`. It is available only when `OBSERVABILITY_TEST_ROUTE=1` and `VIF_ENV` is not `production` (404 otherwise). Use it on staging/preview to confirm Sentry receives the error and the trace backend shows the same trace id.
+
+**Verification:** `pnpm test:observability` builds, starts local mock Sentry and OTLP collectors, runs the API with real env vars, and asserts: structured log fields and redaction; OTLP `/v1/traces` payload with resource attributes, span attributes (`vif.tenant_id`, `vif.user_id`), status codes, and trace ids; Sentry envelope with `VIF observability test error` and the matching `trace_id`. Real Sentry/OTLP backends require the DSN/endpoint secrets above; the tablet React Native Sentry SDK and hub Sentry wiring are deferred to the hub/tablet steps (hub is still a placeholder and the tablet does not yet ship a native Sentry build).
+
+---
+
+## 4. Feature flags
+
+Migration `0002_feature_flags.sql` adds `feature_flag` (`id`, `tenant_id`, `key`, `enabled`, `rules`, timestamps; unique `(tenant_id, key)`) with forced RLS by `app.tenant_id` and `vif_app` grants, plus a resource-scoped API:
+
+- `GET /v1/venues/{venueId}/feature-flags` (authenticated + venue access required) returns `{ venueId, flags: { [key]: boolean } }` for the actor's tenant.
+- Evaluation: `enabled` is the default; `rules.venues[venueId]` (boolean) overrides it for that venue (BR-A-05). Missing keys are absent/false.
+- Seeded Maison Orme flags (`feature.flags` batch): `training_mode` false except `ven_maison_orme_training: true`; `public_booking` true; `moneris_direct`, `google_reserve`, and `delivery` false.
+
+---
+
+## 5. Seed runner scaffold
+
+`packages/db/src/seed.ts` provides a versioned batch runner wired to `pnpm db:seed` and `pnpm db:reset`:
+
+- Each batch has `key`, `version`, `checksum`, `description`, and async `run({ db, pool })` returning `{ details?, output? }`.
+- `seed_state` records applied batches. A matching version+checksum is skipped (no-op); a checksum change without bumping the version throws; a higher batch version re-runs and updates the row; a deleted row re-applies only that batch.
+- `details` are persisted and must never contain credentials or PII; one-time `output` (e.g., generated staff passwords/TOTP secret) is returned only when a batch actually applied and printed once by the CLI.
+- Registered batches: `local.baseline` (`STEP-002` marker), `auth.fixtures` (`STEP-005` tenants/venues/21 staff), `feature.flags` (`STEP-006` Maison Orme flags). `STEP-007` registers the full deterministic Maison Orme dataset as additional batches without changing the runner or CLI contract.

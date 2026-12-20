@@ -2,10 +2,20 @@ import { Module } from "@nestjs/common";
 import { AuthModule } from "./auth/auth.module.js";
 import { ConfigModule } from "./config/config.module.js";
 import { DatabaseModule } from "./database/database.module.js";
+import { FeatureFlagsModule } from "./feature-flags/feature-flags.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { ObservabilityController } from "./observability/observability.controller.js";
 import { RedisModule } from "./redis/redis.module.js";
 
 @Module({
-  imports: [ConfigModule, DatabaseModule, RedisModule, AuthModule, HealthModule],
+  imports: [
+    ConfigModule,
+    DatabaseModule,
+    RedisModule,
+    AuthModule,
+    FeatureFlagsModule,
+    HealthModule,
+  ],
+  controllers: [ObservabilityController],
 })
 export class AppModule {}

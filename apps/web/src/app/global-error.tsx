@@ -3,6 +3,8 @@
 import { createTranslator } from "@vif/i18n";
 import { Button } from "@vif/ui";
 import { TriangleAlert } from "lucide-react";
+import { useEffect } from "react";
+import { captureClientException } from "@/lib/client-observability";
 import "./globals.css";
 
 /**
@@ -10,12 +12,17 @@ import "./globals.css";
  * html/body, so it uses the source catalog directly and defaults to French.
  */
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
   const t = createTranslator("fr-CA");
+
+  useEffect(() => {
+    captureClientException(error);
+  }, [error]);
 
   return (
     <html lang="fr-CA" data-theme="light">

@@ -26,10 +26,15 @@
     "test:db": "pnpm build && vitest run --config vitest.db.config.ts",
     "test:auth": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/auth.test.mjs",
     "test:rls": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/rls.test.mjs",
+    "test:observability": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/observability.test.mjs",
     "test:e2e": "playwright test",
     "test:visual": "pnpm --filter @vif/ui build-storybook && playwright test -c playwright.visual.config.ts",
     "test:visual:update": "pnpm --filter @vif/ui build-storybook && playwright test -c playwright.visual.config.ts --update-snapshots",
     "storybook": "pnpm --filter @vif/ui storybook",
+    "deploy:preview": "node scripts/deploy.mjs preview",
+    "deploy:staging": "node scripts/deploy.mjs staging",
+    "deploy:staging:local": "node scripts/deploy.mjs staging --local",
+    "deploy:production": "node scripts/deploy.mjs production",
     "clean": "turbo run clean"
   },
   "devDependencies": {
@@ -39,6 +44,7 @@
     "jsdom": "31.3.0",
     "turbo": "2.11.14",
     "typescript": "5.9.3",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }

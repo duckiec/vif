@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -918,7 +919,8 @@ describe("STEP-005 auth, tenancy, and RBAC", () => {
     expect(read("packages/db/src/rls.ts")).toContain("set local role vif_app");
     expect(read("packages/db/src/rls.ts")).toContain("set_config('app.tenant_id'");
     expect(read("packages/db/src/seed-auth.ts")).toContain("runAuthSeed");
-    expect(read("packages/db/src/seed-cli.ts")).toContain("printed once");
+    expect(read("packages/db/src/seed-auth.ts")).toContain("printed once");
+    expect(read("packages/db/src/seed-cli.ts")).toContain("runSeedBatches");
   });
 
   it("wires server-side auth, RBAC enforcement, audit, and problem+json errors in the API", () => {
@@ -1053,5 +1055,382 @@ describe("STEP-005 auth, tenancy, and RBAC", () => {
     expect(read("apps/web/src/app/(manager)/settings/staff/page.tsx")).toContain("lockedTitle");
     expect(read("apps/web/src/app/(auth)/layout.tsx")).toContain("LocaleSwitcher");
     expect(read("apps/web/src/app/(auth)/layout.tsx")).toContain('tAuth("tagline")');
+  });
+});
+
+interface WorkflowStep {
+  uses?: string;
+  run?: string;
+  env?: Record<string, string>;
+}
+
+interface WorkflowJob {
+  name?: string;
+  needs?: string[];
+  if?: string;
+  runsOn?: string;
+  environment?: string | { name?: string; url?: string };
+  services?: Record<string, unknown>;
+  env?: Record<string, string>;
+  steps?: WorkflowStep[];
+}
+
+interface Workflow {
+  on?: unknown;
+  jobs: Record<string, WorkflowJob>;
+}
+
+function readWorkflow(relativePath: string): Workflow {
+  return parseYaml(read(relativePath)) as Workflow;
+}
+
+function jobRuns(job: WorkflowJob): string {
+  return (job.steps ?? [])
+    .map((step) => step.run ?? "")
+    .filter((value) => value.length > 0)
+    .join("\n");
+}
+
+function requireJob(workflow: Workflow, jobId: string): WorkflowJob {
+  const job = workflow.jobs[jobId];
+  if (!job) {
+    throw new Error(`Missing workflow job: ${jobId}`);
+  }
+  return job;
+}
+
+describe("STEP-006 CI/CD, observability, feature flags, and seed runner", () => {
+  it("runs every required quality gate on PRs and deploys staging after main is green", () => {
+    const ci = readWorkflow(".github/workflows/ci.yml");
+    const triggers = ci.on as { pull_request?: unknown; push?: { branches?: string[] } };
+    expect(triggers.pull_request).toBeDefined();
+    expect(triggers.push?.branches).toContain("main");
+
+    const expectedJobs: Record<string, string> = {
+      lint: "pnpm lint",
+      typecheck: "pnpm typecheck",
+      unit: "pnpm test",
+      integration: "pnpm test:db",
+      e2e: "pnpm test:e2e",
+      visual: "pnpm test:visual",
+      build: "pnpm build",
+    };
+    for (const [jobId, command] of Object.entries(expectedJobs)) {
+      const job = requireJob(ci, jobId);
+      expect(jobRuns(job), jobId).toContain("pnpm install --frozen-lockfile");
+      expect(jobRuns(job), jobId).toContain(command);
+      expect(JSON.stringify(job.steps ?? []), jobId).toContain("actions/checkout@v4");
+      expect(JSON.stringify(job.steps ?? []), jobId).toContain("pnpm/action-setup@v4");
+      expect(JSON.stringify(job.steps ?? []), jobId).toContain("actions/setup-node@v4");
+    }
+
+    for (const serviceJob of ["integration", "e2e"]) {
+      const services = ci.jobs[serviceJob]?.services ?? {};
+      expect(Object.keys(services), serviceJob).toEqual(
+        expect.arrayContaining(["postgres", "redis"]),
+      );
+      expect(JSON.stringify(services.postgres), serviceJob).toContain("postgres:16.16-alpine");
+      expect(JSON.stringify(services.redis), serviceJob).toContain("redis:7.4.12-alpine");
+    }
+    expect(ci.jobs.e2e?.env?.VIF_E2E_BROWSER).toBe("default");
+    expect(jobRuns(ci.jobs.e2e ?? {})).toContain(
+      "pnpm exec playwright install --with-deps chromium",
+    );
+    expect(ci.jobs.visual?.env?.VIF_VISUAL_BROWSER).toBe("default");
+
+    const deployStaging = requireJob(ci, "deploy-staging");
+    const requiredChecks = Object.keys(expectedJobs);
+    expect(deployStaging.needs).toEqual(expect.arrayContaining(requiredChecks));
+    expect(deployStaging.if).toContain("refs/heads/main");
+    expect(deployStaging.if).toContain("github.event_name == 'push'");
+    expect(JSON.stringify(deployStaging.environment)).toContain("staging");
+    expect(jobRuns(deployStaging)).toContain("node scripts/deploy.mjs staging");
+    expect(JSON.stringify(deployStaging.steps ?? [])).toContain("secrets.FLY_API_TOKEN");
+
+    const production = readWorkflow(".github/workflows/deploy-production.yml");
+    const productionTrigger = production.on as { push?: { tags?: string[] } };
+    expect(productionTrigger.push?.tags).toContain("v*");
+    const productionJob = requireJob(production, "deploy-production");
+    expect(JSON.stringify(productionJob.environment)).toContain("production");
+    expect(jobRuns(productionJob)).toContain("node scripts/deploy.mjs production");
+
+    const preview = readWorkflow(".github/workflows/preview.yml");
+    expect((preview.on as { pull_request?: unknown }).pull_request).toBeDefined();
+    const previewJob = requireJob(preview, "deploy-preview");
+    expect(JSON.stringify(previewJob.environment)).toContain("preview");
+    expect(jobRuns(previewJob)).toContain("node scripts/deploy.mjs preview --pr");
+
+    const playwrightConfig = read("playwright.config.ts");
+    expect(playwrightConfig).toContain("VIF_E2E_BROWSER");
+    expect(playwrightConfig).toContain('"default"');
+    expect(playwrightConfig).toContain("pnpm --filter api serve");
+    expect(read("playwright.visual.config.ts")).toContain("VIF_VISUAL_BROWSER");
+    expect(read("playwright.visual.config.ts")).toContain('"default"');
+  });
+
+  it("ships Fly.io staging/production/preview configs, container builds, and deploy scripts", async () => {
+    const environments = await import("../deploy/environments.mjs");
+    expect(Object.keys(environments.environments)).toEqual(["preview", "staging", "production"]);
+    expect(environments.requiredStatusChecks).toEqual([
+      "lint",
+      "typecheck",
+      "unit",
+      "integration",
+      "e2e",
+      "visual",
+      "build",
+    ]);
+    expect(environments.environments.staging?.apiUrl).toBe("https://staging.api.vif.app");
+    expect(environments.environments.staging?.webUrl).toBe("https://staging.app.vif.app");
+    expect(environments.environments.staging?.region).toBe("yyz");
+    expect(environments.previewApps(42)).toMatchObject({
+      apiApp: "vif-api-pr-42",
+      webApp: "vif-web-pr-42",
+      apiUrl: "https://vif-api-pr-42.fly.dev",
+      webUrl: "https://vif-web-pr-42.fly.dev",
+    });
+
+    for (const file of [
+      "infra/docker/api.Dockerfile",
+      "infra/docker/web.Dockerfile",
+      "infra/fly/api.staging.toml",
+      "infra/fly/web.staging.toml",
+      "infra/fly/api.production.toml",
+      "infra/fly/web.production.toml",
+      "deploy/environments.mjs",
+      "scripts/deploy.mjs",
+      ".dockerignore",
+      "docs/ci-cd.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const apiDocker = read("infra/docker/api.Dockerfile");
+    expect(apiDocker).toContain("pnpm@9.15.9");
+    expect(apiDocker).toContain('--filter "api..."');
+    expect(apiDocker).toContain('CMD ["node", "apps/api/dist/main.js"]');
+    const webDocker = read("infra/docker/web.Dockerfile");
+    expect(webDocker).toContain("NEXT_PUBLIC_SENTRY_DSN");
+    expect(webDocker).toContain("next");
+    expect(webDocker).toContain("start");
+
+    for (const environment of ["staging", "production"]) {
+      const apiToml = read(`infra/fly/api.${environment}.toml`);
+      expect(apiToml).toContain(`app = "vif-api-${environment}"`);
+      expect(apiToml).toContain('primary_region = "yyz"');
+      expect(apiToml).toContain('release_command = "node packages/db/dist/migrate-cli.js"');
+      expect(apiToml).toContain('path = "/health"');
+      const webToml = read(`infra/fly/web.${environment}.toml`);
+      expect(webToml).toContain(`app = "vif-web-${environment}"`);
+      expect(webToml).toContain('primary_region = "yyz"');
+      expect(webToml).toContain('path = "/login"');
+    }
+    expect(read("infra/fly/api.production.toml")).toContain('VIF_ENV = "production"');
+
+    const deployScript = read("scripts/deploy.mjs");
+    for (const contract of [
+      "--local",
+      "--dry-run",
+      "waitForHttp",
+      "apiHealthCheck",
+      "webLoginCheck",
+      "http://127.0.0.1:",
+      "db:migrate",
+      "OBSERVABILITY_TEST_ROUTE",
+      "VIF_API_URL",
+      "pnpm.cmd",
+      "FLY_API_TOKEN",
+    ]) {
+      expect(deployScript, contract).toContain(contract);
+    }
+
+    const rootPackage = readJson<{ scripts: Record<string, string> }>("package.json");
+    expect(rootPackage.scripts["deploy:staging"]).toBe("node scripts/deploy.mjs staging");
+    expect(rootPackage.scripts["deploy:staging:local"]).toBe(
+      "node scripts/deploy.mjs staging --local",
+    );
+    expect(rootPackage.scripts["deploy:production"]).toBe("node scripts/deploy.mjs production");
+    expect(rootPackage.scripts["deploy:preview"]).toBe("node scripts/deploy.mjs preview");
+    expect(rootPackage.scripts["test:observability"]).toContain(
+      "tests/integration/observability.test.mjs",
+    );
+  });
+
+  it("wires pino logs, OpenTelemetry traces, and Sentry reporting for API and web", () => {
+    const apiManifest = readJson<WorkspaceManifest>("apps/api/package.json");
+    expect(apiManifest.dependencies).toMatchObject({
+      "@opentelemetry/api": "1.10.0",
+      "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
+      "@opentelemetry/resources": "3.2.0",
+      "@opentelemetry/sdk-trace": "3.2.0",
+      "@sentry/node": "11.28.0",
+      pino: "10.4.0",
+    });
+    expect(apiManifest.scripts.serve).toContain("tsx src/main.ts");
+    expect(apiManifest.scripts.serve).not.toContain("tsx watch");
+    const webManifest = readJson<WorkspaceManifest>("apps/web/package.json");
+    expect(webManifest.dependencies?.["@sentry/nextjs"]).toBe("11.28.0");
+
+    for (const file of [
+      "apps/api/src/observability/logger.ts",
+      "apps/api/src/observability/telemetry.ts",
+      "apps/api/src/observability/sentry.ts",
+      "apps/api/src/observability/request-observability.ts",
+      "apps/api/src/observability/observability.controller.ts",
+      "apps/api/src/observability/observability.test.ts",
+      "apps/web/src/instrumentation.ts",
+      "apps/web/src/instrumentation-client.ts",
+      "apps/web/src/lib/client-observability.ts",
+      "tests/integration/observability.test.mjs",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const logger = read("apps/api/src/observability/logger.ts");
+    expect(logger).toContain("redact");
+    expect(logger).toContain("[redacted]");
+    expect(logger).toContain("sensitiveKeyPattern");
+    expect(logger).toContain("PinoNestLogger");
+    expect(logger).not.toContain("console.log");
+
+    const telemetry = read("apps/api/src/observability/telemetry.ts");
+    expect(telemetry).toContain("BatchSpanProcessor");
+    expect(telemetry).toContain("OTLPTraceExporter");
+    expect(telemetry).toContain('"service.name"');
+    expect(telemetry).toContain("/v1/traces");
+    expect(telemetry).toContain("TracerProvider");
+
+    const sentry = read("apps/api/src/observability/sentry.ts");
+    expect(sentry).toContain("Sentry.init");
+    expect(sentry).toContain("beforeSend");
+    expect(sentry).toContain("sanitizeSentryEvent");
+    expect(sentry).toContain('scope.setTag("trace_id"');
+    expect(sentry).toContain("userInfo: false");
+    expect(sentry).toContain("tracesSampleRate: 0");
+
+    const requestObs = read("apps/api/src/observability/request-observability.ts");
+    for (const field of [
+      "trace_id",
+      "tenant_id",
+      "venue_id",
+      "user_id",
+      "request.completed",
+      "x-trace-id",
+      "vif.tenant_id",
+      "vif.user_id",
+    ]) {
+      expect(requestObs, field).toContain(field);
+    }
+
+    const app = read("apps/api/src/app.ts");
+    expect(app).toContain("registerRequestObservability");
+    expect(app).toContain("createErrorReporter");
+    expect(app).toContain("createTelemetry");
+    expect(app).toContain("telemetry.shutdown()");
+    expect(app).toContain("errorReporter.flush");
+    expect(read("apps/api/src/app.module.ts")).toContain("ObservabilityController");
+    expect(read("apps/api/src/observability/observability.controller.ts")).toContain(
+      "VIF observability test error",
+    );
+    expect(read("apps/api/src/env.ts")).toContain("testRouteEnabled");
+    expect(read("apps/api/src/env.ts")).toContain('environment !== "production"');
+    expect(read("apps/api/src/problem.ts")).toContain("reportError");
+    expect(read("apps/api/src/problem.ts")).toContain("request.failed");
+
+    expect(read("apps/web/src/instrumentation.ts")).toContain("captureRequestError");
+    expect(read("apps/web/src/instrumentation.ts")).toContain("NEXT_PUBLIC_SENTRY_DSN");
+    expect(read("apps/web/src/instrumentation-client.ts")).toContain('import("@sentry/nextjs")');
+    expect(read("apps/web/src/lib/client-observability.ts")).toContain("captureClientException");
+    expect(read("apps/web/src/app/error.tsx")).toContain("captureClientException");
+    expect(read("apps/web/src/app/global-error.tsx")).toContain("captureClientException");
+
+    const envExample = read(".env.example");
+    for (const key of [
+      "VIF_ENV=development",
+      "VIF_RELEASE=dev",
+      "LOG_LEVEL=info",
+      "OTEL_SERVICE_NAME=vif-api",
+      "OTEL_EXPORTER_OTLP_ENDPOINT=",
+      "OBSERVABILITY_TEST_ROUTE=0",
+      "SENTRY_DSN=",
+      "NEXT_PUBLIC_SENTRY_DSN=",
+    ]) {
+      expect(envExample, key).toContain(key);
+    }
+
+    const docs = read("docs/ci-cd.md");
+    for (const heading of [
+      "## 1. Continuous integration",
+      "## 2. Environments and deployment",
+      "## 3. Observability",
+      "## 4. Feature flags",
+      "## 5. Seed runner scaffold",
+    ]) {
+      expect(docs, heading).toContain(heading);
+    }
+  });
+
+  it("adds RLS-protected feature flags and a versioned seed runner wired to db:seed", () => {
+    const schema = read("packages/db/src/schema.ts");
+    expect(schema).toMatch(/pgTable\(\s*"feature_flag"/);
+    expect(schema).toContain("featureFlag");
+
+    const migration = read("packages/db/migrations/0002_feature_flags.sql");
+    expect(migration).toContain('ALTER TABLE "feature_flag" ENABLE ROW LEVEL SECURITY');
+    expect(migration).toContain('ALTER TABLE "feature_flag" FORCE ROW LEVEL SECURITY');
+    expect(migration).toContain('CREATE POLICY "feature_flag_tenant_isolation"');
+    expect(migration).toContain(
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "feature_flag" TO vif_app',
+    );
+    expect(migration).toContain("current_setting('app.tenant_id', true)");
+
+    for (const file of [
+      "apps/api/src/feature-flags/feature-flags.service.ts",
+      "apps/api/src/feature-flags/feature-flags.controller.ts",
+      "apps/api/src/feature-flags/feature-flags.module.ts",
+      "packages/db/src/seed-feature-flags.ts",
+      "tests/integration/feature-flags.test.mjs",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    expect(read("apps/api/src/feature-flags/feature-flags.service.ts")).toContain("rules?.venues");
+    expect(read("apps/api/src/feature-flags/feature-flags.controller.ts")).toContain(
+      "assertVenueAccess",
+    );
+    expect(read("apps/api/src/feature-flags/feature-flags.controller.ts")).toContain(
+      ":venueId/feature-flags",
+    );
+    expect(read("apps/api/src/app.module.ts")).toContain("FeatureFlagsModule");
+
+    const flagsSeed = read("packages/db/src/seed-feature-flags.ts");
+    for (const key of [
+      "training_mode",
+      "public_booking",
+      "moneris_direct",
+      "google_reserve",
+      "delivery",
+      "ven_maison_orme_training",
+    ]) {
+      expect(flagsSeed, key).toContain(key);
+    }
+
+    const seed = read("packages/db/src/seed.ts");
+    for (const contract of [
+      "runSeedBatches",
+      "defaultSeedBatches",
+      "checksum changed",
+      'status: "applied"',
+      'status: "skipped"',
+      "printSeedOutput",
+      "local.baseline",
+    ]) {
+      expect(seed, contract).toContain(contract);
+    }
+    expect(read("packages/db/src/seed-cli.ts")).toContain("runSeedBatches");
+    expect(read("packages/db/src/seed-cli.ts")).toContain("printSeedOutput");
+    expect(read("packages/db/src/reset-cli.ts")).toContain("runSeedBatches");
+    expect(read("packages/db/src/seed-auth.ts")).toContain("authFixturesBatch");
+    expect(read("packages/db/src/seed.ts")).toContain("featureFlagsBatch");
+    expect(read("packages/db/src/seed.ts")).not.toContain("credentials (printed once");
   });
 });

@@ -6,6 +6,7 @@ import {
   HttpStatus,
 } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Logger } from "pino";
 import { ZodError, type ZodType } from "zod";
 
 /**
@@ -159,16 +160,36 @@ export function problemType(code: ProblemCode): string {
  * `application/problem+json` body with the RFC 9457 `code` member, a trace id,
  * and no stack traces or internals.
  */
+export interface ProblemErrorContext {
+  traceId: string;
+  code: ProblemCode;
+  status: number;
+  method: string;
+  path: string;
+  tenantId?: string;
+  userId?: string;
+}
+
+export interface ProblemFilterDeps {
+  logger?: Logger;
+  reportError?: (error: unknown, context: ProblemErrorContext) => void;
+}
+
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
+  constructor(private readonly deps: ProblemFilterDeps = {}) {}
+
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
     const request = http.getRequest<FastifyRequest>();
     const reply = http.getResponse<FastifyReply>();
-    const traceId =
-      (typeof request.headers["x-trace-id"] === "string"
-        ? request.headers["x-trace-id"]
-        : undefined) ?? request.id;
+    const traced = request as {
+      vifTrace?: { traceId?: string };
+      actor?: { tenantId: string; userId: string };
+    };
+    const headerTraceId =
+      typeof request.headers["x-trace-id"] === "string" ? request.headers["x-trace-id"] : undefined;
+    const traceId = traced.vifTrace?.traceId ?? headerTraceId ?? request.id;
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let code: ProblemCode = "internal";
@@ -218,6 +239,31 @@ export class ProblemFilter implements ExceptionFilter {
       code,
       ...(errors ? { errors } : {}),
     };
+
+    if (status >= 500) {
+      const actor = traced.actor;
+      this.deps.logger?.error(
+        {
+          trace_id: traceId,
+          code,
+          status,
+          method: request.method,
+          path: request.url,
+          tenant_id: actor?.tenantId ?? null,
+          user_id: actor?.userId ?? null,
+          err: exception,
+        },
+        "request.failed",
+      );
+      this.deps.reportError?.(exception, {
+        traceId,
+        code,
+        status,
+        method: request.method,
+        path: request.url,
+        ...(actor ? { tenantId: actor.tenantId, userId: actor.userId } : {}),
+      });
+    }
 
     reply.header("content-type", "application/problem+json; charset=utf-8");
     reply.header("x-trace-id", traceId);

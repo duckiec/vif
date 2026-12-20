@@ -25,12 +25,26 @@ export interface AuthConfig {
   secureCookies: boolean;
 }
 
+export const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
+export type LogLevel = (typeof logLevels)[number];
+
+export interface ObservabilityConfig {
+  environment: string;
+  release: string;
+  serviceName: string;
+  logLevel: LogLevel;
+  otelEndpoint?: string;
+  sentryDsn?: string;
+  testRouteEnabled: boolean;
+}
+
 export interface ApiConfig {
   host: string;
   port: number;
   database: DatabaseConfig;
   redisUrl: string;
   auth: AuthConfig;
+  observability: ObservabilityConfig;
 }
 
 function parsePort(raw: string | undefined): number {
@@ -85,6 +99,36 @@ export function resolveAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthCon
   };
 }
 
+function parseLogLevel(raw: string | undefined, fallback: LogLevel): LogLevel {
+  if (raw === undefined || raw === "") {
+    return fallback;
+  }
+  if (!(logLevels as ReadonlyArray<string>).includes(raw)) {
+    throw new Error(`LOG_LEVEL must be one of: ${logLevels.join(", ")}`);
+  }
+  return raw as LogLevel;
+}
+
+export function resolveObservabilityConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): ObservabilityConfig {
+  const environment = env.VIF_ENV ?? (env.NODE_ENV === "production" ? "production" : "development");
+  const defaultLevel: LogLevel = env.NODE_ENV === "test" ? "silent" : "info";
+  const otelEndpoint = env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT ?? env.OTEL_EXPORTER_OTLP_ENDPOINT;
+  const sentryDsn = env.SENTRY_DSN;
+  const serviceName = env.OTEL_SERVICE_NAME ?? "vif-api";
+  const release = env.VIF_RELEASE ?? env.GITHUB_SHA ?? "dev";
+  return {
+    environment,
+    release,
+    serviceName,
+    logLevel: parseLogLevel(env.LOG_LEVEL, defaultLevel),
+    ...(otelEndpoint ? { otelEndpoint } : {}),
+    ...(sentryDsn ? { sentryDsn } : {}),
+    testRouteEnabled: env.OBSERVABILITY_TEST_ROUTE === "1" && environment !== "production",
+  };
+}
+
 export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const redisUrl = env.REDIS_URL ?? (env.NODE_ENV === "production" ? undefined : LOCAL_REDIS_URL);
   if (!redisUrl) {
@@ -96,5 +140,6 @@ export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfi
     database: resolveDatabaseConfig(env),
     redisUrl,
     auth: resolveAuthConfig(env),
+    observability: resolveObservabilityConfig(env),
   };
 }

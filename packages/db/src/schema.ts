@@ -199,3 +199,30 @@ export const auditEvent = pgTable(
 
 export type AuditEvent = typeof auditEvent.$inferSelect;
 export type NewAuditEvent = typeof auditEvent.$inferInsert;
+
+/**
+ * Tenant/venue-scoped feature flags (PLAN §4.1). `rules` may carry venue
+ * overrides: `{ "venues": { "ven_x": true } }` overrides `enabled` for that
+ * venue. RLS policy: tenant_id = app.tenant_id.
+ */
+export const featureFlag = pgTable(
+  "feature_flag",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    enabled: boolean("enabled").notNull().default(false),
+    rules: jsonb("rules").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("feature_flag_tenant_key_idx").on(table.tenantId, table.key),
+    index("feature_flag_tenant_id_idx").on(table.tenantId),
+  ],
+);
+
+export type FeatureFlag = typeof featureFlag.$inferSelect;
+export type NewFeatureFlag = typeof featureFlag.$inferInsert;

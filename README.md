@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress — `STEP-001`, `STEP-002`, `STEP-003`, `STEP-004`, and `STEP-005` complete (2026-12-19).
-> **Next step:** `STEP-006 — CI/CD, observability, seed`.
+> **Status:** In progress — `STEP-001` through `STEP-006` complete (2026-12-19).
+> **Next step:** `STEP-007 — Core schema and migrations`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -12,7 +12,7 @@
 
 ## What this repository is
 
-This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, local Docker stack, Drizzle migrations/seeds, the API health endpoint, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, and secure auth, tenancy, and RBAC exist now; the full domain schema and Maison Orme dataset arrive in `STEP-007`.
+This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, GitHub Actions CI/CD, local Docker stack, Drizzle migrations/versioned seed runner, the API health endpoint, structured pino logs, OpenTelemetry traces, Sentry error reporting, tenant/venue feature flags, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, and secure auth, tenancy, and RBAC exist now; the full domain schema and Maison Orme dataset arrive in `STEP-007`.
 
 | File                                                     | What it is                                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -21,6 +21,7 @@ This is a **plan-first repository**. The documents are the product contract; cod
 | [`.impeccable/design.json`](./.impeccable/design.json)   | Machine-readable design sidecar (tonal ramps, shadows, motion, breakpoints, component snippets, narrative)            |
 | [`docs/maison-orme.md`](./docs/maison-orme.md)           | Fictional pilot venue: floor plan, 40-item menu, staff, baseline data, demo script, seed spec                        |
 | [`docs/acceptance-tests.md`](./docs/acceptance-tests.md) | RBAC matrix and testable acceptance criteria for every area                                                          |
+| [`docs/ci-cd.md`](./docs/ci-cd.md)                       | CI required checks, preview/staging/production environments, observability, feature flags, and seed runner contract  |
 
 **Maison Orme is entirely fictional.** Every person, price, metric, address, and integration assumption is invented for requirements and testing. Verify all vendor and fiscal assumptions in reality before launch.
 
@@ -110,9 +111,9 @@ apps/
   tablet/       Expo host + server app for iPad/iPhone     (STEP-004 DONE)
   kds/          Vite kitchen display                       (STEP-004 DONE)
   hub/          Venue hub: Fastify, local DB, printing     (STEP-020)
-  api/          NestJS + Fastify cloud API, /health, /v1/auth (STEP-002, STEP-005 DONE)
+  api/          NestJS + Fastify cloud API, /health, /v1/auth, observability, feature flags (STEP-002, STEP-005, STEP-006 DONE)
 packages/
-  db/           Drizzle schema, migrations, seeds, pool    (STEP-002, STEP-005, STEP-007)
+  db/           Drizzle schema, migrations, seed runner, pool (STEP-002, STEP-005, STEP-006, STEP-007)
   domain/       RBAC matrix, auth crypto, Zod schemas      (STEP-005 DONE)
   api-client/   Generated OpenAPI client                   (STEP-028)
   ui/           27 @vif/ui components + Storybook       (STEP-003 DONE)
@@ -122,18 +123,22 @@ packages/
   fiscal/       FiscalAdapter interface + adapters         (STEP-022)
   config/       Shared TypeScript/Biome/Tailwind presets   (STEP-003 DONE)
 tests/
-  smoke.test.ts Workspace + STEP-002–005 invariants (Vitest)
-  integration/  DB, health, auth, and RLS checks against the local stack (Vitest)
+  smoke.test.ts Workspace + STEP-002–006 invariants (Vitest)
+  integration/  DB, seed runner, health, auth, RLS, feature flags, observability checks (Vitest)
   e2e/          Browser E2E (Playwright; auth flow from STEP-005)
   visual/       Playwright visual baselines for Storybook   (STEP-003)
 scripts/
   infra.mjs     Local Docker launcher (delegates to Docker in WSL on Windows)
+  deploy.mjs    Fly.io staging/preview/production deploy + local staging rehearsal (STEP-006)
   serve-storybook.mjs Static Storybook server for visual tests (STEP-003)
+deploy/         Environment metadata (preview/staging/production, required status checks)
+infra/          Fly.io TOMLs and API/web Dockerfiles
+.github/        GitHub Actions CI, deploy-production, and preview workflows
 docker-compose.yml  Postgres 16, Redis 7, MinIO, Mailpit (loopback-only ports)
-docs/           Pilot pack and acceptance tests
+docs/           Pilot pack, CI/CD contract, and acceptance tests
 ```
 
-Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` are navigable STEP-004 shells, and `apps/web` now hosts the working sign-in, invite acceptance, and staff/roles screens. `apps/api` exposes `GET /health` plus the STEP-005 auth, tenancy, staff, venue, and audit endpoints; `packages/db` holds `seed_state` plus the STEP-005 tenant, venue, user, membership, invite, session, and audit tables with RLS until the full domain schema and Maison Orme dataset land in `STEP-007`.
+Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` are navigable STEP-004 shells, and `apps/web` now hosts the working sign-in, invite acceptance, and staff/roles screens with Sentry error hooks. `apps/api` exposes `GET /health` plus STEP-005 auth/tenancy/staff/venue/audit endpoints, STEP-006 feature flags (`GET /v1/venues/{venueId}/feature-flags`), structured logs, OpenTelemetry spans, and Sentry error reporting; `packages/db` holds the auth/tenancy tables, `feature_flag` (migration `0002`), and the versioned seed runner until the full domain schema and Maison Orme dataset land in `STEP-007`.
 
 ## Local development
 
@@ -143,15 +148,18 @@ Node 22 is the target (`.nvmrc`); the current local machine runs Node 24.21.0, w
 pnpm install
 pnpm lint          # Biome
 pnpm typecheck     # all workspaces + root configs
-pnpm test          # Vitest: workspace invariants, tokens, components, shells/i18n, domain RBAC/auth
-pnpm test:db       # build + integration tests: DB, health, auth, RLS (needs the local stack)
+pnpm test          # Vitest: workspace invariants, tokens, components, shells/i18n, domain RBAC/auth, observability
+pnpm test:db       # build + integration tests: DB, seed runner, health, auth, RLS, feature flags, observability
 pnpm test:auth     # build + STEP-005 auth, invite, role, and audit integration tests
 pnpm test:rls      # build + STEP-005 Postgres RLS and cross-tenant isolation tests
+pnpm test:observability # build + mock Sentry/OTLP pipeline verification
 pnpm test:e2e      # Playwright against installed Edge; starts API + web automatically
 pnpm build         # Turborepo, 14 workspaces
 pnpm storybook     # Storybook dev on http://127.0.0.1:6006
 pnpm test:visual       # build Storybook + 116 Playwright image comparisons
 pnpm test:visual:update # regenerate baselines after an approved design change
+pnpm deploy:staging:local # local production build + migrate + API/web health rehearsal on :3101/:3100
+pnpm deploy:staging --dry-run # print Fly.io staging deploy commands and health checks
 ```
 
 ### Design system (STEP-003)
@@ -192,6 +200,19 @@ API surface added: `POST /v1/auth/login`, `POST /v1/auth/mfa/verify`, `POST /v1/
 
 Web login follows DESIGN 9.1: split-screen lockup, French-first copy with reload-free FR/EN switch, generic announced errors, 6-cell TOTP entry, venue picker for multi-venue actors, and a 390 px-friendly form. Tests: `tests/integration/auth.test.mjs`, `tests/integration/rls.test.mjs`, `tests/e2e/auth.spec.ts`. Not yet covered here: password reset and invite email delivery (notification/integration steps), rate-limit burst and credential-encryption tests (AT-AUTH-13/15, hardening/integrations steps), and an invite-acceptance MFA enrollment UI.
 
+### CI/CD, observability, feature flags, and seed runner (STEP-006)
+
+Full contract: [`docs/ci-cd.md`](./docs/ci-cd.md).
+
+- **CI/CD:** `.github/workflows/ci.yml` runs `lint`, `typecheck`, `unit`, `integration` (Postgres 16.16 + Redis 7.4.12 services), `e2e`, `visual`, and `build` on every PR and push to `main`; mark all seven as required status checks. On green `main`, `deploy-staging` deploys the API then web to Fly.io (`yyz`) after the API `release_command` runs migrations, polling `https://staging.api.vif.app/health` and staging `/login`. `deploy-production.yml` deploys on tag `v*` behind the GitHub `production` environment approval; `preview.yml` deploys per-PR preview apps (`vif-api-pr-<n>`, `vif-web-pr-<n>`). Required GitHub/Fly secrets are listed in `docs/ci-cd.md`; without them only the local rehearsal runs.
+- **Deploy rehearsal + images:** `scripts/deploy.mjs` supports Fly deploys (`pnpm deploy:staging`, `--dry-run`) and `pnpm deploy:staging:local`, which builds production artifacts, migrates, starts the compiled API + production Next server on loopback `:3101`/`:3100`, checks `/health` and `/login`, then stops them. `infra/docker/{api,web}.Dockerfile` build locally in Docker-in-WSL, and `infra/fly/*.toml` configure staging/production apps/health checks.
+- **Logs (pino):** JSON logs carry `service`, `environment`, `release`, and per-request `trace_id`, `tenant_id`, `venue_id`, `user_id`, `method`, `route`, `status_code`, `duration_ms`; passwords, tokens, cookies, authorization headers, MFA secrets, password hashes, and card-like fields are redacted.
+- **Traces (OpenTelemetry):** one SERVER span per request (`<METHOD> <route>`) with HTTP status/duration and `vif.tenant_id`/`vif.venue_id`/`vif.user_id` when authenticated; exported via OTLP/HTTP JSON to `OTEL_EXPORTER_OTLP_ENDPOINT`/`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` when set. `x-trace-id` correlates spans, logs, RFC 7807 problems, and Sentry events.
+- **Errors (Sentry):** API `@sentry/node` (enabled by `SENTRY_DSN`) captures 5xx problems with `trace_id` tags and scrubs sensitive fields; web `@sentry/nextjs` initializes server instrumentation and lazy-loads the browser SDK only when `NEXT_PUBLIC_SENTRY_DSN` is set. `POST /internal/observability/test-error` exists only when `OBSERVABILITY_TEST_ROUTE=1` and `VIF_ENV != production`. `pnpm test:observability` proves the full pipeline against local mock Sentry and OTLP collectors.
+- **Feature flags:** migration `0002_feature_flags.sql` adds tenant-scoped, forced-RLS `feature_flag` rows; `GET /v1/venues/{venueId}/feature-flags` returns flags with `rules.venues[venueId]` overrides, and the seed runner installs the five Maison Orme flags (`training_mode` for the training venue only, `public_booking` on, `moneris_direct`/`google_reserve`/`delivery` off).
+- **Seed runner:** `pnpm db:seed` and `pnpm db:reset` run versioned batches (`local.baseline`, `auth.fixtures`, `feature.flags`) recorded in `seed_state`; matching version+checksum is skipped, version bumps re-run, checksum drift errors, and one-time credentials are returned only for applied batches and printed once. `STEP-007` registers the full deterministic Maison Orme dataset on the same runner.
+- **Still external:** real GitHub pushes/PR checks, actual Fly.io deploys, and cloud Sentry/OTLP ingestion require the remote and secrets above; tablet React Native Sentry and hub Sentry wiring are deferred to their steps. Feature-flag admin UI and per-tenant mutations arrive with later settings work.
+
 ### Local stack (Docker in WSL on Windows)
 
 All containers, images, and named volumes stay inside WSL on Windows; nothing is installed or stored on Windows. `scripts/infra.mjs` detects `win32`, converts the repo path with `wslpath`, and runs `docker compose` in the default WSL distro (override with `VIF_WSL_DISTRO=<name>`). Ensure the Docker daemon is running inside WSL (`wsl -- sudo systemctl start docker`) before starting the stack. On Linux/macOS the script calls `docker compose` directly.
@@ -209,16 +230,16 @@ pnpm infra:ps      # container status
 pnpm infra:logs    # last 100 log lines
 pnpm infra:down    # stop containers (named volumes are kept)
 
-pnpm db:migrate    # apply Drizzle migrations (0000 baseline + 0001 auth/tenancy/RLS)
-pnpm db:seed       # idempotent baseline + auth fixtures; prints local-only credentials once
-pnpm db:reset      # drop public + drizzle schemas, re-migrate, re-seed, print credentials once
+pnpm db:migrate    # apply Drizzle migrations (0000 baseline, 0001 auth/RLS, 0002 feature flags)
+pnpm db:seed       # versioned seed runner: baseline + auth fixtures + feature flags; prints credentials once
+pnpm db:reset      # drop public + drizzle schemas, re-migrate, run the seed runner, print credentials once
 pnpm db:generate   # generate a new migration from packages/db/src/schema.ts
 
 pnpm --filter api dev  # API with watch mode on http://127.0.0.1:3001
 curl http://localhost:3001/health
 ```
 
-`GET /health` returns `200` with `status: "ok"` when Postgres and Redis both respond, and `503` with `status: "degraded"` plus the failing check otherwise. `pnpm db:seed` creates the Groupe Orme / Maison Orme / Bistro Test tenants and 21 staff fixtures and prints their generated local-only passwords (and Élise's TOTP secret) once to the console; nothing is committed. The full deterministic Maison Orme dataset arrives in `STEP-007`.
+`GET /health` returns `200` with `status: "ok"` when Postgres and Redis both respond, and `503` with `status: "degraded"` plus the failing check otherwise. `pnpm db:seed` runs the seed runner: `auth.fixtures` creates the Groupe Orme / Maison Orme / Bistro Test tenants and 21 staff fixtures, `feature.flags` installs the Maison Orme flags, and generated local-only passwords (and Élise's TOTP secret) are printed once to the console only when the auth batch applies; nothing is committed. The full deterministic Maison Orme dataset arrives in `STEP-007`.
 
 ---
 

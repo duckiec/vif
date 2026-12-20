@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import type { Pool } from "pg";
 import { createDb } from "./client.js";
 import { appUser, membership, tenant, venue } from "./schema.js";
+import type { SeedBatch } from "./seed.js";
 
 export interface SeedCredential {
   email: string;
@@ -383,3 +384,45 @@ export async function runAuthSeed(pool: Pool): Promise<AuthSeedResult> {
     credentials,
   };
 }
+
+/** Prints local-only credentials once; never persist them in seed_state. */
+export function printAuthSeedCredentials(
+  prefix: string,
+  result: AuthSeedResult,
+  log: (line: string) => void = console.log,
+): void {
+  if (result.credentials.length === 0) {
+    return;
+  }
+  log(`${prefix} local-only credentials (printed once, never committed):`);
+  for (const credential of result.credentials) {
+    const mfa = credential.mfaSecret ? ` mfa=${credential.mfaSecret} (${credential.mfaUri})` : "";
+    log(
+      `  ${credential.email} / ${credential.password} role=${credential.role} tenant=${credential.tenantId}${mfa}`,
+    );
+  }
+}
+
+export const AUTH_SEED_KEY = "auth.fixtures";
+
+/** STEP-005 staff fixtures batch; credentials are returned only when applied. */
+export const authFixturesBatch: SeedBatch = {
+  key: AUTH_SEED_KEY,
+  version: 1,
+  checksum: "step-005-auth-fixtures-v1",
+  description: "Groupe Orme, Maison Orme, Bistro Test tenants and 21 staff fixtures",
+  async run({ pool }) {
+    const result = await runAuthSeed(pool);
+    return {
+      details: {
+        source: "packages/db/src/seed-auth.ts",
+        step: "STEP-005",
+        tenantsInserted: result.tenantsInserted,
+        venuesInserted: result.venuesInserted,
+        usersInserted: result.usersInserted,
+        membershipsInserted: result.membershipsInserted,
+      },
+      output: result,
+    };
+  },
+};

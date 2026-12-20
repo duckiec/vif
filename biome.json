@@ -72,7 +72,9 @@
     {
       "includes": [
         "playwright.visual.config.ts",
+        "playwright.config.ts",
         "scripts/serve-storybook.mjs",
+        "scripts/deploy.mjs",
         "tests/visual/**/*.ts"
       ],
       "linter": {
