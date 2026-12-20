@@ -636,19 +636,12 @@ describe("STEP-004 app shells and i18n", () => {
     expect(manifest.scripts.build).toContain("next build");
     expect(manifest.scripts.start).toContain("next start");
 
-    for (const route of [
-      "dashboard",
-      "floor",
-      "reservations",
-      "guests",
-      "menu",
-      "reports",
-      "settings",
-    ]) {
+    for (const route of ["dashboard", "reservations", "guests", "menu", "reports", "settings"]) {
       const page = read(`apps/web/src/app/(manager)/${route}/page.tsx`);
       expect(page, route).toContain("PlaceholderPage");
       expect(page, route).toContain("getTranslations");
     }
+    expect(read("apps/web/src/app/(manager)/floor/page.tsx")).toContain("FloorPlanEditor");
 
     for (const file of [
       "apps/web/src/app/layout.tsx",
@@ -1674,5 +1667,221 @@ describe("STEP-007 core schema, repositories, and Maison Orme seed", () => {
     expect(runner.indexOf("maisonOrmeBatch")).toBeGreaterThan(runner.indexOf("featureFlagsBatch"));
     expect(runner).toContain("baselineBatch");
     expect(runner).toContain("authFixturesBatch");
+  });
+});
+
+describe("STEP-008 floor plan editor", () => {
+  it("adds the floor object overlay column and floor API with validation, immutability, and RLS context", () => {
+    const schema = read("packages/db/src/schema.ts");
+    expect(schema).toContain('jsonb("objects")');
+    const migration = read("packages/db/migrations/0004_floor_plan_objects.sql");
+    expect(migration).toContain('ALTER TABLE "floor" ADD COLUMN "objects" jsonb');
+    expect(migration).toContain("DEFAULT '[]'::jsonb NOT NULL");
+
+    for (const file of [
+      "apps/api/src/floors/floor-plan.ts",
+      "apps/api/src/floors/floors.service.ts",
+      "apps/api/src/floors/floors.controller.ts",
+      "apps/api/src/floors/floors.module.ts",
+      "apps/api/src/floors/floor-events.service.ts",
+      "tests/integration/floor-plan.test.mjs",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("FloorsModule");
+    const controller = read("apps/api/src/floors/floors.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues")',
+      '@Get(":venueId/floors")',
+      '@Post(":venueId/floors")',
+      '@Put(":venueId/floors/:floorId")',
+      '@Post(":venueId/floors/:floorId/publish")',
+      '@Delete(":venueId/floors/:floorId")',
+      ":venueId/floors/events",
+      "text/event-stream",
+      "floor.published",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const service = read("apps/api/src/floors/floors.service.ts");
+    for (const contract of [
+      "edit_publish_floor_plan",
+      "withAppContext",
+      "assertVenueAccess",
+      'action: "floor.created"',
+      'action: "floor.draft_saved"',
+      'action: "floor.published"',
+      'action: "floor.deleted"',
+      "Published floor versions are immutable",
+      "status = 'draft'",
+      "status = 'published'",
+      "publishFloor",
+      "this.events.publish",
+      "validateFloorLayout",
+      "for update",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const plan = read("apps/api/src/floors/floor-plan.ts");
+    for (const contract of [
+      "JOIN_ADJACENCY_THRESHOLD_PX",
+      "overlapping_tables",
+      "duplicate_label",
+      "zero_seats",
+      "outside_floor_bounds",
+      "non_adjacent_join",
+      "duplicate_join",
+      "summarizeFloor",
+      "normalizeRotation",
+      "floorCreateSchema",
+      "floorSaveSchema",
+    ]) {
+      expect(plan, contract).toContain(contract);
+    }
+  });
+
+  it("ships the Konva floor editor model, canvas, inspector, preview, and full-screen route", () => {
+    const manifest = readJson<WorkspaceManifest>("apps/web/package.json");
+    expect(manifest.dependencies).toMatchObject({
+      konva: "10.14.0",
+      "react-konva": "19.2.7",
+    });
+    expect(manifest.devDependencies?.vitest).toBe("5.1.2");
+    expect(manifest.scripts.test).toContain("vitest run");
+
+    for (const file of [
+      "apps/web/src/features/floor-plan/model.ts",
+      "apps/web/src/features/floor-plan/types.ts",
+      "apps/web/src/features/floor-plan/model.test.ts",
+      "apps/web/src/components/floor-plan/floor-canvas.tsx",
+      "apps/web/src/components/floor-plan/floor-canvas-loader.tsx",
+      "apps/web/src/components/floor-plan/floor-plan-editor.tsx",
+      "apps/web/src/components/floor-plan/floor-inspector.tsx",
+      "apps/web/src/components/floor-plan/floor-palette.tsx",
+      "apps/web/src/components/floor-plan/floor-preview.tsx",
+      "apps/web/src/components/floor-plan/floor-history-dialog.tsx",
+      "apps/web/src/components/floor-plan/floor-publish-dialog.tsx",
+      "apps/web/src/components/floor-plan/new-floor-dialog.tsx",
+      "apps/web/vitest.config.ts",
+      "tests/e2e/floor-plan.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const model = read("apps/web/src/features/floor-plan/model.ts");
+    for (const contract of [
+      "GRID_SIZE = 8",
+      "SNAP_SIZE = 8",
+      "UNDO_LIMIT = 50",
+      "JOIN_ADJACENCY_THRESHOLD_PX = 64",
+      "snapValue",
+      "tableBounds",
+      "validateFloorLayout",
+      "pushHistory",
+      "undoHistory",
+      "redoHistory",
+      "alignTables",
+      "distributeTables",
+      "addJoinToLayout",
+      "computeSectionBounds",
+      "toFloorSavePayload",
+      "latestPublishedLayouts",
+      "activeLayoutForRoom",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+
+    const canvas = read("apps/web/src/components/floor-plan/floor-canvas.tsx");
+    for (const contract of [
+      'from "react-konva"',
+      "Stage",
+      "Layer",
+      "Transformer",
+      "Ellipse",
+      "onDragMove",
+      "onTransformEnd",
+      "snapValue",
+      "dash={[6 / zoom, 4 / zoom]}",
+      "pointerWorld",
+      "handleBackgroundDown",
+      "zoomBy",
+      "floor-background",
+    ]) {
+      expect(canvas, contract).toContain(contract);
+    }
+
+    const editor = read("apps/web/src/components/floor-plan/floor-plan-editor.tsx");
+    for (const contract of [
+      "FloorCanvasLoader",
+      "FloorPalette",
+      "FloorInspector",
+      "FloorPreview",
+      "FloorHistoryDialog",
+      "FloorPublishDialog",
+      "NewFloorDialog",
+      "handleTableDragStart",
+      "handleTableTransform",
+      "handleUndo",
+      "handleRedo",
+      "handleConfirmDelete",
+      "handlePublishConfirm",
+      "handleRestoreVersion",
+      "isDraftStatus",
+      "handleMarqueeSelect",
+      "event.metaKey",
+      "event.shiftKey",
+      "ArrowDown",
+      "Delete",
+      "publishServerErrors",
+    ]) {
+      expect(editor, contract).toContain(contract);
+    }
+
+    const preview = read("apps/web/src/components/floor-plan/floor-preview.tsx");
+    expect(preview).toContain("EventSource");
+    expect(preview).toContain("floor.published");
+    expect(preview).toContain("FloorCanvasLoader");
+    expect(preview).toContain("latestPublishedLayouts");
+
+    const page = read("apps/web/src/app/(manager)/floor/page.tsx");
+    expect(page).toContain("FloorPlanEditor");
+    expect(page).toContain("edit_publish_floor_plan");
+    expect(page).toContain("includeDrafts=1");
+    expect(page).toContain("lockedTitle");
+    expect(page).not.toContain("PlaceholderPage");
+
+    const shell = read("apps/web/src/components/manager-shell.tsx");
+    expect(shell).toContain("isFullScreenRoute");
+    expect(shell).toContain('pathname === "/floor"');
+
+    for (const file of [
+      "apps/web/src/app/api/venues/[venueId]/floors/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/floors/[floorId]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/floors/[floorId]/publish/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/floors/events/route.ts",
+      "apps/web/src/lib/floor-proxy.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "paletteRectangle",
+      "paletteRound",
+      "paletteBooth",
+      "paletteBarSeat",
+      "paletteWall",
+      "paletteSection",
+      "paletteLabel",
+      "paletteJoin",
+      "publishWarning",
+      "errorOverlap",
+      "sectionDeleteBlocked",
+      "previewTitle",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}:`);
+      expect(en, `en ${key}`).toContain(`${key}:`);
+    }
   });
 });

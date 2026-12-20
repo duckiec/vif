@@ -63,6 +63,30 @@ describe("Maison Orme seed dataset (STEP-007, requires `pnpm dev:infra`)", () =>
     );
     expect(sectionCodes.map((row) => row.code)).toEqual(["A", "B", "C", "D"]);
 
+    // Every published room owns its own sections, and tables never point at
+    // another room's section (Bar and Terrasse both use section code C).
+    const crossFloorSections = await q(
+      `select t.label, t.floor_id as table_floor, s.floor_id as section_floor
+       from "table" t
+       join section s on s.id = t.section_id
+       join floor f on f.id = t.floor_id
+       where f.venue_id = 'ven_maison_orme' and f.status = 'published'
+         and s.floor_id <> t.floor_id`,
+    );
+    expect(crossFloorSections).toEqual([]);
+    const roomSectionCounts = await q(
+      `select f.name, count(s.id)::int as count
+       from floor f left join section s on s.floor_id = f.id
+       where f.venue_id = 'ven_maison_orme' and f.status = 'published'
+       group by f.name order by f.name`,
+    );
+    expect(roomSectionCounts).toEqual([
+      { name: "Bar", count: 1 },
+      { name: "Privé", count: 1 },
+      { name: "Salle", count: 2 },
+      { name: "Terrasse", count: 1 },
+    ]);
+
     const tables = await q(
       `select t.id, t.label, t.seats, t.shape, t.x, t.y, t.w, t.h, t.accessible, f.name as floor_name, f.status
        from "table" t join floor f on f.id = t.floor_id

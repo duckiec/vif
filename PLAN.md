@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress — `STEP-001` through `STEP-007` complete (2026-12-19).
+> **Status:** In progress — `STEP-001` through `STEP-008` complete (2026-12-19).
 > **Current milestone:** M0 — Foundation.
-> **CURRENT STEP:** `STEP-008 — Floor plan editor`.
+> **CURRENT STEP:** `STEP-009 — Host board`.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M0 — Foundation                     |
-| Completed  | `STEP-001`–`STEP-007` (2026-12-19) |
-| Current    | `STEP-008`                          |
+| Completed  | `STEP-001`–`STEP-008` (2026-12-19) |
+| Current    | `STEP-009`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1357,7 +1357,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 005 | Auth, tenancy, RBAC               | M0        |    2 |   2d | 002           | `DONE`        | 2026-12-19 |
 | 006 | CI/CD, observability, seed        | M0        |    2 |   1d | 001, 002      | `DONE`        | 2026-12-19 |
 | 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `DONE`        | 2026-12-19 |
-| 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `TODO`        | —          |
+| 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `DONE`        | 2026-12-19 |
 | 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `TODO`        | —          |
 | 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `TODO`        | —          |
 | 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `TODO`        | —          |
@@ -1616,7 +1616,7 @@ pnpm test:db
 
 #### STEP-008 — Floor plan editor
 
-- **Milestone:** M1 · **Week:** 3 · **Estimate:** 3 days · **Depends on:** 007 · **Status:** `TODO`
+- **Milestone:** M1 · **Week:** 3 · **Estimate:** 3 days · **Depends on:** 007 · **Status:** `DONE` · Completed 2026-12-19
 
 **Objective:** Let managers design rooms, sections, tables, and joins on web; publish versions to devices.
 
@@ -1624,11 +1624,11 @@ pnpm test:db
 
 **Acceptance criteria:**
 
-- [ ] Create/edit/delete floors, sections, tables, joins.
-- [ ] Drag, resize, rotate, snap, multi-select, undo/redo.
-- [ ] Publish creates an immutable version and notifies devices.
-- [ ] Validation prevents overlapping tables and invalid joins.
-- [ ] Host board renders the published layout.
+- [x] Create/edit/delete floors, sections, tables, joins.
+- [x] Drag, resize, rotate, snap, multi-select, undo/redo.
+- [x] Publish creates an immutable version and notifies devices.
+- [x] Validation prevents overlapping tables and invalid joins.
+- [x] Host board renders the published layout.
 
 **Verification:**
 
@@ -1636,6 +1636,8 @@ pnpm test:db
 pnpm --filter web test -- floor-plan
 pnpm test:e2e -- floor-plan
 ```
+
+**Completed (2026-12-19):** Migration `0004_floor_plan_objects.sql` adds `floor.objects` JSONB (default `[]`) for wall, label, and section-boundary overlays without altering existing floor rows. `apps/api/src/floors/` (`FloorsModule`) exposes `GET/POST /v1/venues/{venueId}/floors` (default returns the latest published version per room; `?includeDrafts=1` requires `edit_publish_floor_plan`), `GET/PUT/DELETE /v1/venues/{venueId}/floors/{floorId}`, `POST .../publish`, and the SSE stream `.../floors/events`. Every route enforces auth, venue access, and RLS via `withAppContext`; `PUT` on a published version never mutates it and instead updates or creates that room's draft version (next version) with remapped section/table/join IDs, while `POST /publish` validates and transitions draft→published, appends a `floor.published` audit event with before/after summary, and emits a `floor.published` event to connected devices; only drafts can be deleted; `floor.created`, `floor.draft_saved`, `floor.deleted`, and `floor.published` are audited. Pure validation in `floor-plan.ts` blocks overlapping tables (rotated AABB), duplicate labels, zero seats, tables outside floor bounds, and self/missing/duplicate/non-adjacent joins (64 px adjacency threshold), returning RFC 7807 422 field errors that list both labels; structural issues (duplicate labels, zero seats, missing sections, invalid/duplicate joins) are rejected on save as well. Section-without-server validation is deferred to shift assignment because sections have no server FK in the MVP schema. Seed repair: floor section IDs now include the room key (`sec_{prefix}_{floorKey}_{variant}_{code}`), fixing a STEP-007 collision where Bar and Terrasse both used section code C; `maison-orme.dataset` advances to version 2/checksum `step-007-maison-orme-v2`, Terrasse owns its section C, and no table references another room's section. `apps/web/src/app/(manager)/floor/page.tsx` is now a full-screen Service Clair editor (manager shell bypass for `/floor`) with `FloorCanvas` (Konva 10.14.0 + react-konva 19.2.7; token-derived light/dark colors, 8 px dot grid + 8 px snap, chair ticks, shapes, dashed section bounds, walls/labels, link glyphs, Transformer resize/rotate, marquee multi-select, pan, 50–200% zoom + fit), a 280 px palette (rectangle, round, booth, bar seat, wall, section, label, join, plus section/table/join lists), a 320 px inspector (floor/section/object/table fields, align/distribute/join/delete, switchable joinable/accessible flags, notes), and a 56 px topbar (`Brouillon`/unsaved dot/`Publié`, version, Enregistrer, Publier). The editor keeps 50 undo/redo steps, supports keyboard arrow nudge 1 px / Shift+arrows 8 px, Ctrl/Cmd+Z, Ctrl/Cmd+S, and Delete confirmation, auto-saves dirty drafts after a 1.1 s debounce with manual save, creates/deletes draft floors via dialog, and supports versions/history restore into a draft. The publish flow validates → shows summary and live-service warning (`Le service est en cours. Publier affecte les iPads immédiatement.`) → saves dirty drafts → confirms → publishes → refreshes status/history; `Aperçu` renders the published host-board layout through the shared canvas with floor tabs and a table list, refreshing via 2 s polling plus SSE (`/api/venues/{venueId}/floors/events`) within the 5 s device target (live iPad host board interactions arrive in STEP-009). Next.js proxies forward floor requests, and the web package adds exact deps `konva` 10.14.0 / `react-konva` 19.2.7, `vitest` 5.1.2, and `test` script. Tests: `apps/web/src/features/floor-plan/model.test.ts` (18 tests: geometry/snap/validation/history/align/distribute/payload/version helpers), `tests/integration/floor-plan.test.mjs` (4 API auth/venue/permission/RLS/publish/immutability/validation/delete tests), `tests/e2e/floor-plan.spec.ts` (3 tests: locked host, full editing/join/undo/keyboard/save/delete flow, overlap+duplicate blocked publish, immutable v1→draft v2, history restore, second-device preview update <5 s), and STEP-008 smoke contracts. Evidence: `pnpm lint` (332 files), `pnpm typecheck` (20/20 + root), `pnpm test` (155/155 across 14 files), `pnpm --filter web test -- floor-plan` (18/18), `pnpm test:db` (43/43 across 9 files), `pnpm test:e2e -- floor-plan` (3/3 against fresh servers), `pnpm db:migrate`/`pnpm db:seed` idempotent (4 batches skipped on rerun), `pnpm db:reset` clean 4-batch rebuild, and `pnpm build` (14/14 tasks).
 
 ---
 
@@ -2681,6 +2683,11 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-19 | One-open-session and payment balance invariants enforced in DB + repository | Partial unique index `table_session_one_open_per_table_idx` on `table_session(table_id) WHERE status='open'` blocks duplicate open sessions; CHECK constraints enforce check tax/total formulas and nonnegative amounts; `closeCheck` rejects closing until non-declined payments sum exactly to the check total | Agent |
 | 2026-12-19 | Deterministic Maison Orme seed covers live + training config in one batch | `maison-orme.dataset` uses `mulberry32(hash("MAISON-ORME-2026"))` in `America/Toronto` (stored UTC, DST-safe), inserts idempotently with `on conflict do nothing`, clones published config into `ven_maison_orme_training`, keeps fiscal documents as sandbox placeholders, and stores no real fiscal numbers or credentials | Agent |
 | 2026-12-19 | Floor versions are rows (`floor.status` draft/published + unique `(venue_id, name, version)`) | Salle v2 draft clones sections/tables with D16 moved to x=890 for STEP-008 editor tests while published v1 stays intact; avoids a separate floor-version table before the editor exists | Agent |
+| 2026-12-19 | Floor editor overlays live in `floor.objects` JSONB (migration 0004) | Walls, labels, and drawn section boundaries are presentation objects outside the relational table/section/join contract; adding `objects jsonb NOT NULL DEFAULT '[]'` preserves existing rows, RLS, and STEP-007 queries while keeping editor state persisted across drafts and publishes | Agent |
+| 2026-12-19 | Published floor versions are immutable; PUT on a published version edits/creates the room draft | `PUT /floors/{id}` on a published row never changes it and instead updates an existing draft or creates the next version with remapped section/table/join IDs; `POST /publish` transitions draft→published, audits `floor.published`, and emits an SSE event; only draft rows may be deleted; GET `/floors` serves the latest published version per room (`?includeDrafts=1` requires `edit_publish_floor_plan`) | Agent |
+| 2026-12-19 | Floor publish validation covers geometry/labels/seats/joins and reports labeled RFC 7807 errors | Server and client share the same rules: rotated-AABB overlap, case-insensitive duplicate labels, zero seats, out-of-floor bounds, self/missing/duplicate joins, and non-adjacent joins (64 px edge gap threshold); draft save still allows overlap/bounds/non-adjacency so the editor can show them, while DB/structural errors block save. Section-without-server validation waits for shift assignment because sections have no server FK | Agent |
+| 2026-12-19 | STEP-008 seed repair scopes floor section IDs per room and bumps `maison-orme.dataset` to v2 | STEP-007 section IDs collided for Bar and Terrasse (both code C), dropping the Terrasse section and linking patio tables to the Bar section; IDs now include `floorKey`, Terrasse owns its section C, seed tests assert no cross-room table/section links, and the batch advances to version 2/checksum `step-007-maison-orme-v2` | Agent |
+| 2026-12-19 | Floor device notifications use an SSE stream + preview polling; preview is the STEP-008 host-board renderer | `GET /v1/venues/{venueId}/floors/events` emits `floor.published` after commit through an in-process fan-out (STEP-014 can bridge it to Socket.IO/Redis), while the `Aperçu` host-board preview polls every 2 s and consumes SSE so devices refresh within 5 s; live iPad host board state/seating actions remain STEP-009 | Agent |
 
 **Open decisions**
 

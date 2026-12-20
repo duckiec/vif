@@ -12,9 +12,9 @@
 | --- | --- | --- | --- |
 | Required | `lint` | `pnpm lint` | Biome formatting and lint across apps, packages, workflows, and tests |
 | Required | `typecheck` | `pnpm typecheck` | All workspaces + root configs typecheck with strict TypeScript |
-| Required | `unit` | `pnpm test` | Vitest unit/invariant suites (domain, tokens, UI, shells/i18n, observability helpers, STEP-007 schema/repository/seed contracts) |
-| Required | `integration` | `pnpm test:db` | Postgres 16.16 + Redis 7.4.12 service containers; migrations, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, observability pipeline |
-| Required | `e2e` | `pnpm test:e2e` | Playwright against the running API + web dev servers (Chromium in CI; installed Edge locally) |
+| Required | `unit` | `pnpm test` | Vitest unit/invariant suites (domain, tokens, UI, shells/i18n, observability helpers, STEP-007 schema/repository/seed contracts, floor-plan model) |
+| Required | `integration` | `pnpm test:db` | Postgres 16.16 + Redis 7.4.12 service containers; migrations, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, observability pipeline |
+| Required | `e2e` | `pnpm test:e2e` | Playwright against the running API + web dev servers (Chromium in CI; installed Edge locally): auth/RBAC and floor plan editor flows |
 | Required | `visual` | `pnpm test:visual` | 116 Storybook visual baselines across light/dark at 1×/2× (Chromium in CI; Edge locally) |
 | Required | `build` | `pnpm build` | Turborepo build of all 14 workspaces |
 

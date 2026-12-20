@@ -189,6 +189,15 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
     router.refresh();
   }
 
+  const isFullScreenRoute = pathname === "/floor" || pathname.startsWith("/floor/");
+  if (isFullScreenRoute) {
+    return (
+      <main id="main-content" tabIndex={-1} className="min-h-dvh bg-canvas text-ink outline-none">
+        {children}
+      </main>
+    );
+  }
+
   return (
     <div className="min-h-dvh bg-canvas text-ink">
       <a

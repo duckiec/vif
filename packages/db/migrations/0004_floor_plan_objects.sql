@@ -1,0 +1,1 @@
+ALTER TABLE "floor" ADD COLUMN "objects" jsonb DEFAULT '[]'::jsonb NOT NULL;

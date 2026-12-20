@@ -729,7 +729,7 @@ function floorPlanRows(
   ): void => {
     const sectionIds = new Map<string, string>();
     sectionsForFloor.forEach((sectionDef, index) => {
-      const sectionId = `sec_${prefix}_${variant}_${sectionDef.code}`;
+      const sectionId = `sec_${prefix}_${floorKey}_${variant}_${sectionDef.code}`;
       sectionIds.set(sectionDef.code, sectionId);
       sections.push([
         sectionId,

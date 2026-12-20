@@ -3,6 +3,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { ConfigModule } from "./config/config.module.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { FeatureFlagsModule } from "./feature-flags/feature-flags.module.js";
+import { FloorsModule } from "./floors/floors.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { ObservabilityController } from "./observability/observability.controller.js";
 import { RedisModule } from "./redis/redis.module.js";
@@ -14,6 +15,7 @@ import { RedisModule } from "./redis/redis.module.js";
     RedisModule,
     AuthModule,
     FeatureFlagsModule,
+    FloorsModule,
     HealthModule,
   ],
   controllers: [ObservabilityController],

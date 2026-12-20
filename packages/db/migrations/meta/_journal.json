@@ -29,6 +29,13 @@
       "when": 1797744055548,
       "tag": "0003_core_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797745622467,
+      "tag": "0004_floor_plan_objects",
+      "breakpoints": true
     }
   ]
 }

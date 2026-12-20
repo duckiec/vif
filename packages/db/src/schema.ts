@@ -279,6 +279,7 @@ export const floor = pgTable(
     height: integer("height").notNull().default(800),
     version: integer("version").notNull().default(1),
     status: text("status").notNull().default("published"),
+    objects: jsonb("objects").$type<ReadonlyArray<Record<string, unknown>>>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }),

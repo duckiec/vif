@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress — `STEP-001` through `STEP-007` complete (2026-12-19).
-> **Next step:** `STEP-008 — Floor plan editor`.
+> **Status:** In progress — `STEP-001` through `STEP-008` complete (2026-12-19).
+> **Next step:** `STEP-009 — Host board`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -12,7 +12,7 @@
 
 ## What this repository is
 
-This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, GitHub Actions CI/CD, local Docker stack, Drizzle migrations/versioned seed runner, the API health endpoint, structured pino logs, OpenTelemetry traces, Sentry error reporting, tenant/venue feature flags, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, secure auth, tenancy, and RBAC, the full MVP domain schema with forced RLS and repository helpers, and the deterministic Maison Orme dataset exist now; the floor plan editor arrives in `STEP-008`.
+This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, GitHub Actions CI/CD, local Docker stack, Drizzle migrations/versioned seed runner, the API health endpoint, structured pino logs, OpenTelemetry traces, Sentry error reporting, tenant/venue feature flags, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, secure auth, tenancy, and RBAC, the full MVP domain schema with forced RLS and repository helpers, the deterministic Maison Orme dataset, and the Konva floor plan editor with draft/publish/history/preview exist now; the live host board arrives in `STEP-009`.
 
 | File                                                     | What it is                                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -107,13 +107,13 @@ Architecture, data model, API, and events: `PLAN.md` §3–§5.
 
 ```text
 apps/
-  web/          Next.js manager, public booking, QR menu   (STEP-004 DONE)
+  web/          Next.js manager, public booking, QR menu, floor editor (STEP-004, STEP-008 DONE)
   tablet/       Expo host + server app for iPad/iPhone     (STEP-004 DONE)
   kds/          Vite kitchen display                       (STEP-004 DONE)
   hub/          Venue hub: Fastify, local DB, printing     (STEP-020)
-  api/          NestJS + Fastify cloud API, /health, /v1/auth, observability, feature flags (STEP-002, STEP-005, STEP-006 DONE)
+  api/          NestJS + Fastify cloud API, /health, /v1/auth, observability, feature flags, floors (STEP-002, STEP-005, STEP-006, STEP-008 DONE)
 packages/
-  db/           Drizzle schema, migrations, repositories, seed runner, pool (STEP-002, STEP-005, STEP-006, STEP-007 DONE)
+  db/           Drizzle schema, migrations, repositories, seed runner, pool (STEP-002, STEP-005, STEP-006, STEP-007, STEP-008 DONE)
   domain/       RBAC matrix, auth crypto, Zod schemas      (STEP-005 DONE)
   api-client/   Generated OpenAPI client                   (STEP-028)
   ui/           27 @vif/ui components + Storybook       (STEP-003 DONE)
@@ -123,9 +123,9 @@ packages/
   fiscal/       FiscalAdapter interface + adapters         (STEP-022)
   config/       Shared TypeScript/Biome/Tailwind presets   (STEP-003 DONE)
 tests/
-  smoke.test.ts Workspace + STEP-002–007 invariants (Vitest)
-  integration/  DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, observability checks (Vitest)
-  e2e/          Browser E2E (Playwright; auth flow from STEP-005)
+  smoke.test.ts Workspace + STEP-002–008 invariants (Vitest)
+  integration/  DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, observability checks (Vitest)
+  e2e/          Browser E2E (Playwright; auth flow STEP-005, floor plan editor STEP-008)
   visual/       Playwright visual baselines for Storybook   (STEP-003)
 scripts/
   infra.mjs     Local Docker launcher (delegates to Docker in WSL on Windows)
@@ -138,7 +138,7 @@ docker-compose.yml  Postgres 16, Redis 7, MinIO, Mailpit (loopback-only ports)
 docs/           Pilot pack, CI/CD contract, and acceptance tests
 ```
 
-Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` are navigable STEP-004 shells, and `apps/web` now hosts the working sign-in, invite acceptance, and staff/roles screens with Sentry error hooks. `apps/api` exposes `GET /health` plus STEP-005 auth/tenancy/staff/venue/audit endpoints, STEP-006 feature flags (`GET /v1/venues/{venueId}/feature-flags`), structured logs, OpenTelemetry spans, and Sentry error reporting; `packages/db` holds the full MVP domain schema across migrations `0000`–`0003` (47 tables, forced tenant RLS, repository helpers), `feature_flag`, and the versioned seed runner with the deterministic Maison Orme dataset. Domain endpoints and the floor plan editor arrive in their owning steps.
+Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` are navigable STEP-004 shells, and `apps/web` now hosts the working sign-in, invite acceptance, staff/roles screens, and the full-screen STEP-008 floor plan editor with Sentry error hooks. `apps/api` exposes `GET /health` plus STEP-005 auth/tenancy/staff/venue/audit endpoints, STEP-006 feature flags (`GET /v1/venues/{venueId}/feature-flags`), STEP-008 floor plan CRUD/draft/publish/SSE endpoints, structured logs, OpenTelemetry spans, and Sentry error reporting; `packages/db` holds the full MVP domain schema across migrations `0000`–`0004` (47 tables, forced tenant RLS, repository helpers, floor object overlay), `feature_flag`, and the versioned seed runner with the deterministic Maison Orme dataset. Remaining domain endpoints and the live tablet host board arrive in their owning steps.
 
 ## Local development
 
@@ -148,12 +148,14 @@ Node 22 is the target (`.nvmrc`); the current local machine runs Node 24.21.0, w
 pnpm install
 pnpm lint          # Biome
 pnpm typecheck     # all workspaces + root configs
-pnpm test          # Vitest: workspace invariants, tokens, components, shells/i18n, domain RBAC/auth, observability, schema/repository/seed contracts
-pnpm test:db       # build + integration tests: DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, observability
+pnpm test          # Vitest: workspace, tokens, components, shells/i18n, domain RBAC/auth, observability, schema/repository/seed contracts, floor-plan model
+pnpm test:db       # build + integration tests: DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, observability
+pnpm --filter web test -- floor-plan # STEP-008 floor-plan geometry/validation/history unit tests
 pnpm test:auth     # build + STEP-005 auth, invite, role, and audit integration tests
 pnpm test:rls      # build + STEP-005 Postgres RLS and cross-tenant isolation tests
 pnpm test:observability # build + mock Sentry/OTLP pipeline verification
 pnpm test:e2e      # Playwright against installed Edge; starts API + web automatically
+pnpm test:e2e -- floor-plan # STEP-008 editor, publish, immutability, history, and device preview updates
 pnpm build         # Turborepo, 14 workspaces
 pnpm storybook     # Storybook dev on http://127.0.0.1:6006
 pnpm test:visual       # build Storybook + 116 Playwright image comparisons
@@ -204,7 +206,13 @@ Web login follows DESIGN 9.1: split-screen lockup, French-first copy with reload
 
 `packages/db/migrations/0003_core_schema.sql` (generated from `packages/db/src/schema.ts`) adds the 38 core domain tables for legal entities, floor versions/sections/tables/joins, guests/consents/tags/allergies, menus/categories/items/modifier groups/options, stations, table sessions/state events, reservations/waitlist, orders/items/modifiers, checks/splits/payments/discounts/voids, KDS tickets/items, 86 events, shifts/section assignments, integrations/external orders/sync outbox/conflicts, fiscal documents, and notifications (47 tables total with baseline/auth/feature flags). Every tenant table enables and forces RLS scoped by transaction-local `app.tenant_id`, money is stored as integer cents, timestamps as `timestamptz` UTC, and `fiscal_document` is append-only for `vif_app` (SELECT + INSERT only). Database-level invariants: partial unique index `table_session_one_open_per_table_idx` on `table_session(table_id) WHERE status = 'open'`, CHECK constraints `check_total_formula` / `check_tax_split` / nonnegative amounts, and self-FK `fiscal_document.original_document_id`. Repository helpers in `packages/db/src/repositories/` cover check totals (GST 5% + QST 9.975% on discounted subtotal), largest-remainder splits, order/check creation, recalculation, payment recording, payment-sum-gated check closing, table sessions, published floor layouts, and guest search.
 
-The `maison-orme.dataset` batch (registered last in `defaultSeedBatches`) inserts the deterministic Maison Orme dataset (`mulberry32(hash("MAISON-ORME-2026"))`, `America/Toronto` local times stored UTC, DST-safe, idempotent `on conflict do nothing`): published Salle/Bar/Privé/Terrasse floors with 29 live tables plus Salle v2 draft (D16 x=890) and a training-venue config clone; 3 published menus plus Dîner v2 draft, 40 food items, 10 cocktails, 80 wines (32 by glass, 5 defaults), 8 beer/NA, 10 modifier groups (29 options), 6 stations, 6 joins; 1,200 guests (80 VIP, 540 repeat, 240 allergies, 60 marketing consents, 12 denied); 2,138 reservations (2,100 six-week history with 252 no-shows/68 cancellations + 38 live-day reservations covering 142); 1,266 waitlist entries (227 seated history + 6 live); 2,523 sessions covering 7,560 covers with 7,560 orders, checks, and payments (1,100 split checks, 18,000 items, 247 voids + 95 comps + 38 discounts), 7,560 sandbox fiscal placeholders, 144 86 events, retained KDS tickets, 20 notifications, a shift with 9 section assignments, connected sandbox integration refs, and 47 audit events. Tests: `tests/integration/schema.test.mjs`, `tests/integration/seed-dataset.test.mjs`.
+The `maison-orme.dataset` batch (registered last in `defaultSeedBatches`) inserts the deterministic Maison Orme dataset (`mulberry32(hash("MAISON-ORME-2026"))`, `America/Toronto` local times stored UTC, DST-safe, idempotent `on conflict do nothing`): published Salle/Bar/Privé/Terrasse floors with 29 live tables plus Salle v2 draft (D16 x=890) and a training-venue config clone; 3 published menus plus Dîner v2 draft, 40 food items, 10 cocktails, 80 wines (32 by glass, 5 defaults), 8 beer/NA, 10 modifier groups (29 options), 6 stations, 6 joins; 1,200 guests (80 VIP, 540 repeat, 240 allergies, 60 marketing consents, 12 denied); 2,138 reservations (2,100 six-week history with 252 no-shows/68 cancellations + 38 live-day reservations covering 142); 1,266 waitlist entries (227 seated history + 6 live); 2,523 sessions covering 7,560 covers with 7,560 orders, checks, and payments (1,100 split checks, 18,000 items, 247 voids + 95 comps + 38 discounts), 7,560 sandbox fiscal placeholders, 144 86 events, retained KDS tickets, 20 notifications, a shift with 9 section assignments, connected sandbox integration refs, and 47 audit events. The seed batch is at version 2 (`step-007-maison-orme-v2`): room-scoped section IDs fix the STEP-007 Bar/Terrasse section C collision so Terrasse owns its section and tables never reference another room's section. Tests: `tests/integration/schema.test.mjs`, `tests/integration/seed-dataset.test.mjs`.
+
+### Floor plan editor (STEP-008)
+
+`/floor` is a full-screen manager editor (no manager chrome) backed by `floor.objects` (migration `0004_floor_plan_objects.sql`) and the `FloorsModule` API: `GET/POST /v1/venues/{venueId}/floors`, `GET/PUT/DELETE /v1/venues/{venueId}/floors/{floorId}`, `POST .../publish`, and the SSE stream `.../floors/events`. `GET /floors` serves the latest published version per room; managers pass `?includeDrafts=1` to load drafts/history. `PUT` on a published version is immutable and edits/creates the room's draft (next version) instead, while `POST /publish` validates, publishes, audits `floor.published`, and emits a `floor.published` event; only drafts can be deleted. Validation blocks overlapping tables (rotated AABB), duplicate labels, zero seats, outside-floor tables, and invalid/non-adjacent joins (64 px threshold) with French-localized field errors listing both labels.
+
+The editor uses a Konva canvas (`konva` 10.14.0 + `react-konva` 19.2.7) with token-derived light/dark colors, 8 px dot grid/snap, chairs, shapes, dashed section boundaries, wall/label objects, join connectors, Transformer resize/rotate handles, marquee multi-select, pan, zoom 50–200% + fit, keyboard nudge (1 px / Shift 8 px), Ctrl/Cmd+Z undo/redo (50 steps), Ctrl/Cmd+S save, and Delete confirmation. A 280 px palette (rectangle, round, booth, bar seat, wall, section, label, join + section/table/join lists), 320 px inspector (floor/section/table/object fields, align/distribute, join, delete, notes/switches), and 56 px topbar (`Brouillon`/unsaved dot/`Publié`, version, Enregistrer, Publier) follow DESIGN 9.5 without raw colors or hard-coded copy. Drafts auto-save after a 1.1 s debounce; the publish dialog summarizes sections/tables/seats, shows the live-service warning, blocks on validation errors, saves dirty edits first, and refreshes history/status; version history restores any version as a draft. `Aperçu` opens the host-board preview of the published layout (floor tabs + table list) and refreshes via 2 s polling + SSE within 5 s. Tests: `apps/web/src/features/floor-plan/model.test.ts` (`pnpm --filter web test -- floor-plan`), `tests/integration/floor-plan.test.mjs`, `tests/e2e/floor-plan.spec.ts` (`pnpm test:e2e -- floor-plan`).
 
 ### CI/CD, observability, feature flags, and seed runner (STEP-006)
 
@@ -236,7 +244,7 @@ pnpm infra:ps      # container status
 pnpm infra:logs    # last 100 log lines
 pnpm infra:down    # stop containers (named volumes are kept)
 
-pnpm db:migrate    # apply Drizzle migrations (0000 baseline, 0001 auth/RLS, 0002 feature flags, 0003 core schema)
+pnpm db:migrate    # apply Drizzle migrations (0000 baseline, 0001 auth/RLS, 0002 feature flags, 0003 core schema, 0004 floor overlay)
 pnpm db:seed       # versioned seed runner: baseline + auth fixtures + feature flags + Maison Orme dataset; prints credentials once
 pnpm db:reset      # drop public + drizzle schemas, re-migrate, run the seed runner, print credentials once
 pnpm db:generate   # generate a new migration from packages/db/src/schema.ts

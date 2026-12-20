@@ -2083,9 +2083,10 @@ export async function seedMaisonOrmeDataset(pool: Pool): Promise<MaisonOrmeSeedS
 
 export const maisonOrmeBatch: SeedBatch = {
   key: MAISON_ORME_SEED_KEY,
-  version: 1,
-  checksum: "step-007-maison-orme-v1",
-  description: "Deterministic Maison Orme dataset (floors, menus, guests, 6 weeks of service)",
+  version: 2,
+  checksum: "step-007-maison-orme-v2",
+  description:
+    "Deterministic Maison Orme dataset (floors, menus, guests, 6 weeks of service); v2 scopes floor section ids per room",
   async run({ pool }) {
     const summary = await seedMaisonOrmeDataset(pool);
     return {
