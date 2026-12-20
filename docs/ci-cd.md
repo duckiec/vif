@@ -1,6 +1,6 @@
 # Vif — CI/CD, Environments, Observability, and Seed Runner
 
-> **Status:** Implemented in `STEP-006`. Local verification uses Docker-in-WSL for infrastructure, mock Sentry/OTLP backends, and a local staging rehearsal; real cloud deploys and Sentry/OTLP ingestion require the repository remote, GitHub/Fly.io credentials, and project DSNs/endpoints listed below.
+> **Status:** Implemented in `STEP-006`; `STEP-007` registers the deterministic Maison Orme dataset on the seed runner. Local verification uses Docker-in-WSL for infrastructure, mock Sentry/OTLP backends, and a local staging rehearsal; real cloud deploys and Sentry/OTLP ingestion require the repository remote, GitHub/Fly.io credentials, and project DSNs/endpoints listed below.
 
 ---
 
@@ -12,8 +12,8 @@
 | --- | --- | --- | --- |
 | Required | `lint` | `pnpm lint` | Biome formatting and lint across apps, packages, workflows, and tests |
 | Required | `typecheck` | `pnpm typecheck` | All workspaces + root configs typecheck with strict TypeScript |
-| Required | `unit` | `pnpm test` | Vitest unit/invariant suites (domain, tokens, UI, shells/i18n, observability helpers) |
-| Required | `integration` | `pnpm test:db` | Postgres 16.16 + Redis 7.4.12 service containers; migrations, seed runner, health, auth, RLS, feature flags, observability pipeline |
+| Required | `unit` | `pnpm test` | Vitest unit/invariant suites (domain, tokens, UI, shells/i18n, observability helpers, STEP-007 schema/repository/seed contracts) |
+| Required | `integration` | `pnpm test:db` | Postgres 16.16 + Redis 7.4.12 service containers; migrations, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, observability pipeline |
 | Required | `e2e` | `pnpm test:e2e` | Playwright against the running API + web dev servers (Chromium in CI; installed Edge locally) |
 | Required | `visual` | `pnpm test:visual` | 116 Storybook visual baselines across light/dark at 1×/2× (Chromium in CI; Edge locally) |
 | Required | `build` | `pnpm build` | Turborepo build of all 14 workspaces |
@@ -111,4 +111,4 @@ Migration `0002_feature_flags.sql` adds `feature_flag` (`id`, `tenant_id`, `key`
 - Each batch has `key`, `version`, `checksum`, `description`, and async `run({ db, pool })` returning `{ details?, output? }`.
 - `seed_state` records applied batches. A matching version+checksum is skipped (no-op); a checksum change without bumping the version throws; a higher batch version re-runs and updates the row; a deleted row re-applies only that batch.
 - `details` are persisted and must never contain credentials or PII; one-time `output` (e.g., generated staff passwords/TOTP secret) is returned only when a batch actually applied and printed once by the CLI.
-- Registered batches: `local.baseline` (`STEP-002` marker), `auth.fixtures` (`STEP-005` tenants/venues/21 staff), `feature.flags` (`STEP-006` Maison Orme flags). `STEP-007` registers the full deterministic Maison Orme dataset as additional batches without changing the runner or CLI contract.
+- Registered batches: `local.baseline` (`STEP-002` marker), `auth.fixtures` (`STEP-005` tenants/venues/21 staff), `feature.flags` (`STEP-006` Maison Orme flags), and `maison-orme.dataset` (`STEP-007` deterministic Maison Orme floors, menus, 1,200 guests, reservations/waitlist, and six weeks of operations plus the training-venue config clone). `STEP-007` adds the dataset as one batch without changing the runner or CLI contract.

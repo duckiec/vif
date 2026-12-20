@@ -4,6 +4,7 @@ import type { Database } from "./client.js";
 import { seedState } from "./schema.js";
 import { type AuthSeedResult, authFixturesBatch, printAuthSeedCredentials } from "./seed-auth.js";
 import { featureFlagsBatch } from "./seed-feature-flags.js";
+import { maisonOrmeBatch } from "./seed-maison-orme.js";
 
 export const BASELINE_SEED_KEY = "local.baseline";
 
@@ -62,6 +63,7 @@ export const defaultSeedBatches: ReadonlyArray<SeedBatch> = [
   baselineBatch,
   authFixturesBatch,
   featureFlagsBatch,
+  maisonOrmeBatch,
 ];
 
 function extractAuthOutput(output: unknown): AuthSeedResult | null {

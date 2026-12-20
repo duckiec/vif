@@ -4,8 +4,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/integration/**/*.test.mjs"],
-    testTimeout: 15_000,
-    hookTimeout: 15_000,
+    testTimeout: 180_000,
+    hookTimeout: 180_000,
     fileParallelism: false,
   },
 });

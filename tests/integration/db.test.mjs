@@ -68,7 +68,7 @@ describe("database migrations, RLS, and seed runner (requires `pnpm dev:infra`)"
     );
 
     const second = await runSeedBatches(context, defaultSeedBatches);
-    expect(second).toMatchObject({ applied: 0, skipped: 3, total: 3 });
+    expect(second).toMatchObject({ applied: 0, skipped: 4, total: 4 });
     expect(second.batches.every((batch) => batch.status === "skipped")).toBe(true);
     expect(await snapshotSeedState()).toEqual(before);
   });
@@ -78,7 +78,7 @@ describe("database migrations, RLS, and seed runner (requires `pnpm dev:infra`)"
 
     await pool.query("delete from seed_state where seed_key = $1", [BASELINE_SEED_KEY]);
     const reapplied = await runSeedBatches(context, defaultSeedBatches);
-    expect(reapplied).toMatchObject({ applied: 1, skipped: 2, total: 3 });
+    expect(reapplied).toMatchObject({ applied: 1, skipped: 3, total: 4 });
     expect(reapplied.batches[0]).toMatchObject({
       key: BASELINE_SEED_KEY,
       status: "applied",

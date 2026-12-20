@@ -1,14 +1,26 @@
 import type { Role, SupportedLocale } from "@vif/domain";
+import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   index,
   integer,
   jsonb,
+  check as pgCheck,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+
+/**
+ * Vif database schema (PLAN.md §4). Conventions:
+ * - IDs are stable text keys (`ten_`, `ven_`, `usr_`, ...).
+ * - Money is integer cents in `*_cents` columns; no floats.
+ * - Timestamps are UTC `timestamptz`; venue-local rendering uses the venue timezone.
+ * - Every tenant table has `tenant_id`; every venue-scoped table also has `venue_id`.
+ *   RLS policies in the same migration scope all tenant tables by `app.tenant_id`.
+ */
 
 /**
  * Infrastructure table (not tenant-scoped): records applied seed batches so
@@ -57,6 +69,26 @@ export const venue = pgTable(
 
 export type Venue = typeof venue.$inferSelect;
 export type NewVenue = typeof venue.$inferInsert;
+
+/** Billing/legal entity for a tenant. RLS policy: tenant_id = app.tenant_id. */
+export const legalEntity = pgTable(
+  "legal_entity",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    gstNumber: text("gst_number"),
+    qstNumber: text("qst_number"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("legal_entity_tenant_id_idx").on(table.tenantId)],
+);
+
+export type LegalEntity = typeof legalEntity.$inferSelect;
+export type NewLegalEntity = typeof legalEntity.$inferInsert;
 
 /**
  * Global staff login identity (a person can belong to multiple tenants through
@@ -226,3 +258,1121 @@ export const featureFlag = pgTable(
 
 export type FeatureFlag = typeof featureFlag.$inferSelect;
 export type NewFeatureFlag = typeof featureFlag.$inferInsert;
+
+/**
+ * Floor plan versions (PLAN §4.1). A venue has one published row per room and
+ * may have newer draft versions (`status = 'draft'`, higher `version`) with
+ * cloned sections/tables for editor tests. RLS policy: tenant_id.
+ */
+export const floor = pgTable(
+  "floor",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    width: integer("width").notNull().default(1200),
+    height: integer("height").notNull().default(800),
+    version: integer("version").notNull().default(1),
+    status: text("status").notNull().default("published"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }),
+  },
+  (table) => [
+    uniqueIndex("floor_venue_name_version_idx").on(table.venueId, table.name, table.version),
+    index("floor_venue_id_idx").on(table.venueId),
+    index("floor_tenant_id_idx").on(table.tenantId),
+    pgCheck("floor_dimensions_positive", sql`width > 0 AND height > 0`),
+  ],
+);
+
+export type Floor = typeof floor.$inferSelect;
+export type NewFloor = typeof floor.$inferInsert;
+
+/** Service section within a floor (A Façade, B Arrière, C Bar/Terrasse, D Privé). */
+export const section = pgTable(
+  "section",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    floorId: text("floor_id")
+      .notNull()
+      .references(() => floor.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    color: text("color").notNull().default("stone"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("section_floor_code_idx").on(table.floorId, table.code),
+    index("section_floor_id_idx").on(table.floorId),
+    index("section_venue_id_idx").on(table.venueId),
+  ],
+);
+
+export type Section = typeof section.$inferSelect;
+export type NewSection = typeof section.$inferInsert;
+
+/** Physical table or bar counter. RLS policy: tenant_id. */
+export const table = pgTable(
+  "table",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    floorId: text("floor_id")
+      .notNull()
+      .references(() => floor.id, { onDelete: "cascade" }),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => section.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    seats: integer("seats").notNull(),
+    shape: text("shape").notNull().default("square"),
+    x: integer("x").notNull().default(0),
+    y: integer("y").notNull().default(0),
+    w: integer("w").notNull().default(96),
+    h: integer("h").notNull().default(72),
+    rotation: integer("rotation").notNull().default(0),
+    joinable: boolean("joinable").notNull().default(false),
+    accessible: boolean("accessible").notNull().default(false),
+    status: text("status").notNull().default("available"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (tx) => [
+    uniqueIndex("table_floor_label_idx").on(tx.floorId, tx.label),
+    index("table_floor_id_idx").on(tx.floorId),
+    index("table_section_id_idx").on(tx.sectionId),
+    index("table_venue_id_idx").on(tx.venueId),
+    index("table_tenant_id_idx").on(tx.tenantId),
+    pgCheck("table_seats_positive", sql`seats > 0`),
+    pgCheck("table_dimensions_positive", sql`w > 0 AND h > 0`),
+  ],
+);
+
+export type Table = typeof table.$inferSelect;
+export type NewTable = typeof table.$inferInsert;
+
+/** Joinable table pairing (e.g. D02 ↔ D03, PAT01 ↔ PAT02). */
+export const tableJoin = pgTable(
+  "table_join",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    tableAId: text("table_a_id")
+      .notNull()
+      .references(() => table.id, { onDelete: "cascade" }),
+    tableBId: text("table_b_id")
+      .notNull()
+      .references(() => table.id, { onDelete: "cascade" }),
+    direction: text("direction").notNull().default("horizontal"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("table_join_pair_idx").on(t.tableAId, t.tableBId),
+    index("table_join_venue_id_idx").on(t.venueId),
+  ],
+);
+
+export type TableJoin = typeof tableJoin.$inferSelect;
+export type NewTableJoin = typeof tableJoin.$inferInsert;
+
+/** Guest profile (tenant-scoped CRM record). RLS policy: tenant_id. */
+export const guest = pgTable(
+  "guest",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    phone: text("phone"),
+    email: text("email"),
+    locale: text("locale").$type<SupportedLocale>().notNull().default("fr-CA"),
+    vip: boolean("vip").notNull().default(false),
+    noShowCount: integer("no_show_count").notNull().default(0),
+    visits: integer("visits").notNull().default(0),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
+  },
+  (t) => [
+    index("guest_tenant_name_idx").on(t.tenantId, t.name),
+    index("guest_tenant_phone_idx").on(t.tenantId, t.phone),
+    index("guest_tenant_email_idx").on(t.tenantId, t.email),
+    index("guest_tenant_vip_idx").on(t.tenantId, t.vip),
+  ],
+);
+
+export type Guest = typeof guest.$inferSelect;
+export type NewGuest = typeof guest.$inferInsert;
+
+/** Per-channel, per-purpose consent record (CASL / Law 25). */
+export const guestConsent = pgTable(
+  "guest_consent",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    guestId: text("guest_id")
+      .notNull()
+      .references(() => guest.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull(),
+    purpose: text("purpose").notNull().default("marketing"),
+    granted: boolean("granted").notNull(),
+    source: text("source").notNull().default("seed"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("guest_consent_guest_id_idx").on(t.guestId),
+    index("guest_consent_tenant_channel_idx").on(t.tenantId, t.channel, t.purpose),
+  ],
+);
+
+export type GuestConsent = typeof guestConsent.$inferSelect;
+export type NewGuestConsent = typeof guestConsent.$inferInsert;
+
+export const guestTag = pgTable(
+  "guest_tag",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    guestId: text("guest_id")
+      .notNull()
+      .references(() => guest.id, { onDelete: "cascade" }),
+    tag: text("tag").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("guest_tag_guest_tag_idx").on(t.guestId, t.tag),
+    index("guest_tag_tenant_tag_idx").on(t.tenantId, t.tag),
+  ],
+);
+
+export type GuestTag = typeof guestTag.$inferSelect;
+export type NewGuestTag = typeof guestTag.$inferInsert;
+
+export const guestAllergy = pgTable(
+  "guest_allergy",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    guestId: text("guest_id")
+      .notNull()
+      .references(() => guest.id, { onDelete: "cascade" }),
+    allergen: text("allergen").notNull(),
+    severity: text("severity").notNull().default("moderate"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("guest_allergy_guest_id_idx").on(t.guestId),
+    index("guest_allergy_tenant_allergen_idx").on(t.tenantId, t.allergen),
+  ],
+);
+
+export type GuestAllergy = typeof guestAllergy.$inferSelect;
+export type NewGuestAllergy = typeof guestAllergy.$inferInsert;
+
+/** Kitchen station (bar, garde-manger, chaud, grill, pâtisserie, pass). */
+export const station = pgTable(
+  "station",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    printerId: text("printer_id"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("station_venue_name_idx").on(t.venueId, t.name),
+    index("station_venue_id_idx").on(t.venueId),
+  ],
+);
+
+export type Station = typeof station.$inferSelect;
+export type NewStation = typeof station.$inferInsert;
+
+/** Menu version (Dîner/Brunch/Boissons; v1 published, v2 draft support). */
+export const menu = pgTable(
+  "menu",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    locale: text("locale").$type<SupportedLocale>().notNull().default("fr-CA"),
+    version: integer("version").notNull().default(1),
+    status: text("status").notNull().default("draft"),
+    publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("menu_venue_name_version_locale_idx").on(t.venueId, t.name, t.version, t.locale),
+    index("menu_venue_id_idx").on(t.venueId),
+  ],
+);
+
+export type Menu = typeof menu.$inferSelect;
+export type NewMenu = typeof menu.$inferInsert;
+
+export const category = pgTable(
+  "category",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    menuId: text("menu_id")
+      .notNull()
+      .references(() => menu.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    nameEn: text("name_en"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("category_menu_name_idx").on(t.menuId, t.name),
+    index("category_menu_id_idx").on(t.menuId),
+  ],
+);
+
+export type Category = typeof category.$inferSelect;
+export type NewCategory = typeof category.$inferInsert;
+
+export const menuItem = pgTable(
+  "menu_item",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => category.id, { onDelete: "cascade" }),
+    nameFr: text("name_fr").notNull(),
+    nameEn: text("name_en").notNull(),
+    descriptionFr: text("description_fr").notNull().default(""),
+    descriptionEn: text("description_en").notNull().default(""),
+    priceCents: integer("price_cents").notNull(),
+    costCents: integer("cost_cents").notNull().default(0),
+    taxClass: text("tax_class").notNull().default("prepared_food"),
+    allergens: jsonb("allergens").$type<string[]>().notNull().default([]),
+    dietary: jsonb("dietary").$type<string[]>().notNull().default([]),
+    available: boolean("available").notNull().default(true),
+    stationId: text("station_id").references(() => station.id, { onDelete: "set null" }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
+  },
+  (t) => [
+    index("menu_item_category_id_idx").on(t.categoryId),
+    index("menu_item_venue_id_idx").on(t.venueId),
+    index("menu_item_station_id_idx").on(t.stationId),
+    index("menu_item_tenant_available_idx").on(t.tenantId, t.available),
+    pgCheck("menu_item_price_cents_non_negative", sql`price_cents >= 0 AND cost_cents >= 0`),
+  ],
+);
+
+export type MenuItem = typeof menuItem.$inferSelect;
+export type NewMenuItem = typeof menuItem.$inferInsert;
+
+export const modifierGroup = pgTable(
+  "modifier_group",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    menuItemId: text("menu_item_id")
+      .notNull()
+      .references(() => menuItem.id, { onDelete: "cascade" }),
+    nameFr: text("name_fr").notNull(),
+    nameEn: text("name_en").notNull(),
+    min: integer("min").notNull().default(0),
+    max: integer("max"),
+    required: boolean("required").notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("modifier_group_menu_item_id_idx").on(t.menuItemId),
+    index("modifier_group_tenant_id_idx").on(t.tenantId),
+    pgCheck("modifier_group_min_non_negative", sql`"min" >= 0`),
+  ],
+);
+
+export type ModifierGroup = typeof modifierGroup.$inferSelect;
+export type NewModifierGroup = typeof modifierGroup.$inferInsert;
+
+export const modifierOption = pgTable(
+  "modifier_option",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => modifierGroup.id, { onDelete: "cascade" }),
+    nameFr: text("name_fr").notNull(),
+    nameEn: text("name_en").notNull(),
+    priceDeltaCents: integer("price_delta_cents").notNull().default(0),
+    allergens: jsonb("allergens").$type<string[]>().notNull().default([]),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("modifier_option_group_id_idx").on(t.groupId),
+    index("modifier_option_tenant_id_idx").on(t.tenantId),
+  ],
+);
+
+export type ModifierOption = typeof modifierOption.$inferSelect;
+export type NewModifierOption = typeof modifierOption.$inferInsert;
+
+/**
+ * One seating at a table. Partial unique index enforces invariant 1: at most
+ * one open session per table (AT-FLOOR-08).
+ */
+export const tableSession = pgTable(
+  "table_session",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    tableId: text("table_id")
+      .notNull()
+      .references(() => table.id, { onDelete: "cascade" }),
+    guestId: text("guest_id").references(() => guest.id, { onDelete: "set null" }),
+    covers: integer("covers").notNull().default(1),
+    serverId: text("server_id").references(() => appUser.id, { onDelete: "set null" }),
+    status: text("status").notNull().default("open"),
+    openedAt: timestamp("opened_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    closedAt: timestamp("closed_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("table_session_one_open_per_table_idx").on(t.tableId).where(sql`status = 'open'`),
+    index("table_session_table_status_idx").on(t.tableId, t.status),
+    index("table_session_venue_opened_idx").on(t.venueId, t.openedAt),
+    index("table_session_tenant_id_idx").on(t.tenantId),
+    pgCheck("table_session_covers_positive", sql`covers > 0`),
+  ],
+);
+
+export type TableSession = typeof tableSession.$inferSelect;
+export type NewTableSession = typeof tableSession.$inferInsert;
+
+export const tableStateEvent = pgTable(
+  "table_state_event",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    tableId: text("table_id")
+      .notNull()
+      .references(() => table.id, { onDelete: "cascade" }),
+    sessionId: text("session_id").references(() => tableSession.id, { onDelete: "set null" }),
+    fromState: text("from_state").notNull(),
+    toState: text("to_state").notNull(),
+    actorId: text("actor_id").references(() => appUser.id, { onDelete: "set null" }),
+    reason: text("reason"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("table_state_event_table_time_idx").on(t.tableId, t.occurredAt),
+    index("table_state_event_session_id_idx").on(t.sessionId),
+    index("table_state_event_tenant_id_idx").on(t.tenantId),
+  ],
+);
+
+export type TableStateEvent = typeof tableStateEvent.$inferSelect;
+export type NewTableStateEvent = typeof tableStateEvent.$inferInsert;
+
+export const reservation = pgTable(
+  "reservation",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    guestId: text("guest_id").references(() => guest.id, { onDelete: "set null" }),
+    partySize: integer("party_size").notNull(),
+    startAt: timestamp("start_at", { withTimezone: true, mode: "date" }).notNull(),
+    durationMin: integer("duration_min").notNull().default(105),
+    status: text("status").notNull().default("confirmed"),
+    source: text("source").notNull().default("phone"),
+    tableId: text("table_id").references(() => table.id, { onDelete: "set null" }),
+    notes: text("notes"),
+    seatedAt: timestamp("seated_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("reservation_venue_start_idx").on(t.venueId, t.startAt),
+    index("reservation_guest_id_idx").on(t.guestId),
+    index("reservation_table_id_idx").on(t.tableId),
+    index("reservation_tenant_status_idx").on(t.tenantId, t.status),
+    pgCheck("reservation_party_size_positive", sql`party_size > 0`),
+  ],
+);
+
+export type Reservation = typeof reservation.$inferSelect;
+export type NewReservation = typeof reservation.$inferInsert;
+
+export const waitlistEntry = pgTable(
+  "waitlist_entry",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    guestId: text("guest_id").references(() => guest.id, { onDelete: "set null" }),
+    partySize: integer("party_size").notNull(),
+    quotedMin: integer("quoted_min").notNull(),
+    quotedMax: integer("quoted_max").notNull(),
+    status: text("status").notNull().default("waiting"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    seatedAt: timestamp("seated_at", { withTimezone: true, mode: "date" }),
+  },
+  (t) => [
+    index("waitlist_entry_venue_status_idx").on(t.venueId, t.status, t.createdAt),
+    index("waitlist_entry_guest_id_idx").on(t.guestId),
+    pgCheck("waitlist_entry_party_size_positive", sql`party_size > 0`),
+    pgCheck("waitlist_entry_quote_range", sql`quoted_min > 0 AND quoted_max >= quoted_min`),
+  ],
+);
+
+export type WaitlistEntry = typeof waitlistEntry.$inferSelect;
+export type NewWaitlistEntry = typeof waitlistEntry.$inferInsert;
+
+/** Order header; every order belongs to exactly one session and one check. */
+export const order = pgTable(
+  "order",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    tableSessionId: text("table_session_id")
+      .notNull()
+      .references(() => tableSession.id, { onDelete: "cascade" }),
+    serverId: text("server_id").references(() => appUser.id, { onDelete: "set null" }),
+    status: text("status").notNull().default("open"),
+    channel: text("channel").notNull().default("dine_in"),
+    openedAt: timestamp("opened_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    closedAt: timestamp("closed_at", { withTimezone: true, mode: "date" }),
+  },
+  (t) => [
+    index("order_table_session_id_idx").on(t.tableSessionId),
+    index("order_venue_opened_idx").on(t.venueId, t.openedAt),
+    index("order_server_id_idx").on(t.serverId),
+    index("order_tenant_status_idx").on(t.tenantId, t.status),
+  ],
+);
+
+export type Order = typeof order.$inferSelect;
+export type NewOrder = typeof order.$inferInsert;
+
+export const orderItem = pgTable(
+  "order_item",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => order.id, { onDelete: "cascade" }),
+    menuItemId: text("menu_item_id")
+      .notNull()
+      .references(() => menuItem.id, { onDelete: "restrict" }),
+    seat: integer("seat"),
+    course: text("course").notNull().default("main"),
+    qty: integer("qty").notNull().default(1),
+    status: text("status").notNull().default("sent"),
+    notes: text("notes"),
+    priceCents: integer("price_cents").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("order_item_order_id_idx").on(t.orderId),
+    index("order_item_menu_item_id_idx").on(t.menuItemId),
+    index("order_item_venue_id_idx").on(t.venueId),
+    pgCheck("order_item_qty_positive", sql`qty > 0`),
+    pgCheck("order_item_price_cents_non_negative", sql`price_cents >= 0`),
+  ],
+);
+
+export type OrderItem = typeof orderItem.$inferSelect;
+export type NewOrderItem = typeof orderItem.$inferInsert;
+
+export const orderItemModifier = pgTable(
+  "order_item_modifier",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    orderItemId: text("order_item_id")
+      .notNull()
+      .references(() => orderItem.id, { onDelete: "cascade" }),
+    modifierOptionId: text("modifier_option_id")
+      .notNull()
+      .references(() => modifierOption.id, { onDelete: "restrict" }),
+    priceDeltaCents: integer("price_delta_cents").notNull().default(0),
+  },
+  (t) => [index("order_item_modifier_item_id_idx").on(t.orderItemId)],
+);
+
+export type OrderItemModifier = typeof orderItemModifier.$inferSelect;
+export type NewOrderItemModifier = typeof orderItemModifier.$inferInsert;
+
+/**
+ * Check totals follow PLAN invariants 3:
+ * total_cents = subtotal_cents - discount_cents + tax_cents + service_charge_cents,
+ * tax_cents = gst_cents + qst_cents, and tips stay separate. Enforced by CHECK
+ * constraints; payment balance is enforced by repository `closeCheck`.
+ */
+export const check = pgTable(
+  "check",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => order.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("open"),
+    subtotalCents: integer("subtotal_cents").notNull().default(0),
+    discountCents: integer("discount_cents").notNull().default(0),
+    gstCents: integer("gst_cents").notNull().default(0),
+    qstCents: integer("qst_cents").notNull().default(0),
+    taxCents: integer("tax_cents").notNull().default(0),
+    serviceChargeCents: integer("service_charge_cents").notNull().default(0),
+    tipCents: integer("tip_cents").notNull().default(0),
+    totalCents: integer("total_cents").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    closedAt: timestamp("closed_at", { withTimezone: true, mode: "date" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("check_order_id_key").on(t.orderId),
+    index("check_venue_created_idx").on(t.venueId, t.createdAt),
+    index("check_tenant_status_idx").on(t.tenantId, t.status),
+    pgCheck(
+      "check_total_formula",
+      sql`total_cents = subtotal_cents - discount_cents + tax_cents + service_charge_cents`,
+    ),
+    pgCheck("check_tax_split", sql`tax_cents = gst_cents + qst_cents`),
+    pgCheck(
+      "check_amounts_non_negative",
+      sql`subtotal_cents >= 0 AND discount_cents >= 0 AND gst_cents >= 0 AND qst_cents >= 0 AND tax_cents >= 0 AND service_charge_cents >= 0 AND tip_cents >= 0 AND total_cents >= 0`,
+    ),
+  ],
+);
+
+export type Check = typeof check.$inferSelect;
+export type NewCheck = typeof check.$inferInsert;
+
+export const checkSplit = pgTable(
+  "check_split",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    checkId: text("check_id")
+      .notNull()
+      .references(() => check.id, { onDelete: "cascade" }),
+    seat: integer("seat"),
+    amountCents: integer("amount_cents").notNull(),
+    status: text("status").notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("check_split_check_id_idx").on(t.checkId),
+    pgCheck("check_split_amount_non_negative", sql`amount_cents >= 0`),
+  ],
+);
+
+export type CheckSplit = typeof checkSplit.$inferSelect;
+export type NewCheckSplit = typeof checkSplit.$inferInsert;
+
+export const payment = pgTable(
+  "payment",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    checkId: text("check_id")
+      .notNull()
+      .references(() => check.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    providerRef: text("provider_ref"),
+    amountCents: integer("amount_cents").notNull(),
+    tipCents: integer("tip_cents").notNull().default(0),
+    status: text("status").notNull().default("approved"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("payment_check_id_idx").on(t.checkId),
+    index("payment_venue_created_idx").on(t.venueId, t.createdAt),
+    pgCheck("payment_amounts_non_negative", sql`amount_cents >= 0 AND tip_cents >= 0`),
+  ],
+);
+
+export type Payment = typeof payment.$inferSelect;
+export type NewPayment = typeof payment.$inferInsert;
+
+export const discount = pgTable(
+  "discount",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    checkId: text("check_id")
+      .notNull()
+      .references(() => check.id, { onDelete: "cascade" }),
+    type: text("type").notNull().default("discount"),
+    amountCents: integer("amount_cents").notNull(),
+    reason: text("reason").notNull(),
+    approvedBy: text("approved_by").references(() => appUser.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("discount_check_id_idx").on(t.checkId),
+    index("discount_tenant_type_idx").on(t.tenantId, t.type),
+    pgCheck("discount_amount_non_negative", sql`amount_cents >= 0`),
+  ],
+);
+
+export type Discount = typeof discount.$inferSelect;
+export type NewDiscount = typeof discount.$inferInsert;
+
+export const voidLog = pgTable(
+  "void_log",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    orderItemId: text("order_item_id")
+      .notNull()
+      .references(() => orderItem.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(),
+    actorId: text("actor_id").references(() => appUser.id, { onDelete: "set null" }),
+    approvedBy: text("approved_by").references(() => appUser.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("void_log_order_item_id_idx").on(t.orderItemId),
+    index("void_log_venue_created_idx").on(t.venueId, t.createdAt),
+  ],
+);
+
+export type VoidLog = typeof voidLog.$inferSelect;
+export type NewVoidLog = typeof voidLog.$inferInsert;
+
+export const kdsTicket = pgTable(
+  "kds_ticket",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => order.id, { onDelete: "cascade" }),
+    station: text("station").notNull(),
+    course: text("course").notNull(),
+    status: text("status").notNull().default("fired"),
+    firedAt: timestamp("fired_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    bumpedAt: timestamp("bumped_at", { withTimezone: true, mode: "date" }),
+  },
+  (t) => [
+    index("kds_ticket_venue_status_idx").on(t.venueId, t.status, t.firedAt),
+    index("kds_ticket_order_id_idx").on(t.orderId),
+  ],
+);
+
+export type KdsTicket = typeof kdsTicket.$inferSelect;
+export type NewKdsTicket = typeof kdsTicket.$inferInsert;
+
+export const kdsTicketItem = pgTable(
+  "kds_ticket_item",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => kdsTicket.id, { onDelete: "cascade" }),
+    orderItemId: text("order_item_id")
+      .notNull()
+      .references(() => orderItem.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("fired"),
+    notes: text("notes"),
+  },
+  (t) => [
+    index("kds_ticket_item_ticket_id_idx").on(t.ticketId),
+    index("kds_ticket_item_order_item_id_idx").on(t.orderItemId),
+  ],
+);
+
+export type KdsTicketItem = typeof kdsTicketItem.$inferSelect;
+export type NewKdsTicketItem = typeof kdsTicketItem.$inferInsert;
+
+export const item86 = pgTable(
+  "item_86",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    menuItemId: text("menu_item_id")
+      .notNull()
+      .references(() => menuItem.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true, mode: "date" }),
+    actorId: text("actor_id").references(() => appUser.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    index("item_86_venue_time_idx").on(t.venueId, t.startedAt),
+    index("item_86_menu_item_id_idx").on(t.menuItemId),
+  ],
+);
+
+export type Item86 = typeof item86.$inferSelect;
+export type NewItem86 = typeof item86.$inferInsert;
+
+export const shift = pgTable(
+  "shift",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true, mode: "date" }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true, mode: "date" }).notNull(),
+  },
+  (t) => [index("shift_venue_start_idx").on(t.venueId, t.startsAt)],
+);
+
+export type Shift = typeof shift.$inferSelect;
+export type NewShift = typeof shift.$inferInsert;
+
+export const sectionAssignment = pgTable(
+  "section_assignment",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    shiftId: text("shift_id")
+      .notNull()
+      .references(() => shift.id, { onDelete: "cascade" }),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => section.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    uniqueIndex("section_assignment_unique_idx").on(t.shiftId, t.sectionId, t.userId),
+    index("section_assignment_shift_id_idx").on(t.shiftId),
+  ],
+);
+
+export type SectionAssignment = typeof sectionAssignment.$inferSelect;
+export type NewSectionAssignment = typeof sectionAssignment.$inferInsert;
+
+export const integrationConnection = pgTable(
+  "integration_connection",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    status: text("status").notNull().default("disconnected"),
+    credentialsRef: text("credentials_ref"),
+    lastSyncAt: timestamp("last_sync_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("integration_connection_venue_provider_idx").on(t.venueId, t.provider),
+    index("integration_connection_tenant_id_idx").on(t.tenantId),
+  ],
+);
+
+export type IntegrationConnection = typeof integrationConnection.$inferSelect;
+export type NewIntegrationConnection = typeof integrationConnection.$inferInsert;
+
+export const externalOrder = pgTable(
+  "external_order",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    externalId: text("external_id").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status").notNull().default("received"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("external_order_provider_external_idx").on(t.venueId, t.provider, t.externalId),
+    index("external_order_tenant_id_idx").on(t.tenantId),
+  ],
+);
+
+export type ExternalOrder = typeof externalOrder.$inferSelect;
+export type NewExternalOrder = typeof externalOrder.$inferInsert;
+
+export const syncOutbox = pgTable(
+  "sync_outbox",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    aggregateType: text("aggregate_type").notNull(),
+    aggregateId: text("aggregate_id").notNull(),
+    eventType: text("event_type").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    payloadHash: text("payload_hash").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("sync_outbox_venue_idempotency_idx").on(t.venueId, t.idempotencyKey),
+    index("sync_outbox_venue_status_idx").on(t.venueId, t.status),
+  ],
+);
+
+export type SyncOutbox = typeof syncOutbox.$inferSelect;
+export type NewSyncOutbox = typeof syncOutbox.$inferInsert;
+
+export const syncConflict = pgTable(
+  "sync_conflict",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    entity: text("entity").notNull(),
+    localValue: jsonb("local_value").$type<Record<string, unknown>>().notNull().default({}),
+    remoteValue: jsonb("remote_value").$type<Record<string, unknown>>().notNull().default({}),
+    resolution: text("resolution"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("sync_conflict_venue_time_idx").on(t.venueId, t.createdAt),
+    index("sync_conflict_tenant_id_idx").on(t.tenantId),
+  ],
+);
+
+export type SyncConflict = typeof syncConflict.$inferSelect;
+export type NewSyncConflict = typeof syncConflict.$inferInsert;
+
+/**
+ * Fiscal document reference (immutable placeholders during the pilot; the
+ * certified POS issues the legal bill). `vif_app` receives SELECT + INSERT
+ * only; corrections are new `credit_note` rows.
+ */
+export const fiscalDocument = pgTable(
+  "fiscal_document",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    documentType: text("document_type").notNull().default("invoice"),
+    externalId: text("external_id").notNull(),
+    originalDocumentId: text("original_document_id").references(
+      (): AnyPgColumn => fiscalDocument.id,
+      {
+        onDelete: "set null",
+      },
+    ),
+    payloadHash: text("payload_hash").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("fiscal_document_provider_external_idx").on(t.provider, t.externalId),
+    index("fiscal_document_venue_created_idx").on(t.venueId, t.createdAt),
+    index("fiscal_document_tenant_id_idx").on(t.tenantId),
+    pgCheck("fiscal_document_amount_non_negative", sql`amount_cents >= 0`),
+  ],
+);
+
+export type FiscalDocument = typeof fiscalDocument.$inferSelect;
+export type NewFiscalDocument = typeof fiscalDocument.$inferInsert;
+
+export const notification = pgTable(
+  "notification",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id").references(() => venue.id, { onDelete: "set null" }),
+    guestId: text("guest_id").references(() => guest.id, { onDelete: "set null" }),
+    channel: text("channel").notNull(),
+    template: text("template").notNull(),
+    status: text("status").notNull().default("queued"),
+    providerRef: text("provider_ref"),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    sentAt: timestamp("sent_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("notification_guest_id_idx").on(t.guestId),
+    index("notification_venue_id_idx").on(t.venueId),
+    index("notification_tenant_status_idx").on(t.tenantId, t.status),
+  ],
+);
+
+export type Notification = typeof notification.$inferSelect;
+export type NewNotification = typeof notification.$inferInsert;

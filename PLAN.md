@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress — `STEP-001` through `STEP-006` complete (2026-12-19).
+> **Status:** In progress — `STEP-001` through `STEP-007` complete (2026-12-19).
 > **Current milestone:** M0 — Foundation.
-> **CURRENT STEP:** `STEP-007 — Core schema and migrations`.
+> **CURRENT STEP:** `STEP-008 — Floor plan editor`.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M0 — Foundation                     |
-| Completed  | `STEP-001`–`STEP-006` (2026-12-19) |
-| Current    | `STEP-007`                          |
+| Completed  | `STEP-001`–`STEP-007` (2026-12-19) |
+| Current    | `STEP-008`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1356,7 +1356,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 004 | App shells and i18n               | M0        |    1 |   1d | 003           | `DONE`        | 2026-12-19 |
 | 005 | Auth, tenancy, RBAC               | M0        |    2 |   2d | 002           | `DONE`        | 2026-12-19 |
 | 006 | CI/CD, observability, seed        | M0        |    2 |   1d | 001, 002      | `DONE`        | 2026-12-19 |
-| 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `TODO`        | —          |
+| 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `DONE`        | 2026-12-19 |
 | 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `TODO`        | —          |
 | 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `TODO`        | —          |
 | 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `TODO`        | —          |
@@ -1587,7 +1587,7 @@ curl https://staging.api.vif.app/health
 
 #### STEP-007 — Core schema and migrations
 
-- **Milestone:** M0 · **Week:** 2 · **Estimate:** 2 days · **Depends on:** 002, 005 · **Status:** `TODO`
+- **Milestone:** M0 · **Week:** 2 · **Estimate:** 2 days · **Depends on:** 002, 005 · **Status:** `DONE` · Completed 2026-12-19
 
 **Objective:** Implement the MVP data model, invariants, and repository helpers.
 
@@ -1595,11 +1595,11 @@ curl https://staging.api.vif.app/health
 
 **Acceptance criteria:**
 
-- [ ] All MVP entities exist with FKs and indexes.
-- [ ] RLS enabled on every tenant table.
-- [ ] One-open-session and payment-sum invariants enforced in DB or service.
-- [ ] Migrations run forward and reset cleanly.
-- [ ] Seed produces a usable Maison Orme dataset.
+- [x] All MVP entities exist with FKs and indexes.
+- [x] RLS enabled on every tenant table.
+- [x] One-open-session and payment-sum invariants enforced in DB or service.
+- [x] Migrations run forward and reset cleanly.
+- [x] Seed produces a usable Maison Orme dataset.
 
 **Verification:**
 
@@ -1608,6 +1608,8 @@ pnpm db:migrate
 pnpm db:seed
 pnpm test:db
 ```
+
+**Completed (2026-12-19):** `packages/db/src/schema.ts` and generated migration `0003_core_schema.sql` add the 38 core domain tables (47 tables total with baseline/auth/feature flags): `legal_entity`, `floor`, `section`, `table`, `table_join`, `table_session`, `table_state_event`, `reservation`, `waitlist_entry`, `guest`, `guest_consent`, `guest_tag`, `guest_allergy`, `menu`, `category`, `menu_item`, `modifier_group`, `modifier_option`, `order`, `order_item`, `order_item_modifier`, `check`, `check_split`, `payment`, `discount`, `void_log`, `kds_ticket`, `kds_ticket_item`, `station`, `item_86`, `shift`, `section_assignment`, `integration_connection`, `external_order`, `sync_outbox`, `sync_conflict`, `fiscal_document`, and `notification` (`user` maps to existing `app_user`; `fiscal_document.original_document_id` is a self-FK). Every new table carries `tenant_id` (venue-scoped tables also `venue_id`), FKs and indexes, integer-cent money columns, `timestamptz` timestamps, forced RLS policies scoped by transaction-local `app.tenant_id`, and `vif_app` grants; `fiscal_document` is append-only (SELECT+INSERT only). Invariants: partial unique index `table_session_one_open_per_table_idx` on `table_session(table_id) WHERE status = 'open'`, CHECK constraints `check_total_formula` (`total = subtotal - discount + tax + service_charge`), `check_tax_split` (`tax = gst + qst`), and nonnegative amount checks. The repository layer (`packages/db/src/repositories/{checks,errors,floors,guests,sessions}.ts`) exports `calculateCheckTotals` (GST 5% + QST 9.975% on discounted subtotal, service charge additive, tips separate), `allocateSplit` (largest-remainder), `createOrderWithCheck`, `recalculateCheckTotals`, `recordPayment`, `sumCheckPayments`, `closeCheck` (requires approved payments to equal the check total before closing the check/order/session and marking the table dirty), `openTableSession`/`closeTableSession`/`listOpenSessions`, `listPublishedFloors`/`getFloorLayout`, `searchGuests`, and mapped errors (`SessionAlreadyOpenError`, `CheckAlreadyClosedError`, `CheckNotFoundError`, `PaymentBalanceError`). The `maison-orme.dataset` seed batch is registered last in `defaultSeedBatches` and generates the deterministic Maison Orme dataset with `mulberry32(hash("MAISON-ORME-2026"))`, timestamps built in `America/Toronto` and stored UTC (2027-03-14 DST verified), and `on conflict do nothing` inserts: published Salle/Bar/Privé/Terrasse floors plus Salle v2 draft (D16 x=890) and a training-venue config clone, 3 published menus plus Dîner v2 draft (Saumon 36,00 $ vs 34,00 $), 40 food items/10 cocktails/80 wines (32 by glass, 5 defaults)/8 beer-NA, 10 modifier groups with 29 options, 6 stations, 6 table joins, 1,200 guests (80 VIP, 540 repeat, 240 with allergy, 60 marketing consents — 40 email/20 SMS — and 12 denied), 2,138 reservations (2,100 six-week history with 252 no-shows and 68 cancellations plus 38 live-day reservations/142 covers), 1,266 waitlist entries (1,260 history with 227 seated plus 6 live), 2,523 table sessions/7,560 covers, 7,560 orders/checks/payments (82% Moneris card, 18% cash; 1,100 split checks), 18,000 order items, 247 void logs + 95 comps + 38 discounts, 144 86 events, 7,560 append-only fiscal placeholders, 10,755 KDS tickets/13,231 ticket items over the retained last 30 days, 20 notifications, one dinner shift with 9 section assignments, connected sandbox integration refs, and 47 audit events. Evidence: `pnpm lint` (306 files), `pnpm typecheck` (20/20 + root), `pnpm test` (135/135 across 13 files including new STEP-007 smoke contract tests), `pnpm test:db` (39/39 across 8 files including `schema.test.mjs` and `seed-dataset.test.mjs`), `pnpm db:migrate`/`pnpm db:seed` idempotent (four batches skip on version+checksum; reset re-applies), `pnpm db:reset` clean rebuild, and `pnpm build` (14/14 tasks).
 
 ---
 
@@ -2674,6 +2676,10 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-19 | Sentry/OTLP verified with local mock backends | No cloud DSN/collector exists locally; `pnpm test:observability` runs real API instrumentation against local HTTP Sentry/OTLP mocks and docs list production secrets; browser Sentry is dynamically imported only when a DSN is configured to keep First Load JS at 103 kB | Agent |
 | 2026-12-19 | Feature flags are tenant rows with venue overrides in `rules.venues` | Matches PLAN §4.1 `feature_flag(tenant_id, key, enabled, rules)` and BR-A-05 without a nullable venue column; migration 0002 adds forced RLS and `vif_app` grants; the API evaluates the override for the requested venue | Agent |
 | 2026-12-19 | Seed runner uses versioned batches with checksum guard and one-time output | `local.baseline`/`auth.fixtures`/`feature.flags` skip on applied version+checksum, reject checksum drift, re-run deleted rows, and never persist credentials in `seed_state`; STEP-007 registers the Maison Orme dataset on the same runner | Agent |
+| 2026-12-19 | Core domain tables reuse `app_user` and enforce tenant RLS in migration 0003 | PLAN `user` maps to the existing `app_user` auth table; each of the 38 new domain tables carries `tenant_id` (plus `venue_id` when venue-scoped) with forced RLS via `vif_app`, and `fiscal_document` grants SELECT+INSERT only to keep fiscal placeholders immutable | Agent |
+| 2026-12-19 | One-open-session and payment balance invariants enforced in DB + repository | Partial unique index `table_session_one_open_per_table_idx` on `table_session(table_id) WHERE status='open'` blocks duplicate open sessions; CHECK constraints enforce check tax/total formulas and nonnegative amounts; `closeCheck` rejects closing until non-declined payments sum exactly to the check total | Agent |
+| 2026-12-19 | Deterministic Maison Orme seed covers live + training config in one batch | `maison-orme.dataset` uses `mulberry32(hash("MAISON-ORME-2026"))` in `America/Toronto` (stored UTC, DST-safe), inserts idempotently with `on conflict do nothing`, clones published config into `ven_maison_orme_training`, keeps fiscal documents as sandbox placeholders, and stores no real fiscal numbers or credentials | Agent |
+| 2026-12-19 | Floor versions are rows (`floor.status` draft/published + unique `(venue_id, name, version)`) | Salle v2 draft clones sections/tables with D16 moved to x=890 for STEP-008 editor tests while published v1 stays intact; avoids a separate floor-version table before the editor exists | Agent |
 
 **Open decisions**
 

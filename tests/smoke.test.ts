@@ -1434,3 +1434,245 @@ describe("STEP-006 CI/CD, observability, feature flags, and seed runner", () => 
     expect(read("packages/db/src/seed.ts")).not.toContain("credentials (printed once");
   });
 });
+
+describe("STEP-007 core schema, repositories, and Maison Orme seed", () => {
+  const tenantTables = [
+    "tenant",
+    "venue",
+    "legal_entity",
+    "app_user",
+    "membership",
+    "invite",
+    "auth_session",
+    "feature_flag",
+    "floor",
+    "section",
+    "table",
+    "table_join",
+    "table_session",
+    "table_state_event",
+    "reservation",
+    "waitlist_entry",
+    "guest",
+    "guest_consent",
+    "guest_tag",
+    "guest_allergy",
+    "menu",
+    "category",
+    "menu_item",
+    "modifier_group",
+    "modifier_option",
+    "order",
+    "order_item",
+    "order_item_modifier",
+    "check",
+    "check_split",
+    "payment",
+    "discount",
+    "void_log",
+    "kds_ticket",
+    "kds_ticket_item",
+    "station",
+    "item_86",
+    "shift",
+    "section_assignment",
+    "integration_connection",
+    "external_order",
+    "sync_outbox",
+    "sync_conflict",
+    "fiscal_document",
+    "audit_event",
+    "notification",
+  ];
+
+  it("defines every MVP entity with Drizzle tables, FKs, indexes, and check constraints", () => {
+    const schema = read("packages/db/src/schema.ts");
+    const declaredTables = new Set(
+      [...schema.matchAll(/pgTable\(\s*"([a-z0-9_]+)"/g)].map((match) => match[1]),
+    );
+    for (const table of tenantTables) {
+      expect(declaredTables.has(table), `missing pgTable(${table})`).toBe(true);
+    }
+    expect(schema).toContain("table_session_one_open_per_table_idx");
+    expect(schema).toContain(".where(sql`status = 'open'`)");
+    expect(schema).toContain("pgCheck");
+    expect(schema).toContain('"check_total_formula"');
+    expect(schema).toContain('"check_tax_split"');
+    expect(schema).toContain('"check_amounts_non_negative"');
+    expect(schema).toContain("primaryKey");
+    expect(schema).toContain("uniqueIndex");
+    expect(schema).toContain("index(");
+    expect(schema).toContain("AnyPgColumn");
+    expect(schema).not.toMatch(/\b(numeric|real|doublePrecision)\(/);
+    expect(schema).toMatch(/integer\("[a-z_]+_cents"\)/);
+    expect(schema).toMatch(/timestamp\("[a-z_]+", \{ withTimezone: true, mode: "date" \}\)/);
+
+    const migration = read("packages/db/migrations/0003_core_schema.sql");
+    expect(migration).toContain('CREATE TABLE "fiscal_document"');
+    expect(migration).toContain(
+      'CREATE UNIQUE INDEX "table_session_one_open_per_table_idx" ON "table_session" USING btree ("table_id") WHERE status = \'open\'',
+    );
+    expect(migration).toContain('CONSTRAINT "check_total_formula" CHECK');
+    expect(migration).toContain('CONSTRAINT "check_tax_split" CHECK');
+    expect(migration).toContain("FOREIGN KEY");
+    expect(migration).toContain("CREATE INDEX");
+    const journal = readJson<{ entries: Array<{ tag: string }> }>(
+      "packages/db/migrations/meta/_journal.json",
+    );
+    expect(journal.entries.map((entry) => entry.tag)).toEqual(
+      expect.arrayContaining([
+        "0000_baseline",
+        "0001_auth_tenancy_rbac",
+        "0002_feature_flags",
+        "0003_core_schema",
+      ]),
+    );
+  });
+
+  it("enables and forces tenant RLS on all core tables and keeps fiscal_document append-only", () => {
+    const migration = read("packages/db/migrations/0003_core_schema.sql");
+    const newTables = tenantTables.filter(
+      (table) =>
+        ![
+          "tenant",
+          "venue",
+          "app_user",
+          "membership",
+          "invite",
+          "auth_session",
+          "audit_event",
+          "feature_flag",
+        ].includes(table),
+    );
+    for (const table of newTables) {
+      expect(migration, `${table} create`).toContain(`CREATE TABLE "${table}"`);
+      expect(migration, `${table} enable RLS`).toContain(
+        `ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY`,
+      );
+      expect(migration, `${table} force RLS`).toContain(
+        `ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY`,
+      );
+      expect(migration, `${table} policy`).toContain(
+        `CREATE POLICY "${table}_tenant_isolation" ON "${table}"`,
+      );
+      expect(migration, `${table} tenant setting`).toContain(
+        `USING ("tenant_id" = current_setting('app.tenant_id', true))`,
+      );
+      expect(migration, `${table} grant`).toContain(
+        table === "fiscal_document"
+          ? `GRANT SELECT, INSERT ON "fiscal_document" TO vif_app`
+          : `GRANT SELECT, INSERT, UPDATE, DELETE ON "${table}" TO vif_app`,
+      );
+    }
+    expect(migration).not.toContain('UPDATE ON "fiscal_document"');
+    expect(migration).not.toContain('DELETE ON "fiscal_document"');
+    const schema = read("packages/db/src/schema.ts");
+    expect(schema).toContain('"fiscal_document"');
+    expect(schema).toContain('"original_document_id"');
+  });
+
+  it("ships the repository layer with money, split, session, check, and guest helpers", () => {
+    for (const file of [
+      "packages/db/src/repositories/errors.ts",
+      "packages/db/src/repositories/floors.ts",
+      "packages/db/src/repositories/sessions.ts",
+      "packages/db/src/repositories/checks.ts",
+      "packages/db/src/repositories/guests.ts",
+      "packages/db/src/repositories/index.ts",
+      "tests/integration/schema.test.mjs",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    const index = read("packages/db/src/index.ts");
+    expect(index).toContain('export * from "./repositories/index.js"');
+    expect(index).toContain('export * from "./seed-maison-orme.js"');
+
+    const errors = read("packages/db/src/repositories/errors.ts");
+    for (const name of [
+      "RepositoryError",
+      "SessionAlreadyOpenError",
+      "CheckAlreadyClosedError",
+      "CheckNotFoundError",
+      "PaymentBalanceError",
+    ]) {
+      expect(errors, name).toContain(name);
+    }
+    const checks = read("packages/db/src/repositories/checks.ts");
+    for (const contract of [
+      "GST_RATE = 0.05",
+      "QST_RATE = 0.09975",
+      "calculateCheckTotals",
+      "allocateSplit",
+      "createOrderWithCheck",
+      "recalculateCheckTotals",
+      "recordPayment",
+      "sumCheckPayments",
+      "closeCheck",
+      "PaymentBalanceError",
+      "for update",
+    ]) {
+      expect(checks, contract).toContain(contract);
+    }
+    const sessions = read("packages/db/src/repositories/sessions.ts");
+    for (const contract of [
+      "openTableSession",
+      "closeTableSession",
+      "listOpenSessions",
+      "table_session_one_open_per_table_idx",
+      "SessionAlreadyOpenError",
+    ]) {
+      expect(sessions, contract).toContain(contract);
+    }
+    expect(read("packages/db/src/repositories/floors.ts")).toContain("listPublishedFloors");
+    expect(read("packages/db/src/repositories/floors.ts")).toContain("getFloorLayout");
+    expect(read("packages/db/src/repositories/guests.ts")).toContain("searchGuests");
+    expect(read("packages/db/src/repositories/guests.ts")).toContain("ilike");
+  });
+
+  it("runs the deterministic Maison Orme dataset through the seeded versioned runner", () => {
+    for (const file of [
+      "packages/db/src/seed-maison-orme.ts",
+      "packages/db/src/seed-maison-orme-data.ts",
+      "tests/integration/seed-dataset.test.mjs",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    const data = read("packages/db/src/seed-maison-orme-data.ts");
+    expect(data).toContain("MAISON-ORME-2026");
+    expect(data).toContain("mulberry32");
+    expect(data).not.toContain("Math.random");
+    for (const contract of [
+      "generateWineLabels",
+      "buildVenueConfig",
+      "localDateTime",
+      "NAMED_GUESTS",
+      "MODIFIER_GROUPS_BY_ITEM",
+    ]) {
+      expect(data, contract).toContain(contract);
+    }
+    expect(data).toContain("zone");
+    expect(data).toContain("America/Toronto");
+    expect(data).toContain("Salle");
+    expect(data).toContain("Terrasse");
+    expect(data).toContain("D16");
+
+    const seed = read("packages/db/src/seed-maison-orme.ts");
+    expect(seed).toContain('MAISON_ORME_SEED_KEY = "maison-orme.dataset"');
+    expect(seed).toContain("seedMaisonOrmeDataset");
+    expect(seed).toContain("maisonOrmeBatch");
+    expect(seed).toContain("calculateCheckTotals");
+    expect(seed).toContain("allocateSplit");
+    expect(seed).toContain("on conflict do nothing");
+    expect(seed).toContain("ven_maison_orme_training");
+    expect(seed).toContain("fiscal_document");
+    expect(seed).toContain("vault://local-sandbox/");
+    expect(seed).not.toContain("Math.random");
+    expect(seed).not.toMatch(/admin123|password\s*[:=]\s*["'][^"']+["']/i);
+
+    const runner = read("packages/db/src/seed.ts");
+    expect(runner).toContain("maisonOrmeBatch");
+    expect(runner.indexOf("maisonOrmeBatch")).toBeGreaterThan(runner.indexOf("featureFlagsBatch"));
+    expect(runner).toContain("baselineBatch");
+    expect(runner).toContain("authFixturesBatch");
+  });
+});
