@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import type { DestinationStream } from "pino";
 import { AppModule } from "./app.module.js";
+import { registerCors } from "./cors.js";
 import { resolveApiConfig } from "./env.js";
 import { createLogger, PinoNestLogger } from "./observability/logger.js";
 import { registerRequestObservability } from "./observability/request-observability.js";
@@ -34,6 +35,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<NestFas
   );
 
   const fastify = app.getHttpAdapter().getInstance();
+  registerCors(fastify);
   registerRequestObservability(fastify, { logger, telemetry });
   fastify.addHook("onClose", async () => {
     await telemetry.shutdown();

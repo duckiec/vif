@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress — `STEP-001` through `STEP-008` complete (2026-12-19).
-> **Current milestone:** M0 — Foundation.
-> **CURRENT STEP:** `STEP-009 — Host board`.
+> **Status:** In progress - `STEP-001` through `STEP-009` complete (2026-12-20).
+> **Current milestone:** M1 - Core Domain.
+> **CURRENT STEP:** `STEP-010 - Reservation engine`.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -74,9 +74,9 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | Field      | Value                               |
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
-| Milestone  | M0 — Foundation                     |
-| Completed  | `STEP-001`–`STEP-008` (2026-12-19) |
-| Current    | `STEP-009`                          |
+| Milestone  | M1 — Core Domain                    |
+| Completed  | `STEP-001`–`STEP-009` (2026-12-20) |
+| Current    | `STEP-010`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1358,7 +1358,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 006 | CI/CD, observability, seed        | M0        |    2 |   1d | 001, 002      | `DONE`        | 2026-12-19 |
 | 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `DONE`        | 2026-12-19 |
 | 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `DONE`        | 2026-12-19 |
-| 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `TODO`        | —          |
+| 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `DONE`        | 2026-12-20 |
 | 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `TODO`        | —          |
 | 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `TODO`        | —          |
 | 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `TODO`        | —          |
@@ -1644,7 +1644,7 @@ pnpm test:e2e -- floor-plan
 
 #### STEP-009 — Host board
 
-- **Milestone:** M1 · **Week:** 3 · **Estimate:** 2 days · **Depends on:** 007, 008 · **Status:** `TODO`
+- **Milestone:** M1 · **Week:** 3 · **Estimate:** 2 days · **Depends on:** 007, 008 · **Status:** `DONE` · **Completed:** 2026-12-20
 
 **Objective:** Give the host a live, readable room view with seating, waitlist, and reservations.
 
@@ -1652,11 +1652,11 @@ pnpm test:e2e -- floor-plan
 
 **Acceptance criteria:**
 
-- [ ] All tables render with state, covers, server, elapsed time.
-- [ ] Seat, transfer, and merge work with audit.
-- [ ] Waitlist and reservations are visible side by side.
-- [ ] Optimistic updates reconcile with server.
-- [ ] Readable at 1.5 m; 44pt targets.
+- [x] All tables render with state, covers, server, elapsed time.
+- [x] Seat, transfer, and merge work with audit.
+- [x] Waitlist and reservations are visible side by side.
+- [x] Optimistic updates reconcile with server.
+- [x] Readable at 1.5 m; 44pt targets.
 
 **Verification:**
 
@@ -1664,6 +1664,8 @@ pnpm test:e2e -- floor-plan
 pnpm --filter tablet test -- host
 pnpm test:e2e -- host-board
 ```
+
+**Completed (2026-12-20):** `apps/api/src/host-board/` (`HostBoardModule`) exposes `GET /v1/venues/{venueId}/host-board` (optional `?date=YYYY-MM-DD` service day in venue time), `GET .../host-board/events` (authenticated SSE stream emitting `host_board.updated` after commit through an in-process fan-out ready for STEP-014 Socket.IO/Redis), and `POST .../host-board/seat|transfer|merge|block`. Every route enforces auth, venue access, RLS (`withAppContext`), and the RBAC matrix (`view_host_board` read for server/bartender; `seat_transfer_merge_tables` for host/manager/owner); a dev-aware CORS allow-list (`VIF_CORS_ORIGINS`; loopback origins allowed outside production) enables the Expo web tablet. The snapshot returns venue/service date/server time/17:00–22:00 service window, latest published floors with sections/joins/objects and dynamic table tiles (effective state, DB status, covers, server + initials, guest, check total, timer elapsed/tone, block reason, attached reservation), reservation timeline items with party/source/table/VIP/allergies, waiting waitlist entries ordered longest-wait first, server roster, per-section balance (assigned servers, tables/seats, open tables/covers, reserved covers), summary counts, and 15-minute pacing slots; section assignments and the automatic seating server come from shifts on the service date. Seating locks the table, rejects dirty/cleaning/blocked tables and duplicate open sessions with structured 409 codes, opens `table_session` + `order` + `check` atomically, converts a confirmed reservation or waiting waitlist entry (recording `seated_at` and actual wait), sets `seated`, logs `table_state_event` + `table.session.opened`; transfer locks both tables, moves session and check atomically, marks the old table dirty, updates the seated reservation, and audits `table.session.transferred`; merge locks tables/sessions/orders/checks, rejects payments/check splits/closed checks with `merge_payments_exist`/`merge_check_split`/`merge_check_closed`, moves order items into the target check, preserves/recalculates totals, sums covers, marks the source session `merged` and source table dirty, and audits `table.session.merged`; block requires a ≥3-character reason plus host/manager/owner role, rejects open sessions, stores the reason on a state event, audits `table.blocked`/`table.unblocked`, and unblocks to available. No schema migration was required: all state uses existing tables and the partial unique session index. The Expo host tab (`apps/tablet`) adds device sign-in through the existing password/TOTP API with an AsyncStorage-persisted token, `HostBoardView` with pure optimistic helpers (`apps/tablet/src/features/host/model.ts`), fit-to-viewport floor canvas + floor tabs + section balance chips + dashed boundaries/walls/labels, state-toned `TableTile` (full border/tint + icon + French/English label, 13 px table label, cover dots, server + covers, tabular timer with amber `Bientôt` at 80% / red `Dépassé` at 100%, 56 px min height and 44 px controls), `RoomRibbon` reservation timeline + pacing strip + 72→40 px collapse, side-by-side `ReservationsRail` (search + 30-minute slots + source/table/allergy/VIP/status) and `WaitlistRail` (quote ranges, overdue amber label, 30 s clock) at 1194 px (tabbed below), right context rail, bottom action bar, sync pill (online/syncing/offline), skeleton/offline/error/empty states, and seat/transfer/merge/block sheets with server-conflict explanations. The hook reconciles optimistic snapshots via forced refresh after each mutation, rolls back on failure, consumes the authenticated fetch SSE stream, and polls every 1 s as fallback. Tests: `apps/tablet/src/features/host/model.test.ts` (`pnpm --filter tablet test -- host`, 11 tests: timer thresholds, server-clock elapsed, waitlist overdue/sorting, slot grouping, optimistic seat/transfer/merge/block, derived counts), `tests/integration/host-board.test.mjs` (5 API tests: auth/venue/RBAC/CORS/snapshot, AT-FLOOR-07/08/09/10/11/12/13/17, transfer/merge/block atomicity, audit, timer tones), `tests/e2e/host-board.spec.ts` (`pnpm test:e2e -- host-board`, 4 tests against API + Expo web: 1194x834 no-scroll 16-tile Salle layout with ≥13 px labels and ≥44/56 px targets, reservations and waitlist side by side, optimistic seat → transfer → merge → block/unblock with audit, mocked 409 rollback + retry reconciliation, second-device event-stream update <1 s), and STEP-009 smoke contracts. Evidence: `pnpm lint` (355 files), `pnpm typecheck` (20/20 + root), `pnpm test` (169/169 across 15 files), `pnpm --filter tablet test -- host` (11/11), `pnpm test:db` (48/48 across 10 files), `pnpm test:e2e -- host-board` (4/4 against fresh servers), `pnpm build` (14/14 tasks), `pnpm db:migrate`/`pnpm db:seed` idempotent (0 applied, 4 skipped; no schema/seed changes).
 
 ---
 
@@ -2689,6 +2691,9 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-19 | Floor publish validation covers geometry/labels/seats/joins and reports labeled RFC 7807 errors | Server and client share the same rules: rotated-AABB overlap, case-insensitive duplicate labels, zero seats, out-of-floor bounds, self/missing/duplicate joins, and non-adjacent joins (64 px edge gap threshold); draft save still allows overlap/bounds/non-adjacency so the editor can show them, while DB/structural errors block save. Section-without-server validation waits for shift assignment because sections have no server FK | Agent |
 | 2026-12-19 | STEP-008 seed repair scopes floor section IDs per room and bumps `maison-orme.dataset` to v2 | STEP-007 section IDs collided for Bar and Terrasse (both code C), dropping the Terrasse section and linking patio tables to the Bar section; IDs now include `floorKey`, Terrasse owns its section C, seed tests assert no cross-room table/section links, and the batch advances to version 2/checksum `step-007-maison-orme-v2` | Agent |
 | 2026-12-19 | Floor device notifications use an SSE stream + preview polling; preview is the STEP-008 host-board renderer | `GET /v1/venues/{venueId}/floors/events` emits `floor.published` after commit through an in-process fan-out (STEP-014 can bridge it to Socket.IO/Redis), while the `Aperçu` host-board preview polls every 2 s and consumes SSE so devices refresh within 5 s; live iPad host board state/seating actions remain STEP-009 | Agent |
+| 2026-12-20 | Host board mutations reuse existing domain tables and add no migration | Seating atomically opens `table_session` + `order` + `check`; transfer moves the session/check and marks the old table dirty; merge preserves the target order/check, moves items, recalculates totals, marks the source session `merged` and table dirty while rejecting payments/check splits/closed checks; blocking stores its reason in `table_state_event`; existing row locks and the partial unique index enforce one open session. Audit actions are `table.session.opened`, `table.session.transferred`, `table.session.merged`, `table.blocked`, and `table.unblocked` | Agent |
+| 2026-12-20 | Host device sync uses an authenticated fetch SSE stream + 1 s poll with optimistic reconciliation | `GET /v1/venues/{venueId}/host-board/events` emits `host_board.updated` after commit via an in-process fan-out; the tablet reads it through fetch streaming with a bearer header (no token in URLs) and falls back to 1 s polling, synchronizing a second device under 1 s on LAN until STEP-014 replaces it with Socket.IO/Redis. Tablet auth persists the existing session token in AsyncStorage, and CORS allows configured `VIF_CORS_ORIGINS` or loopback origins outside production for the Expo web shell | Agent |
+| 2026-12-20 | 1194x834 host board shows reservations and waitlist side by side with an overlay context rail | The tablet keeps both rails visible at ≥1194 px (tabbed below) and fits all 16 Salle tables in the viewport without scroll at ≥13 px labels and ≥56 px tiles; the selected table/party context rail overlays the right edge so the published room never reflows, while the bottom action bar presents the state-dependent primary action. Pure helpers cover timer thresholds (80%/100%), waitlist overdue sorting, 30-minute slot grouping, and optimistic seat/transfer/merge/block; cover dots, state icons/labels, timer icons/labels, and section chips avoid color-only meaning | Agent |
 
 **Open decisions**
 

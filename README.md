@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress — `STEP-001` through `STEP-008` complete (2026-12-19).
-> **Next step:** `STEP-009 — Host board`.
+> **Status:** In progress — `STEP-001` through `STEP-009` complete (2026-12-20).
+> **Next step:** `STEP-010 — Reservation engine`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -12,7 +12,7 @@
 
 ## What this repository is
 
-This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, GitHub Actions CI/CD, local Docker stack, Drizzle migrations/versioned seed runner, the API health endpoint, structured pino logs, OpenTelemetry traces, Sentry error reporting, tenant/venue feature flags, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, secure auth, tenancy, and RBAC, the full MVP domain schema with forced RLS and repository helpers, the deterministic Maison Orme dataset, and the Konva floor plan editor with draft/publish/history/preview exist now; the live host board arrives in `STEP-009`.
+This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, GitHub Actions CI/CD, local Docker stack, Drizzle migrations/versioned seed runner, the API health endpoint, structured pino logs, OpenTelemetry traces, Sentry error reporting, tenant/venue feature flags, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, secure auth, tenancy, and RBAC, the full MVP domain schema with forced RLS and repository helpers, the deterministic Maison Orme dataset, the Konva floor plan editor with draft/publish/history/preview, and the live iPad host board with seating, transfer, merge, blocking, waitlist, and reservation timeline exist now.
 
 | File                                                     | What it is                                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -108,10 +108,10 @@ Architecture, data model, API, and events: `PLAN.md` §3–§5.
 ```text
 apps/
   web/          Next.js manager, public booking, QR menu, floor editor (STEP-004, STEP-008 DONE)
-  tablet/       Expo host + server app for iPad/iPhone     (STEP-004 DONE)
+  tablet/       Expo host + server app for iPad/iPhone     (STEP-004, STEP-009 DONE)
   kds/          Vite kitchen display                       (STEP-004 DONE)
   hub/          Venue hub: Fastify, local DB, printing     (STEP-020)
-  api/          NestJS + Fastify cloud API, /health, /v1/auth, observability, feature flags, floors (STEP-002, STEP-005, STEP-006, STEP-008 DONE)
+  api/          NestJS + Fastify cloud API, /health, /v1/auth, observability, feature flags, floors, host board (STEP-002, STEP-005, STEP-006, STEP-008, STEP-009 DONE)
 packages/
   db/           Drizzle schema, migrations, repositories, seed runner, pool (STEP-002, STEP-005, STEP-006, STEP-007, STEP-008 DONE)
   domain/       RBAC matrix, auth crypto, Zod schemas      (STEP-005 DONE)
@@ -123,9 +123,9 @@ packages/
   fiscal/       FiscalAdapter interface + adapters         (STEP-022)
   config/       Shared TypeScript/Biome/Tailwind presets   (STEP-003 DONE)
 tests/
-  smoke.test.ts Workspace + STEP-002–008 invariants (Vitest)
-  integration/  DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, observability checks (Vitest)
-  e2e/          Browser E2E (Playwright; auth flow STEP-005, floor plan editor STEP-008)
+  smoke.test.ts Workspace + STEP-002–009 invariants (Vitest)
+  integration/  DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, host board API, observability checks (Vitest)
+  e2e/          Browser E2E (Playwright; auth flow STEP-005, floor plan editor STEP-008, iPad host board STEP-009)
   visual/       Playwright visual baselines for Storybook   (STEP-003)
 scripts/
   infra.mjs     Local Docker launcher (delegates to Docker in WSL on Windows)
@@ -138,7 +138,7 @@ docker-compose.yml  Postgres 16, Redis 7, MinIO, Mailpit (loopback-only ports)
 docs/           Pilot pack, CI/CD contract, and acceptance tests
 ```
 
-Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` are navigable STEP-004 shells, and `apps/web` now hosts the working sign-in, invite acceptance, staff/roles screens, and the full-screen STEP-008 floor plan editor with Sentry error hooks. `apps/api` exposes `GET /health` plus STEP-005 auth/tenancy/staff/venue/audit endpoints, STEP-006 feature flags (`GET /v1/venues/{venueId}/feature-flags`), STEP-008 floor plan CRUD/draft/publish/SSE endpoints, structured logs, OpenTelemetry spans, and Sentry error reporting; `packages/db` holds the full MVP domain schema across migrations `0000`–`0004` (47 tables, forced tenant RLS, repository helpers, floor object overlay), `feature_flag`, and the versioned seed runner with the deterministic Maison Orme dataset. Remaining domain endpoints and the live tablet host board arrive in their owning steps.
+Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` host the working manager web (sign-in, invite acceptance, staff/roles, full-screen STEP-008 floor plan editor with Sentry error hooks), the live iPad host board (STEP-009), and the KDS shell. `apps/api` exposes `GET /health` plus STEP-005 auth/tenancy/staff/venue/audit endpoints, STEP-006 feature flags (`GET /v1/venues/{venueId}/feature-flags`), STEP-008 floor plan CRUD/draft/publish/SSE endpoints, STEP-009 host board snapshot/seat/transfer/merge/block/SSE endpoints, structured logs, OpenTelemetry spans, and Sentry error reporting; `packages/db` holds the full MVP domain schema across migrations `0000`–`0004` (47 tables, forced tenant RLS, repository helpers, floor object overlay), `feature_flag`, and the versioned seed runner with the deterministic Maison Orme dataset. Remaining domain endpoints arrive in their owning steps.
 
 ## Local development
 
@@ -148,14 +148,16 @@ Node 22 is the target (`.nvmrc`); the current local machine runs Node 24.21.0, w
 pnpm install
 pnpm lint          # Biome
 pnpm typecheck     # all workspaces + root configs
-pnpm test          # Vitest: workspace, tokens, components, shells/i18n, domain RBAC/auth, observability, schema/repository/seed contracts, floor-plan model
-pnpm test:db       # build + integration tests: DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, observability
+pnpm test          # Vitest: workspace, tokens, components, shells/i18n, domain RBAC/auth, observability, schema/repository/seed contracts, floor-plan and host-board models
+pnpm test:db       # build + integration tests: DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, host board API, observability
 pnpm --filter web test -- floor-plan # STEP-008 floor-plan geometry/validation/history unit tests
+pnpm --filter tablet test -- host # STEP-009 host-board timers, optimistic helpers, waitlist and slot grouping
 pnpm test:auth     # build + STEP-005 auth, invite, role, and audit integration tests
 pnpm test:rls      # build + STEP-005 Postgres RLS and cross-tenant isolation tests
 pnpm test:observability # build + mock Sentry/OTLP pipeline verification
-pnpm test:e2e      # Playwright against installed Edge; starts API + web automatically
+pnpm test:e2e      # Playwright against installed Edge; starts API + web + tablet web automatically
 pnpm test:e2e -- floor-plan # STEP-008 editor, publish, immutability, history, and device preview updates
+pnpm test:e2e -- host-board # STEP-009 live host board: 1194x834 room, seat/transfer/merge/block, optimistic rollback, <1 s second device
 pnpm build         # Turborepo, 14 workspaces
 pnpm storybook     # Storybook dev on http://127.0.0.1:6006
 pnpm test:visual       # build Storybook + 116 Playwright image comparisons
@@ -177,10 +179,11 @@ Storybook stories cover every component. The 29 stories tagged `visual` are snap
 ```bash
 pnpm --filter web dev      # Next.js manager shell on http://localhost:3000
 pnpm --filter tablet start # Expo dev server (Metro) for host/server tabs on :8081
+pnpm --filter tablet web   # Expo web host board on http://localhost:8081 (API on :3001)
 pnpm --filter kds dev      # Vite KDS full-screen pass on http://localhost:5174
 ```
 
-`@vif/i18n` is the single source of copy: nested `fr-CA` (default) and `en-CA` catalogs, locale helpers, and Intl formatters (venue timezone `America/Toronto`). Web consumes them through next-intl, KDS through `createTranslator`, and tablet through `i18n-js`. Locale and theme preferences persist per device — `vif_locale`/`vif_theme` cookies on web, AsyncStorage (`vif.tablet.*`) on tablet, `localStorage` (`vif.kds.*`) on KDS — and switching updates in place without reloading. Manager web ships `ManagerShell` (sidebar/topbar, icon rail at 1024 px, drawer below), placeholder routes (`/dashboard`, `/floor`, `/reservations`, `/guests`, `/menu`, `/reports`, `/settings`), `/login`, loading skeletons, and error/not-found boundaries. KDS stays locked to `data-theme="pass"`; tablet exposes Hôte and Serveur tabs. `tests/smoke.test.ts` resolves every translation key against the catalog and rejects hard-coded JSX copy in shell source.
+`@vif/i18n` is the single source of copy: nested `fr-CA` (default) and `en-CA` catalogs, locale helpers, and Intl formatters (venue timezone `America/Toronto`). Web consumes them through next-intl, KDS through `createTranslator`, and tablet through `i18n-js`. Locale and theme preferences persist per device — `vif_locale`/`vif_theme` cookies on web, AsyncStorage (`vif.tablet.*`) on tablet, `localStorage` (`vif.kds.*`) on KDS — and switching updates in place without reloading. Manager web ships `ManagerShell` (sidebar/topbar, icon rail at 1024 px, drawer below), placeholder routes (`/dashboard`, `/floor`, `/reservations`, `/guests`, `/menu`, `/reports`, `/settings`), `/login`, loading skeletons, and error/not-found boundaries. KDS stays locked to `data-theme="pass"`; tablet exposes Hôte and Serveur tabs, with the Hôte tab now running the live STEP-009 host board. `tests/smoke.test.ts` resolves every translation key against the catalog and rejects hard-coded JSX copy in shell source.
 
 ### Auth, tenancy, and RBAC (STEP-005)
 
@@ -213,6 +216,10 @@ The `maison-orme.dataset` batch (registered last in `defaultSeedBatches`) insert
 `/floor` is a full-screen manager editor (no manager chrome) backed by `floor.objects` (migration `0004_floor_plan_objects.sql`) and the `FloorsModule` API: `GET/POST /v1/venues/{venueId}/floors`, `GET/PUT/DELETE /v1/venues/{venueId}/floors/{floorId}`, `POST .../publish`, and the SSE stream `.../floors/events`. `GET /floors` serves the latest published version per room; managers pass `?includeDrafts=1` to load drafts/history. `PUT` on a published version is immutable and edits/creates the room's draft (next version) instead, while `POST /publish` validates, publishes, audits `floor.published`, and emits a `floor.published` event; only drafts can be deleted. Validation blocks overlapping tables (rotated AABB), duplicate labels, zero seats, outside-floor tables, and invalid/non-adjacent joins (64 px threshold) with French-localized field errors listing both labels.
 
 The editor uses a Konva canvas (`konva` 10.14.0 + `react-konva` 19.2.7) with token-derived light/dark colors, 8 px dot grid/snap, chairs, shapes, dashed section boundaries, wall/label objects, join connectors, Transformer resize/rotate handles, marquee multi-select, pan, zoom 50–200% + fit, keyboard nudge (1 px / Shift 8 px), Ctrl/Cmd+Z undo/redo (50 steps), Ctrl/Cmd+S save, and Delete confirmation. A 280 px palette (rectangle, round, booth, bar seat, wall, section, label, join + section/table/join lists), 320 px inspector (floor/section/table/object fields, align/distribute, join, delete, notes/switches), and 56 px topbar (`Brouillon`/unsaved dot/`Publié`, version, Enregistrer, Publier) follow DESIGN 9.5 without raw colors or hard-coded copy. Drafts auto-save after a 1.1 s debounce; the publish dialog summarizes sections/tables/seats, shows the live-service warning, blocks on validation errors, saves dirty edits first, and refreshes history/status; version history restores any version as a draft. `Aperçu` opens the host-board preview of the published layout (floor tabs + table list) and refreshes via 2 s polling + SSE within 5 s. Tests: `apps/web/src/features/floor-plan/model.test.ts` (`pnpm --filter web test -- floor-plan`), `tests/integration/floor-plan.test.mjs`, `tests/e2e/floor-plan.spec.ts` (`pnpm test:e2e -- floor-plan`).
+
+### Host board (STEP-009)
+
+The iPad host board (`apps/tablet`, Expo Router, Hôte tab) signs in with the existing staff credentials (password + TOTP challenge, device token persisted in AsyncStorage) and renders the published rooms from `GET /v1/venues/{venueId}/host-board`: a 64 px topbar with venue/service/date clock and sync pill, a 72 px collapsible reservation timeline + pacing strip, side-by-side reservation and waitlist rails (tabbed below 1194 px), the fit-to-viewport room canvas with floor tabs, section balance chips (server initials + open covers/capacity), dashed section boundaries, walls/labels, every table tile (state border/tint + icon + French label, 13 px table label, cover dots, server + covers, tabular elapsed timer; amber `Bientôt` at 80%, red `Dépassé` at 100%), a right context rail, and a selection bottom action bar. Tiles remain ≥56 px tall / ≥44 px wide with 44 px controls and use FR/EN catalog copy; state is never color-only. Seat, transfer, merge, and block/unblock sheets apply optimistic helper updates (tablet pure model), call the API (`POST .../host-board/{seat,transfer,merge,block}`), reconcile with the authoritative snapshot, roll back and explain conflicts (dirty/cleaning/blocked/second seat/payment/split/closed), and refresh other devices through an authenticated fetch SSE stream (`.../host-board/events`) plus 1 s polling. API mutations run under RLS + RBAC in one transaction: seating creates `table_session` + `order` + `check`, converts a reservation or waitlist entry atomically, and logs `table_state_event` + `table.session.opened`; transfer moves the session/check, marks the old table dirty, and audits `table.session.transferred`; merge preserves target items/check, recalculates totals, sums covers, marks the source session `merged`/table dirty, and audits `table.session.merged` (blocking payments/splits/closed checks with field error codes); block requires a reason and host/manager/owner role, audits `table.blocked`/`table.unblocked`, and rejects open sessions. Live table state derives from the existing schema with no new migration; the built-in `Salle`/`Terrasse`/`Bar`/`Privé` floors and assigns come from the published layouts, shifts, and section assignments. Tests: `apps/tablet/src/features/host/model.test.ts` (11 tests: timer thresholds, server-clock elapsed, waitlist sorting/overdue, 30-min slot grouping, optimistic seat/transfer/merge/block, derived counts), `tests/integration/host-board.test.mjs` (5 API tests: auth/venue/RBAC/CORS/snapshot, AT-FLOOR-07/08/09/10/11/12/13/17, transfer/merge/block atomicity, audit, timer tones), `tests/e2e/host-board.spec.ts` (4 tests against API + Expo web: 1194x834 no-scroll 16-tile Salle layout with labels ≥13 px and 44/56 px targets, side-by-side reservations/waitlist, optimistic seat → transfer → merge → block/unblock + audit, mocked conflict rollback + retry reconciliation, second device update over the event stream <1 s), and STEP-009 smoke contracts.
 
 ### CI/CD, observability, feature flags, and seed runner (STEP-006)
 

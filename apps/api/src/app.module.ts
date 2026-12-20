@@ -5,6 +5,7 @@ import { DatabaseModule } from "./database/database.module.js";
 import { FeatureFlagsModule } from "./feature-flags/feature-flags.module.js";
 import { FloorsModule } from "./floors/floors.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { HostBoardModule } from "./host-board/host-board.module.js";
 import { ObservabilityController } from "./observability/observability.controller.js";
 import { RedisModule } from "./redis/redis.module.js";
 
@@ -16,6 +17,7 @@ import { RedisModule } from "./redis/redis.module.js";
     AuthModule,
     FeatureFlagsModule,
     FloorsModule,
+    HostBoardModule,
     HealthModule,
   ],
   controllers: [ObservabilityController],

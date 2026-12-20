@@ -5,7 +5,8 @@ const e2eChannel = process.env.VIF_E2E_BROWSER ?? "msedge";
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  fullyParallel: true,
+  // Specs share deterministic auth fixtures and mutate the same local database.
+  workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
@@ -27,6 +28,17 @@ export default defineConfig({
       url: "http://localhost:3000/login",
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
+    },
+    {
+      command: "pnpm --filter tablet web",
+      url: "http://localhost:8081",
+      reuseExistingServer: !process.env.CI,
+      timeout: 240_000,
+      env: {
+        CI: "1",
+        EXPO_NO_TELEMETRY: "1",
+        EXPO_PUBLIC_API_URL: "http://127.0.0.1:3001",
+      },
     },
   ],
 });

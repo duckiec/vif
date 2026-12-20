@@ -1,267 +1,586 @@
 import { Ionicons } from "@expo/vector-icons";
 import { breakpoints } from "@vif/tokens";
-import type { ComponentProps } from "react";
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { BootSkeleton } from "../../components/boot-skeleton";
+import {
+  type HostContextAction,
+  HostContextPanel,
+  type HostSelection,
+} from "../../components/host/host-context-panel";
+import { HostFloorCanvas } from "../../components/host/host-floor-canvas";
+import { ReservationsRail, WaitlistRail } from "../../components/host/host-rails";
+import {
+  type HostSheetResult,
+  type HostSheetState,
+  HostSheets,
+} from "../../components/host/host-sheets";
+import { HostSignIn } from "../../components/host/host-sign-in";
+import { HostSkeleton } from "../../components/host/host-skeleton";
+import { HostButton, InlineNotice, stateMeta } from "../../components/host/primitives";
 import { RoomRibbon } from "../../components/room-ribbon";
 import { Topbar } from "../../components/topbar";
+import { isSeatable } from "../../features/host/model";
+import type { HostBoardSnapshot } from "../../features/host/types";
+import { useHostBoard } from "../../features/host/use-host-board";
+import { type HostAuthSession, useAuth } from "../../providers/auth-provider";
 import { useI18n } from "../../providers/i18n-provider";
 import { usePreferences } from "../../providers/preferences-provider";
-import { radii, spacing, type TabletColors, typeStyle } from "../../theme/theme";
+import { radii, spacing, touch, typeStyle } from "../../theme/theme";
 
 type RailTab = "reservations" | "waitlist";
-type IoniconName = ComponentProps<typeof Ionicons>["name"];
 
 const railTabs: readonly RailTab[] = ["reservations", "waitlist"];
 
-function EmptyBlock({
-  colors,
-  icon,
-  title,
-  body,
+function readServiceDateFromUrl(): string | undefined {
+  if (typeof window === "undefined") {
+    return undefined;
+  }
+  const raw = new URLSearchParams(window.location.search).get("date");
+  return raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : undefined;
+}
+
+function findTable(board: HostBoardSnapshot, tableId: string) {
+  for (const floor of board.floors) {
+    const table = floor.tables.find((candidate) => candidate.id === tableId);
+    if (table) {
+      return table;
+    }
+  }
+  return null;
+}
+
+function RailTabs({
+  active,
+  onChange,
+  reservationCount,
+  waitlistCount,
 }: {
-  colors: TabletColors;
-  icon: IoniconName;
-  title: string;
-  body: string;
+  active: RailTab;
+  onChange: (tab: RailTab) => void;
+  reservationCount: number;
+  waitlistCount: number;
 }) {
+  const { t } = useI18n();
+  const { colors } = usePreferences();
   return (
-    <View style={styles.emptyBlock}>
-      <View style={[styles.emptyIcon, { backgroundColor: colors.accentSoft }]}>
-        <Ionicons name={icon} size={28} color={colors.accent} />
-      </View>
-      <Text
-        accessibilityRole="header"
-        style={[typeStyle("lg", { weight: "600" }), styles.centerText, { color: colors.ink }]}
-      >
-        {title}
-      </Text>
-      <Text style={[typeStyle("base"), styles.centerText, { color: colors.ink2 }]}>{body}</Text>
+    <View
+      accessibilityRole="tablist"
+      style={[styles.railTabs, { backgroundColor: colors.surfaceSunken, borderColor: colors.line }]}
+    >
+      {railTabs.map((tab) => {
+        const selected = tab === active;
+        const label =
+          tab === "reservations" ? t("tablet.hostRailReservations") : t("tablet.hostRailWaitlist");
+        const count = tab === "reservations" ? reservationCount : waitlistCount;
+        return (
+          <Pressable
+            key={tab}
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{ selected }}
+            onPress={() => onChange(tab)}
+            style={[
+              styles.railTab,
+              {
+                backgroundColor: selected ? colors.surfaceRaised : "transparent",
+                borderColor: selected ? colors.line : "transparent",
+              },
+            ]}
+          >
+            <Text
+              numberOfLines={1}
+              style={[
+                typeStyle("sm", { weight: "600" }),
+                { color: selected ? colors.ink : colors.ink2 },
+              ]}
+            >
+              {label}
+            </Text>
+            <View style={[styles.countBadge, { backgroundColor: colors.surface }]}>
+              <Text
+                style={[typeStyle("2xs", { weight: "600", tabular: true }), { color: colors.ink2 }]}
+              >
+                {count}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-function CountBadge({ colors }: { colors: TabletColors }) {
-  return (
-    <View style={[styles.countBadge, { backgroundColor: colors.surfaceSunken }]}>
-      <Text style={[typeStyle("2xs", { weight: "600", tabular: true }), { color: colors.ink2 }]}>
-        0
-      </Text>
-    </View>
-  );
-}
-
-/** Host board shell (DESIGN.md 6.2 / 9.2): ribbon, rail, canvas, context panel. */
-export default function HostScreen() {
+function HostBoardView({
+  session,
+  onUnauthorized,
+}: {
+  session: HostAuthSession;
+  onUnauthorized: () => void;
+}) {
   const { t } = useI18n();
   const { colors } = usePreferences();
   const { width } = useWindowDimensions();
+  const [serviceDate] = useState<string | undefined>(() => readServiceDateFromUrl());
   const [railTab, setRailTab] = useState<RailTab>("reservations");
+  const [selection, setSelection] = useState<HostSelection>(null);
+  const [sheet, setSheet] = useState<HostSheetState | null>(null);
 
-  const wide = width >= breakpoints.xl;
-  const medium = width >= breakpoints.md;
+  const host = useHostBoard({
+    token: session.token,
+    venueId: session.venue.id,
+    ...(serviceDate ? { serviceDate } : {}),
+    onUnauthorized,
+  });
+  const { board, loading, loadError, syncState, nowMs, pending } = host;
 
-  const leftRail = (
+  const isWide = width >= breakpoints.xl;
+  const isTabletLandscape = width >= breakpoints.lg;
+  const isNarrow = width < breakpoints.lg;
+
+  useEffect(() => {
+    if (!board || !selection) {
+      return;
+    }
+    if (selection.kind === "table" && !findTable(board, selection.tableId)) {
+      setSelection(null);
+    } else if (
+      selection.kind === "reservation" &&
+      !board.reservations.some((entry) => entry.id === selection.reservationId)
+    ) {
+      setSelection(null);
+    } else if (
+      selection.kind === "waitlist" &&
+      !board.waitlist.some((entry) => entry.id === selection.waitlistId)
+    ) {
+      setSelection(null);
+    }
+  }, [board, selection]);
+
+  const selectedTable = useMemo(() => {
+    if (!board || selection?.kind !== "table") {
+      return null;
+    }
+    return findTable(board, selection.tableId);
+  }, [board, selection]);
+
+  const selectedReservation = useMemo(() => {
+    if (!board || selection?.kind !== "reservation") {
+      return null;
+    }
+    return board.reservations.find((entry) => entry.id === selection.reservationId) ?? null;
+  }, [board, selection]);
+
+  const selectedWaitlist = useMemo(() => {
+    if (!board || selection?.kind !== "waitlist") {
+      return null;
+    }
+    return board.waitlist.find((entry) => entry.id === selection.waitlistId) ?? null;
+  }, [board, selection]);
+
+  const handleSelectTable = useCallback((tableId: string) => {
+    setSelection({ kind: "table", tableId });
+  }, []);
+
+  const handleSelectReservation = useCallback((reservationId: string) => {
+    setSelection({ kind: "reservation", reservationId });
+  }, []);
+
+  const handleSelectWaitlist = useCallback((waitlistId: string) => {
+    setSelection({ kind: "waitlist", waitlistId });
+  }, []);
+
+  const handleContextAction = useCallback((action: HostContextAction) => {
+    if (action.type === "seat") {
+      setSheet({
+        kind: "seat",
+        ...(action.tableId ? { tableId: action.tableId } : {}),
+        ...(action.reservationId ? { reservationId: action.reservationId } : {}),
+        ...(action.waitlistId ? { waitlistId: action.waitlistId } : {}),
+      });
+    } else if (action.type === "transfer") {
+      setSheet({ kind: "transfer", tableId: action.tableId });
+    } else if (action.type === "merge") {
+      setSheet({ kind: "merge", tableId: action.tableId });
+    } else {
+      setSheet({ kind: "block", tableId: action.tableId, blocked: action.blocked });
+    }
+  }, []);
+
+  const handleSheetDone = useCallback((result: HostSheetResult) => {
+    setSheet(null);
+    if (result.kind === "transfer" || result.kind === "merge") {
+      setSelection({ kind: "table", tableId: result.targetTableId });
+    } else {
+      setSelection({ kind: "table", tableId: result.tableId });
+    }
+  }, []);
+
+  const primaryAction = useMemo((): {
+    label: string;
+    icon: "people-outline" | "swap-horizontal-outline";
+    run: () => void;
+  } | null => {
+    if (!board || !selection) {
+      return null;
+    }
+    if (selectedTable) {
+      if (isSeatable(selectedTable.status)) {
+        return {
+          label: t("host.primarySeatFor", { label: selectedTable.label }),
+          icon: "people-outline",
+          run: () =>
+            setSheet({
+              kind: "seat",
+              tableId: selectedTable.id,
+              ...(selectedTable.reservation?.status === "confirmed"
+                ? { reservationId: selectedTable.reservation.id }
+                : {}),
+            }),
+        };
+      }
+      if (selectedTable.session) {
+        return {
+          label: t("host.primaryTransferFor", { label: selectedTable.label }),
+          icon: "swap-horizontal-outline",
+          run: () => setSheet({ kind: "transfer", tableId: selectedTable.id }),
+        };
+      }
+      return null;
+    }
+    if (selectedReservation && selectedReservation.status === "confirmed") {
+      return {
+        label: t("host.primarySeatFor", {
+          label: selectedReservation.guestName ?? t("host.guestWalkIn"),
+        }),
+        icon: "people-outline",
+        run: () => setSheet({ kind: "seat", reservationId: selectedReservation.id }),
+      };
+    }
+    if (selectedWaitlist) {
+      return {
+        label: t("host.primarySeatFor", {
+          label: selectedWaitlist.guestName ?? t("host.guestWalkIn"),
+        }),
+        icon: "people-outline",
+        run: () => setSheet({ kind: "seat", waitlistId: selectedWaitlist.id }),
+      };
+    }
+    return null;
+  }, [board, selectedReservation, selectedTable, selectedWaitlist, selection, t]);
+
+  const selectionSummary = useMemo(() => {
+    if (selectedTable) {
+      const meta = stateMeta(selectedTable.status, colors);
+      return `${selectedTable.label} \u00b7 ${t(meta.labelKey)}`;
+    }
+    if (selectedReservation) {
+      return `${selectedReservation.guestName ?? t("host.guestWalkIn")} \u00b7 ${t("host.resStatusConfirmed")}`;
+    }
+    if (selectedWaitlist) {
+      return selectedWaitlist.guestName ?? t("host.guestWalkIn");
+    }
+    return "";
+  }, [colors, selectedReservation, selectedTable, selectedWaitlist, t]);
+
+  const topbarTitle = t("tablet.serviceName");
+  const venueName = board?.venue.name ?? session.venue.name;
+
+  if (loading && !board) {
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.canvas }]}>
+        <Topbar title={topbarTitle} venueName={venueName} showDate syncState="syncing" />
+        <RoomRibbon board={null} />
+        <View style={styles.skeletonWrap}>
+          <HostSkeleton />
+        </View>
+      </View>
+    );
+  }
+
+  if (!board) {
+    const message =
+      loadError && (loadError.code === "network" || loadError.status === 0)
+        ? t("host.errorNetwork")
+        : loadError?.status === 403
+          ? t("host.loadError")
+          : t("host.loadError");
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.canvas }]}>
+        <Topbar title={topbarTitle} venueName={venueName} showDate syncState={syncState} />
+        <RoomRibbon board={null} />
+        <View style={styles.errorWrap}>
+          <InlineNotice message={message} tone="error" />
+          <HostButton
+            label={t("errors.retry")}
+            icon="refresh-outline"
+            variant="primary"
+            size="lg"
+            onPress={() => {
+              void host.refresh();
+            }}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  const reservationsRail = (
+    <ReservationsRail
+      reservations={board.reservations}
+      timeZone={board.venue.timezone}
+      selectedReservationId={selection?.kind === "reservation" ? selection.reservationId : null}
+      onSelectReservation={handleSelectReservation}
+    />
+  );
+  const waitlistRail = (
+    <WaitlistRail
+      entries={board.waitlist}
+      nowMs={nowMs}
+      selectedWaitlistId={selection?.kind === "waitlist" ? selection.waitlistId : null}
+      onSelectWaitlist={handleSelectWaitlist}
+    />
+  );
+
+  const tabbedRails = (
     <View
       style={[
-        styles.panel,
-        styles.leftRail,
-        wide ? styles.leftRailWide : medium ? styles.leftRailMedium : styles.fullWidth,
+        styles.tabbedRailPanel,
         { backgroundColor: colors.surface, borderColor: colors.line },
       ]}
     >
-      <View
-        accessibilityRole="tablist"
-        style={[
-          styles.railTabs,
-          { backgroundColor: colors.surfaceSunken, borderColor: colors.line },
-        ]}
-      >
-        {railTabs.map((tab) => {
-          const selected = tab === railTab;
-          const label =
-            tab === "reservations"
-              ? t("tablet.hostRailReservations")
-              : t("tablet.hostRailWaitlist");
-
-          return (
-            <Pressable
-              key={tab}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              onPress={() => setRailTab(tab)}
-              style={[
-                styles.railTab,
-                {
-                  backgroundColor: selected ? colors.surfaceRaised : "transparent",
-                  borderColor: selected ? colors.line : "transparent",
-                },
-              ]}
-            >
-              <Text
-                numberOfLines={1}
-                style={[
-                  typeStyle("sm", { weight: "600" }),
-                  { color: selected ? colors.ink : colors.ink2 },
-                ]}
-              >
-                {label}
-              </Text>
-              <CountBadge colors={colors} />
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={[styles.railDivider, { backgroundColor: colors.line }]} />
-
-      <EmptyBlock
-        colors={colors}
-        icon={railTab === "reservations" ? "calendar-outline" : "people-outline"}
-        title={
-          railTab === "reservations"
-            ? t("tablet.hostRailReservationsEmpty")
-            : t("tablet.hostRailWaitlistEmpty")
-        }
-        body={
-          railTab === "reservations"
-            ? t("tablet.hostRailReservationsBody")
-            : t("tablet.hostRailWaitlistBody")
-        }
+      <RailTabs
+        active={railTab}
+        onChange={setRailTab}
+        reservationCount={board.summary.reservationCount}
+        waitlistCount={board.summary.waitlistCount}
       />
+      <View style={styles.tabbedRailBody}>
+        {railTab === "reservations" ? reservationsRail : waitlistRail}
+      </View>
     </View>
   );
 
   const canvas = (
-    <View
-      style={[
-        styles.panel,
-        styles.canvas,
-        { backgroundColor: colors.surface, borderColor: colors.lineStrong },
-      ]}
-    >
-      <EmptyBlock
-        colors={colors}
-        icon="map-outline"
-        title={t("tablet.roomTitle")}
-        body={t("tablet.roomBody")}
-      />
-    </View>
+    <HostFloorCanvas
+      board={board}
+      selectedTableId={selection?.kind === "table" ? selection.tableId : null}
+      onSelectTable={handleSelectTable}
+      onDeselect={() => setSelection(null)}
+    />
   );
 
-  const rightRail = (
-    <View
-      style={[
-        styles.panel,
-        styles.rightRail,
-        { backgroundColor: colors.surface, borderColor: colors.line },
-      ]}
-    >
-      <Text style={[typeStyle("md", { weight: "600" }), { color: colors.ink }]}>
-        {t("tablet.hostContextTitle")}
-      </Text>
-      <Text style={[typeStyle("base"), { color: colors.ink2 }]}>{t("tablet.hostContextBody")}</Text>
-      <View style={[styles.contextDivider, { backgroundColor: colors.line }]} />
-      <View style={styles.contextRow}>
-        <Text style={[typeStyle("xs"), { color: colors.ink2 }]}>{t("tablet.coversLabel")}</Text>
-        <Text style={[typeStyle("sm", { weight: "600", tabular: true }), { color: colors.ink }]}>
-          —
-        </Text>
+  const contextPanel =
+    selection && !sheet ? (
+      <View
+        style={[
+          styles.contextOverlay,
+          isNarrow ? styles.contextOverlayNarrow : styles.contextOverlayWide,
+        ]}
+      >
+        <HostContextPanel
+          board={board}
+          selection={selection}
+          nowMs={nowMs}
+          onAction={handleContextAction}
+          onSelectTable={(tableId) => setSelection({ kind: "table", tableId })}
+          onClose={() => setSelection(null)}
+        />
       </View>
-      <View style={styles.contextRow}>
-        <Text style={[typeStyle("xs"), { color: colors.ink2 }]}>{t("tablet.pacingLabel")}</Text>
-        <Text style={[typeStyle("sm", { weight: "600", tabular: true }), { color: colors.ink }]}>
-          —
-        </Text>
-      </View>
+    ) : null;
+
+  const mainContent = isWide ? (
+    <View style={styles.wideRow}>
+      <View style={styles.reservationsRailWide}>{reservationsRail}</View>
+      <View style={styles.waitlistRailWide}>{waitlistRail}</View>
+      <View style={styles.canvasWrap}>{canvas}</View>
     </View>
+  ) : isTabletLandscape ? (
+    <View style={styles.wideRow}>
+      <View style={styles.tabbedRailWrap}>{tabbedRails}</View>
+      <View style={styles.canvasWrap}>{canvas}</View>
+    </View>
+  ) : (
+    <ScrollView
+      style={styles.narrowScroll}
+      contentContainerStyle={styles.narrowContent}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.narrowCanvas}>{canvas}</View>
+      <View style={styles.narrowRail}>{tabbedRails}</View>
+    </ScrollView>
   );
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.canvas }]}>
-      <Topbar title={t("tablet.serviceName")} showDate />
-      <RoomRibbon />
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {wide ? (
-          <View style={[styles.row, styles.fill]}>
-            {leftRail}
-            {canvas}
-            {rightRail}
-          </View>
-        ) : medium ? (
-          <View style={[styles.row, styles.fill]}>
-            {leftRail}
-            {canvas}
-          </View>
-        ) : (
-          <View style={[styles.stack, styles.fill]}>
-            {canvas}
-            {leftRail}
-          </View>
-        )}
-      </ScrollView>
+      <Topbar title={topbarTitle} venueName={venueName} showDate syncState={syncState} />
+      <RoomRibbon
+        board={board}
+        nowMs={nowMs}
+        selectedReservationId={selection?.kind === "reservation" ? selection.reservationId : null}
+        onSelectReservation={handleSelectReservation}
+      />
+      {syncState === "offline" ? (
+        <View
+          accessibilityRole="alert"
+          style={[
+            styles.offlineBanner,
+            { backgroundColor: colors.stoneSoft, borderBottomColor: colors.stone },
+          ]}
+        >
+          <Ionicons name="cloud-offline-outline" size={16} color={colors.ink2} />
+          <Text style={[typeStyle("sm", { weight: "500" }), { color: colors.ink }]}>
+            {t("host.offlineBanner")}
+          </Text>
+        </View>
+      ) : null}
+      <View style={styles.contentWrap}>
+        {mainContent}
+        {contextPanel}
+      </View>
+      {selection && !sheet ? (
+        <View
+          style={[
+            styles.bottomBar,
+            {
+              backgroundColor: colors.surfaceRaised,
+              borderTopColor: colors.line,
+            },
+          ]}
+        >
+          <Text
+            numberOfLines={1}
+            style={[
+              typeStyle("md", { weight: "600" }),
+              styles.bottomSummary,
+              { color: colors.ink },
+            ]}
+          >
+            {selectionSummary}
+          </Text>
+          {primaryAction ? (
+            <HostButton
+              label={primaryAction.label}
+              icon={primaryAction.icon}
+              variant="primary"
+              size="lg"
+              disabled={pending}
+              onPress={primaryAction.run}
+            />
+          ) : null}
+        </View>
+      ) : null}
+      <HostSheets
+        board={board}
+        sheet={sheet}
+        onClose={() => setSheet(null)}
+        onSeat={host.performSeat}
+        onTransfer={host.performTransfer}
+        onMerge={host.performMerge}
+        onBlock={host.performBlock}
+        onDone={handleSheetDone}
+      />
     </View>
   );
+}
+
+/** Host screen: auth gate + live host board (DESIGN.md 6.2 / 9.2). */
+export default function HostScreen() {
+  const auth = useAuth();
+  const { t } = useI18n();
+  const { colors } = usePreferences();
+
+  const handleUnauthorized = useCallback(() => {
+    void auth.signOut();
+  }, [auth]);
+
+  if (auth.status === "loading") {
+    return (
+      <BootSkeleton
+        colors={colors}
+        appName={t("common.appName")}
+        loadingLabel={t("common.loading")}
+      />
+    );
+  }
+
+  if (auth.status === "unauthenticated" || !auth.session) {
+    return <HostSignIn />;
+  }
+
+  return <HostBoardView session={auth.session} onUnauthorized={handleUnauthorized} />;
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    position: "relative",
   },
-  scroll: {
+  skeletonWrap: {
     flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    padding: spacing[6],
-  },
-  fill: {
-    flex: 1,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: spacing[6],
-  },
-  stack: {
-    flexDirection: "column",
-    gap: spacing[6],
-  },
-  panel: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    overflow: "hidden",
-  },
-  leftRail: {
     padding: spacing[5],
-    gap: spacing[5],
-    minHeight: 280,
   },
-  leftRailWide: {
-    width: 280,
-  },
-  leftRailMedium: {
-    width: 240,
-  },
-  fullWidth: {
-    alignSelf: "stretch",
-  },
-  canvas: {
+  errorWrap: {
     flex: 1,
-    minHeight: 280,
-    borderStyle: "dashed",
     alignItems: "center",
     justifyContent: "center",
-    padding: spacing[6],
+    gap: spacing[5],
+    padding: spacing[8],
   },
-  rightRail: {
-    width: 320,
-    padding: spacing[6],
+  offlineBanner: {
+    minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing[4],
+    paddingHorizontal: spacing[6],
+    paddingVertical: spacing[3],
+    borderBottomWidth: 1,
+    flexShrink: 0,
+  },
+  contentWrap: {
+    flex: 1,
+    minHeight: 0,
+    position: "relative",
+  },
+  wideRow: {
+    flex: 1,
+    minHeight: 0,
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: spacing[4],
+    padding: spacing[5],
+  },
+  reservationsRailWide: {
+    width: 214,
+    flexShrink: 1,
+    minHeight: 0,
+  },
+  waitlistRailWide: {
+    width: 188,
+    flexShrink: 1,
+    minHeight: 0,
+  },
+  tabbedRailWrap: {
+    width: 244,
+    flexShrink: 1,
+    minHeight: 0,
+  },
+  canvasWrap: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 0,
+  },
+  tabbedRailPanel: {
+    flex: 1,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    padding: spacing[4],
+    gap: spacing[4],
+    overflow: "hidden",
+  },
+  tabbedRailBody: {
+    flex: 1,
+    minHeight: 0,
   },
   railTabs: {
     flexDirection: "row",
@@ -272,7 +591,7 @@ const styles = StyleSheet.create({
   },
   railTab: {
     flex: 1,
-    minHeight: 44,
+    minHeight: touch.minimum,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -289,35 +608,46 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing[2],
   },
-  railDivider: {
-    height: 1,
-  },
-  emptyBlock: {
+  narrowScroll: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing[4],
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[8],
   },
-  emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: radii.full,
-    alignItems: "center",
-    justifyContent: "center",
+  narrowContent: {
+    padding: spacing[5],
+    gap: spacing[5],
+    flexGrow: 1,
   },
-  centerText: {
-    textAlign: "center",
+  narrowCanvas: {
+    height: 420,
   },
-  contextDivider: {
-    height: 1,
-    marginVertical: spacing[2],
+  narrowRail: {
+    height: 380,
   },
-  contextRow: {
+  contextOverlay: {
+    position: "absolute",
+    zIndex: 30,
+  },
+  contextOverlayWide: {
+    top: spacing[5],
+    right: spacing[5],
+    bottom: spacing[5],
+    width: 304,
+  },
+  contextOverlayNarrow: {
+    top: spacing[4],
+    right: spacing[4],
+    bottom: spacing[4],
+    left: spacing[4],
+  },
+  bottomBar: {
+    minHeight: 72,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 32,
+    gap: spacing[5],
+    paddingHorizontal: spacing[6],
+    borderTopWidth: 1,
+    flexShrink: 0,
+  },
+  bottomSummary: {
+    flex: 1,
   },
 });

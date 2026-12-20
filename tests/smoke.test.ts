@@ -1885,3 +1885,301 @@ describe("STEP-008 floor plan editor", () => {
     }
   });
 });
+
+describe("STEP-009 host board", () => {
+  it("adds the host board API with seating/transfer/merge/block transactions, audit, validation, and auth context", () => {
+    for (const file of [
+      "apps/api/src/host-board/host-board.ts",
+      "apps/api/src/host-board/host-board.service.ts",
+      "apps/api/src/host-board/host-board.controller.ts",
+      "apps/api/src/host-board/host-board.module.ts",
+      "apps/api/src/host-board/host-board-events.service.ts",
+      "apps/api/src/cors.ts",
+      "tests/integration/host-board.test.mjs",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("HostBoardModule");
+    expect(read("apps/api/src/app.ts")).toContain("registerCors");
+    expect(read("apps/api/src/floors/floors.module.ts")).toContain("exports: [FloorsService]");
+    expect(read("apps/api/src/cors.ts")).toContain("VIF_CORS_ORIGINS");
+    expect(read("apps/api/src/cors.ts")).toContain("LOCAL_ORIGIN");
+    expect(read("apps/api/src/cors.ts")).toContain("access-control-allow-origin");
+
+    const controller = read("apps/api/src/host-board/host-board.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues")',
+      '@Get(":venueId/host-board")',
+      '@Get(":venueId/host-board/events")',
+      '@Post(":venueId/host-board/seat")',
+      '@Post(":venueId/host-board/transfer")',
+      '@Post(":venueId/host-board/merge")',
+      '@Post(":venueId/host-board/block")',
+      "host_board.updated",
+      "text/event-stream",
+      "corsHeadersForOrigin",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+
+    const service = read("apps/api/src/host-board/host-board.service.ts");
+    for (const contract of [
+      "assertVenueAccess",
+      'assert(actor, "view_host_board"',
+      'assert(actor, "seat_transfer_merge_tables"',
+      "withAppContext",
+      "for update",
+      'action: "table.session.opened"',
+      'action: "table.session.transferred"',
+      'action: "table.session.merged"',
+      'action: "table.blocked"',
+      'action: "table.unblocked"',
+      "session_already_open",
+      "table_$" + "{state}",
+      "merge_payments_exist",
+      "merge_check_split",
+      "merge_check_closed",
+      "recalculateCheckTotals",
+      "createOrderWithCheck",
+      "openTableSession",
+      "table_state_event",
+      "logStateEvent",
+      "serviceWindow",
+      "sectionBalances",
+      "timerSnapshot",
+      "waitlist_entry",
+      "blockReason",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+
+    const contracts = read("apps/api/src/host-board/host-board.ts");
+    for (const contract of [
+      "TIMER_WARNING_RATIO = 0.8",
+      "TIMER_CRITICAL_RATIO = 1",
+      "DEFAULT_TURN_MIN = 105",
+      "timerToneAt",
+      "timerSnapshot",
+      "seatPartySchema",
+      "transferTableSchema",
+      "mergeTablesSchema",
+      "blockTableSchema",
+      "hostBoardQuerySchema",
+      "HostBoardSnapshot",
+      "HostBoardSectionBalance",
+      "isValidServiceDate",
+      "initialsForName",
+    ]) {
+      expect(contracts, contract).toContain(contract);
+    }
+  });
+
+  it("ships the iPad host board model, optimistic reconciliation, live rails, timer/state tiles, and device auth", () => {
+    const manifest = readJson<WorkspaceManifest>("apps/tablet/package.json");
+    expect(manifest.scripts.test).toContain("vitest run");
+    expect(manifest.scripts.web).toContain("expo start --web --port 8081");
+    expect(manifest.devDependencies?.vitest).toBe("5.1.2");
+    expect(existsSync(join(root, "apps/tablet/vitest.config.ts"))).toBe(true);
+
+    for (const file of [
+      "apps/tablet/src/features/host/types.ts",
+      "apps/tablet/src/features/host/model.ts",
+      "apps/tablet/src/features/host/model.test.ts",
+      "apps/tablet/src/features/host/api.ts",
+      "apps/tablet/src/features/host/use-host-board.ts",
+      "apps/tablet/src/providers/auth-provider.tsx",
+      "apps/tablet/src/components/host/primitives.tsx",
+      "apps/tablet/src/components/host/table-tile.tsx",
+      "apps/tablet/src/components/host/host-floor-canvas.tsx",
+      "apps/tablet/src/components/host/host-rails.tsx",
+      "apps/tablet/src/components/host/host-context-panel.tsx",
+      "apps/tablet/src/components/host/host-sheets.tsx",
+      "apps/tablet/src/components/host/host-sign-in.tsx",
+      "apps/tablet/src/components/host/host-skeleton.tsx",
+      "tests/e2e/host-board.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const model = read("apps/tablet/src/features/host/model.ts");
+    for (const contract of [
+      "TIMER_WARNING_RATIO = 0.8",
+      "TIMER_CRITICAL_RATIO = 1",
+      "timerToneAt",
+      "liveTimer",
+      "elapsedSecondsSince",
+      "formatElapsedCompact",
+      "waitlistElapsedSeconds",
+      "isWaitlistOverdue",
+      "sortWaitlist",
+      "groupReservationSlots",
+      "applyOptimisticSeat",
+      "applyOptimisticTransfer",
+      "applyOptimisticMerge",
+      "applyOptimisticBlock",
+      "liveSnapshotTimers",
+      "cloneBoard",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+
+    const hook = read("apps/tablet/src/features/host/use-host-board.ts");
+    for (const contract of [
+      "useHostBoard",
+      "refreshSnapshot",
+      "performSeat",
+      "performTransfer",
+      "performMerge",
+      "performBlock",
+      "hostBoardEventsUrl",
+      "host_board.updated",
+      "1_000",
+      "applyOptimisticSeat",
+      "applyOptimisticTransfer",
+      "applyOptimisticMerge",
+      "applyOptimisticBlock",
+      "setSyncState",
+    ]) {
+      expect(hook, contract).toContain(contract);
+    }
+
+    const tile = read("apps/tablet/src/components/host/table-tile.tsx");
+    for (const contract of [
+      "fontSize: 13",
+      "borderWidth: selected ? 2 : 1.5",
+      "timerSoon",
+      "timerOver",
+      "coverDot",
+      "8+",
+      "accessibilityLabel={ariaLabel}",
+      "host.tableAria",
+    ]) {
+      expect(tile, contract).toContain(contract);
+    }
+
+    const sheets = read("apps/tablet/src/components/host/host-sheets.tsx");
+    for (const contract of [
+      "SeatSheet",
+      "TransferSheet",
+      "MergeSheet",
+      "BlockSheet",
+      "host.seatTitle",
+      "host.transferTitle",
+      "host.mergeTitle",
+      "host.blockTitle",
+      "host.unblockTitle",
+      "trimmed.length >= 3",
+      "onBlock",
+      "mapHostError",
+    ]) {
+      expect(sheets, contract).toContain(contract);
+    }
+
+    const rails = read("apps/tablet/src/components/host/host-rails.tsx");
+    for (const contract of [
+      "ReservationsRail",
+      "WaitlistRail",
+      "groupReservationSlots",
+      "sortWaitlist",
+      "host.reservationRowAria",
+      "host.waitlistRowAria",
+      "host.waitlistQuote",
+      "host.waitlistOverdue",
+    ]) {
+      expect(rails, contract).toContain(contract);
+    }
+
+    const index = read("apps/tablet/src/app/(tabs)/index.tsx");
+    for (const contract of [
+      "HostBoardView",
+      "HostFloorCanvas",
+      "HostContextPanel",
+      "HostSheets",
+      "ReservationsRail",
+      "WaitlistRail",
+      "RoomRibbon",
+      "HostSignIn",
+      "useHostBoard",
+      "hostRailReservations",
+      "hostRailWaitlist",
+      "host.primarySeatFor",
+      "host.primaryTransferFor",
+      "offlineBanner",
+    ]) {
+      expect(index, contract).toContain(contract);
+    }
+
+    const ribbon = read("apps/tablet/src/components/room-ribbon.tsx");
+    for (const contract of [
+      "pacingStrip",
+      "pacingCell",
+      "reservationBlock",
+      "ribbonCollapse",
+      "ribbonExpand",
+      "ribbonBlockAria",
+      "toneColor",
+    ]) {
+      expect(ribbon, contract).toContain(contract);
+    }
+
+    const e2e = read("tests/e2e/host-board.spec.ts");
+    for (const contract of [
+      "1194",
+      "834",
+      "table.session.opened",
+      "table.session.transferred",
+      "table.session.merged",
+      "table.blocked",
+      "optimistically",
+      "under one second",
+      "toHaveCount(16)",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+
+    const playwright = read("playwright.config.ts");
+    expect(playwright).toContain("pnpm --filter tablet web");
+    expect(playwright).toContain("http://localhost:8081");
+    expect(playwright).toContain("EXPO_PUBLIC_API_URL");
+  });
+
+  it("keeps host copy in both FR and EN catalogs", () => {
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "stateAvailable",
+      "stateReserved",
+      "stateSeated",
+      "stateOrdering",
+      "stateCoursed",
+      "stateBill",
+      "statePaid",
+      "stateDirty",
+      "stateCleaning",
+      "stateBlocked",
+      "actionSeat",
+      "actionTransfer",
+      "actionMerge",
+      "actionBlock",
+      "actionUnblock",
+      "seatTitle",
+      "transferTitle",
+      "mergeTitle",
+      "blockTitle",
+      "waitlistOverdue",
+      "waitlistQuote",
+      "ribbonLabel",
+      "errorTableDirty",
+      "errorMergeSplit",
+      "blockReasonRequired",
+      "offlineBanner",
+      "today",
+      "tableAria",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}:`);
+      expect(en, `en ${key}`).toContain(`${key}:`);
+    }
+    expect(fr).toContain('syncing: "Synchronisation"');
+    expect(en).toContain('syncing: "Syncing"');
+  });
+});

@@ -8,5 +8,6 @@ import { FloorsService } from "./floors.service.js";
   imports: [AuthModule],
   controllers: [FloorsController],
   providers: [FloorsService, FloorEventsService],
+  exports: [FloorsService],
 })
 export class FloorsModule {}

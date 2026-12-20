@@ -3,13 +3,18 @@ import { type ColorValue, StyleSheet, Text, useWindowDimensions, View } from "re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n } from "../providers/i18n-provider";
 import { usePreferences } from "../providers/preferences-provider";
-import { spacing, typeStyle } from "../theme/theme";
+import { radii, spacing, typeStyle } from "../theme/theme";
 import { LocaleSwitcher, ThemeButton } from "./controls";
+
+export type TopbarSyncState = "online" | "syncing" | "offline";
 
 export interface TopbarProps {
   title: string;
-  /** Host topbar shows the service date beside the service name. */
+  /** Venue name shown beside the Vif mark on the host board. */
+  venueName?: string;
+  /** Host topbar shows the service date and Aujourd'hui chip beside the service name. */
   showDate?: boolean;
+  syncState?: TopbarSyncState;
 }
 
 function SyncPill({
@@ -25,17 +30,18 @@ function SyncPill({
     <View accessible accessibilityLabel={label} style={styles.syncPill}>
       <View style={[styles.syncDot, { backgroundColor: color }]} />
       {showText ? (
-        <Text style={[typeStyle("xs", { weight: "500" }), { color }]}>{label}</Text>
+        <Text style={[typeStyle("xs", { weight: "600" }), { color }]}>{label}</Text>
       ) : null}
     </View>
   );
 }
 
 /**
- * Shared tablet topbar (DESIGN.md 6.2/6.3): brand, screen title, optional
- * service date, venue clock, sync pill, locale switch, and theme toggle.
+ * Shared tablet topbar (DESIGN.md 6.2/6.3): Vif mark, venue + service name,
+ * service date with Aujourd'hui chip, venue clock, status pill, locale switch,
+ * and theme toggle. Height stays 64 px on the 1194 px host landscape target.
  */
-export function Topbar({ title, showDate = false }: TopbarProps) {
+export function Topbar({ title, venueName, showDate = false, syncState = "online" }: TopbarProps) {
   const { t, formatDate, formatTime } = useI18n();
   const { colors } = usePreferences();
   const insets = useSafeAreaInsets();
@@ -49,9 +55,18 @@ export function Topbar({ title, showDate = false }: TopbarProps) {
 
   const time = formatTime(now);
   const date = formatDate(now, { weekday: "short", day: "numeric", month: "short" });
-  const showTitle = width >= 560;
+  const showVenue = width >= 560;
   const showFullDate = showDate && width >= 960;
+  const showTodayChip = showDate && width >= 744;
   const showSyncText = width >= 500;
+  const syncLabel =
+    syncState === "offline"
+      ? t("common.offline")
+      : syncState === "syncing"
+        ? t("common.syncing")
+        : t("common.online");
+  const syncColor =
+    syncState === "offline" ? colors.stone : syncState === "syncing" ? colors.amber : colors.moss;
 
   return (
     <View
@@ -66,11 +81,13 @@ export function Topbar({ title, showDate = false }: TopbarProps) {
     >
       <View style={styles.bar}>
         <View style={styles.brandGroup}>
-          <View style={[styles.mark, { backgroundColor: colors.accent }]} />
+          <View style={[styles.mark, { backgroundColor: colors.accent }]}>
+            <View style={[styles.markDot, { backgroundColor: colors.surface }]} />
+          </View>
           <Text style={[typeStyle("lg", { weight: "600" }), { color: colors.ink }]}>
-            {t("common.appName")}
+            {venueName ?? t("common.appName")}
           </Text>
-          {showTitle ? (
+          {showVenue ? (
             <>
               <View style={[styles.divider, { backgroundColor: colors.lineStrong }]} />
               <Text style={[typeStyle("sm", { weight: "500" }), { color: colors.ink2 }]}>
@@ -88,6 +105,18 @@ export function Topbar({ title, showDate = false }: TopbarProps) {
             {date}
           </Text>
         ) : null}
+        {showTodayChip ? (
+          <View
+            style={[
+              styles.todayChip,
+              { backgroundColor: colors.surfaceSunken, borderColor: colors.line },
+            ]}
+          >
+            <Text style={[typeStyle("xs", { weight: "600" }), { color: colors.ink2 }]}>
+              {t("host.today")}
+            </Text>
+          </View>
+        ) : null}
 
         <View style={styles.spacer} />
 
@@ -98,7 +127,7 @@ export function Topbar({ title, showDate = false }: TopbarProps) {
           {time}
         </Text>
 
-        <SyncPill color={colors.moss} label={t("common.online")} showText={showSyncText} />
+        <SyncPill color={syncColor} label={syncLabel} showText={showSyncText} />
 
         <LocaleSwitcher />
         <ThemeButton />
@@ -115,9 +144,8 @@ const styles = StyleSheet.create({
     minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
+    flexWrap: "nowrap",
     columnGap: spacing[5],
-    rowGap: spacing[3],
     paddingHorizontal: spacing[6],
     paddingVertical: spacing[4],
   },
@@ -128,9 +156,16 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   mark: {
-    width: 10,
-    height: 10,
-    borderRadius: 999,
+    width: 24,
+    height: 24,
+    borderRadius: radii.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  markDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radii.full,
   },
   divider: {
     width: 1,
@@ -138,6 +173,14 @@ const styles = StyleSheet.create({
   },
   dateText: {
     marginLeft: spacing[2],
+  },
+  todayChip: {
+    minHeight: 28,
+    paddingHorizontal: spacing[4],
+    borderRadius: radii.full,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   spacer: {
     flexGrow: 1,
@@ -152,6 +195,6 @@ const styles = StyleSheet.create({
   syncDot: {
     width: 8,
     height: 8,
-    borderRadius: 999,
+    borderRadius: radii.full,
   },
 });

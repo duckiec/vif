@@ -12,13 +12,13 @@
 | --- | --- | --- | --- |
 | Required | `lint` | `pnpm lint` | Biome formatting and lint across apps, packages, workflows, and tests |
 | Required | `typecheck` | `pnpm typecheck` | All workspaces + root configs typecheck with strict TypeScript |
-| Required | `unit` | `pnpm test` | Vitest unit/invariant suites (domain, tokens, UI, shells/i18n, observability helpers, STEP-007 schema/repository/seed contracts, floor-plan model) |
-| Required | `integration` | `pnpm test:db` | Postgres 16.16 + Redis 7.4.12 service containers; migrations, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, observability pipeline |
-| Required | `e2e` | `pnpm test:e2e` | Playwright against the running API + web dev servers (Chromium in CI; installed Edge locally): auth/RBAC and floor plan editor flows |
+| Required | `unit` | `pnpm test` | Vitest unit/invariant suites (domain, tokens, UI, shells/i18n, observability helpers, STEP-007 schema/repository/seed contracts, floor-plan and host-board models) |
+| Required | `integration` | `pnpm test:db` | Postgres 16.16 + Redis 7.4.12 service containers; migrations, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, host board API, observability pipeline |
+| Required | `e2e` | `pnpm test:e2e` | Playwright against the running API + web + Expo tablet web dev servers (Chromium in CI; installed Edge locally): auth/RBAC, floor plan editor, and host board flows |
 | Required | `visual` | `pnpm test:visual` | 116 Storybook visual baselines across light/dark at 1×/2× (Chromium in CI; Edge locally) |
 | Required | `build` | `pnpm build` | Turborepo build of all 14 workspaces |
 
-Playwright browser selection: `VIF_E2E_BROWSER` and `VIF_VISUAL_BROWSER` default to installed `msedge` locally; CI installs Playwright Chromium (`pnpm exec playwright install --with-deps chromium`) and sets both to `default` so no channel override is used.
+Playwright browser selection: `VIF_E2E_BROWSER` and `VIF_VISUAL_BROWSER` default to installed `msedge` locally; CI installs Playwright Chromium (`pnpm exec playwright install --with-deps chromium`) and sets both to `default` so no channel override is used. The root Playwright config starts the API (`:3001`), Next.js manager web (`:3000`), and Expo tablet web host board (`:8081`, `EXPO_PUBLIC_API_URL=http://127.0.0.1:3001`) and runs `host-board` against the tablet at 1194x834 alongside the web flows.
 
 **Branch protection:** mark `lint`, `typecheck`, `unit`, `integration`, `e2e`, `visual`, and `build` as required status checks on `main`. The same list lives in `deploy/environments.mjs` (`requiredStatusChecks`). `deploy-staging` is a CD job, not a PR check.
 
@@ -59,7 +59,7 @@ pnpm deploy:production                       # tag + approval path
 - Variable `NEXT_PUBLIC_SENTRY_DSN` — browser Sentry DSN baked into the web build (optional; blank disables client reporting).
 - GitHub environments `staging`, `preview`, and `production`; add required reviewers to `production` for tag approval.
 
-**Required Fly secrets per API app** (`flyctl secrets set -a <api-app> ...`): `DATABASE_URL`, `REDIS_URL`, `AUTH_JWT_SECRET` (≥ 32 characters), `SENTRY_DSN`, and `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). The API TOMLs already set `NODE_ENV=production`, `VIF_ENV`, `API_HOST=0.0.0.0`, `API_PORT=3001`, `LOG_LEVEL`, and `OTEL_SERVICE_NAME`. Preview apps additionally need `OBSERVABILITY_TEST_ROUTE=1` only while verifying a staging/preview test error (never production).
+**Required Fly secrets per API app** (`flyctl secrets set -a <api-app> ...`): `DATABASE_URL`, `REDIS_URL`, `AUTH_JWT_SECRET` (≥ 32 characters), `SENTRY_DSN`, and `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). Browser/tablet-web API origins must also be listed in `VIF_CORS_ORIGINS` (comma separated); local development allows `localhost`/`127.0.0.1` origins automatically when `NODE_ENV != production`. The API TOMLs already set `NODE_ENV=production`, `VIF_ENV`, `API_HOST=0.0.0.0`, `API_PORT=3001`, `LOG_LEVEL`, and `OTEL_SERVICE_NAME`. Preview apps additionally need `OBSERVABILITY_TEST_ROUTE=1` only while verifying a staging/preview test error (never production).
 
 ---
 
