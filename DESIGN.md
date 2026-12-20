@@ -816,7 +816,7 @@ Density is per-surface, not user-global, except manager web (user preference).
 
 ## 7. Components
 
-Every component below lives in `packages/ui` (web) or `apps/tablet/components` (RN), with tokens shared from `packages/tokens`. Storybook is the reference implementation. Props marked **required** are contractual.
+Every component below lives in `packages/ui` (web) or `apps/tablet/src/components` (RN), with tokens shared from `packages/tokens`. Storybook is the reference implementation. Props marked **required** are contractual.
 
 ### 7.1 Button
 
