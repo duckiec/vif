@@ -1,6 +1,17 @@
 import { Injectable } from "@nestjs/common";
 
-export type HostBoardEventAction = "seat" | "transfer" | "merge" | "block" | "unblock";
+export type HostBoardEventAction =
+  | "seat"
+  | "transfer"
+  | "merge"
+  | "block"
+  | "unblock"
+  | "reservation"
+  | "reservation.seated"
+  | "reservation.moved"
+  | "reservation.cancelled"
+  | "reservation.no_show"
+  | "waitlist";
 
 export interface HostBoardUpdatedEvent {
   type: "host_board.updated";

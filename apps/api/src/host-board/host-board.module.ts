@@ -9,5 +9,6 @@ import { HostBoardEventsService } from "./host-board-events.service.js";
   imports: [AuthModule, FloorsModule],
   controllers: [HostBoardController],
   providers: [HostBoardService, HostBoardEventsService],
+  exports: [HostBoardService, HostBoardEventsService],
 })
 export class HostBoardModule {}

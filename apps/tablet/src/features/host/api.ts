@@ -220,6 +220,40 @@ export async function blockHostTable(
   );
 }
 
+export async function patchHostReservation(
+  token: string,
+  venueId: string,
+  reservationId: string,
+  body: { startAt?: string; status?: "confirmed" | "cancelled"; cancelReason?: string },
+): Promise<unknown> {
+  return requestJson(
+    `/v1/venues/${encodeURIComponent(venueId)}/reservations/${encodeURIComponent(reservationId)}`,
+    { method: "PATCH", token, body },
+  );
+}
+
+export async function noShowHostReservation(
+  token: string,
+  venueId: string,
+  reservationId: string,
+): Promise<unknown> {
+  return requestJson(
+    `/v1/venues/${encodeURIComponent(venueId)}/reservations/${encodeURIComponent(reservationId)}/no-show`,
+    { method: "POST", token, body: { confirm: true } },
+  );
+}
+
+export async function callHostWaitlist(
+  token: string,
+  venueId: string,
+  waitlistId: string,
+): Promise<unknown> {
+  return requestJson(
+    `/v1/venues/${encodeURIComponent(venueId)}/waitlist/${encodeURIComponent(waitlistId)}/call`,
+    { method: "POST", token },
+  );
+}
+
 export function hostBoardEventsUrl(venueId: string): string {
   return `${apiBaseUrl()}/v1/venues/${encodeURIComponent(venueId)}/host-board/events`;
 }

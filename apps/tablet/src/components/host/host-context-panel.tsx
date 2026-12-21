@@ -31,7 +31,11 @@ export type HostContextAction =
   | { type: "seat"; tableId?: string; reservationId?: string; waitlistId?: string }
   | { type: "transfer"; tableId: string }
   | { type: "merge"; tableId: string }
-  | { type: "block"; tableId: string; blocked: boolean };
+  | { type: "block"; tableId: string; blocked: boolean }
+  | { type: "move-reservation"; reservationId: string }
+  | { type: "cancel-reservation"; reservationId: string }
+  | { type: "no-show-reservation"; reservationId: string }
+  | { type: "call-waitlist"; waitlistId: string };
 
 export interface HostContextPanelProps {
   board: HostBoardSnapshot;
@@ -55,6 +59,8 @@ function severityLabel(severity: string, t: ReturnType<typeof useI18n>["t"]): st
 
 function statusKey(status: string): MessageKey {
   switch (status) {
+    case "pending":
+      return "host.resStatusPending";
     case "seated":
       return "host.resStatusSeated";
     case "cancelled":
@@ -470,6 +476,16 @@ function ReservationContext({
           />
         </View>
         <AllergyList allergies={reservation.allergies} />
+        {reservation.overbooked ? (
+          <View
+            style={[styles.infoCard, { backgroundColor: colors.redSoft, borderColor: colors.red }]}
+          >
+            <Ionicons name="warning-outline" size={18} color={colors.red} />
+            <Text style={[typeStyle("sm", { weight: "500" }), { color: colors.ink }]}>
+              {t("host.overbookedWarning", { reason: reservation.overrideReason ?? "" })}
+            </Text>
+          </View>
+        ) : null}
         {reservation.notes ? (
           <View style={styles.notesBlock}>
             <Text style={[typeStyle("xs"), { color: colors.ink2 }]}>{t("host.notesLabel")}</Text>
@@ -486,6 +502,32 @@ function ReservationContext({
             size="lg"
             fullWidth
             onPress={() => onAction({ type: "seat", reservationId: reservation.id })}
+          />
+        ) : null}
+        {["confirmed", "pending"].includes(reservation.status) ? (
+          <HostButton
+            label={t("host.actionMove")}
+            icon="time-outline"
+            fullWidth
+            onPress={() => onAction({ type: "move-reservation", reservationId: reservation.id })}
+          />
+        ) : null}
+        {["confirmed", "pending"].includes(reservation.status) ? (
+          <HostButton
+            label={t("host.actionCancel")}
+            icon="close-circle-outline"
+            variant="danger"
+            fullWidth
+            onPress={() => onAction({ type: "cancel-reservation", reservationId: reservation.id })}
+          />
+        ) : null}
+        {reservation.status === "confirmed" ? (
+          <HostButton
+            label={t("host.actionNoShow")}
+            icon="person-remove-outline"
+            variant="ghost"
+            fullWidth
+            onPress={() => onAction({ type: "no-show-reservation", reservationId: reservation.id })}
           />
         ) : null}
         {reservation.tableId ? (
@@ -588,6 +630,12 @@ function WaitlistContext({
           size="lg"
           fullWidth
           onPress={() => onAction({ type: "seat", waitlistId: entry.id })}
+        />
+        <HostButton
+          label={t("host.actionCall")}
+          icon="chatbubble-ellipses-outline"
+          fullWidth
+          onPress={() => onAction({ type: "call-waitlist", waitlistId: entry.id })}
         />
       </View>
     </>

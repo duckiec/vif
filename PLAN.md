@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-009` complete (2026-12-20).
+> **Status:** In progress - `STEP-001` through `STEP-010` complete (2026-12-20).
 > **Current milestone:** M1 - Core Domain.
-> **CURRENT STEP:** `STEP-010 - Reservation engine`.
+> **CURRENT STEP:** `STEP-011 - Guest CRM`.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M1 — Core Domain                    |
-| Completed  | `STEP-001`–`STEP-009` (2026-12-20) |
-| Current    | `STEP-010`                          |
+| Completed  | `STEP-001`-`STEP-010` (2026-12-20) |
+| Current    | `STEP-011`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1359,7 +1359,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 007 | Core schema and migrations        | M0        |    2 |   2d | 002, 005      | `DONE`        | 2026-12-19 |
 | 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `DONE`        | 2026-12-19 |
 | 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `DONE`        | 2026-12-20 |
-| 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `TODO`        | —          |
+| 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `DONE`        | 2026-12-20 |
 | 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `TODO`        | —          |
 | 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `TODO`        | —          |
 | 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `TODO`        | —          |
@@ -1672,7 +1672,7 @@ pnpm test:e2e -- host-board
 
 #### STEP-010 — Reservation engine
 
-- **Milestone:** M1 · **Week:** 4 · **Estimate:** 3 days · **Depends on:** 007, 009 · **Status:** `TODO`
+- **Milestone:** M1 · **Week:** 4 · **Estimate:** 3 days · **Depends on:** 007, 009 · **Status:** `DONE` · **Completed:** 2026-12-20
 
 **Objective:** Manage the book, availability, pacing, public booking, and no-shows.
 
@@ -1680,11 +1680,11 @@ pnpm test:e2e -- host-board
 
 **Acceptance criteria:**
 
-- [ ] Availability considers party size, turn time, pacing, sections.
-- [ ] Public booking works in FR/EN and prevents double-booking.
-- [ ] Host can move/seat/cancel/no-show.
-- [ ] Confirmation and reminder templates send.
-- [ ] No-show metrics populate.
+- [x] Availability considers party size, turn time, pacing, sections.
+- [x] Public booking works in FR/EN and prevents double-booking.
+- [x] Host can move/seat/cancel/no-show.
+- [x] Confirmation and reminder templates send.
+- [x] No-show metrics populate.
 
 **Verification:**
 
@@ -1693,9 +1693,11 @@ pnpm test -- reservations
 pnpm test:e2e -- booking
 ```
 
+**Completed (2026-12-20):** Migration `0005_reservation_engine.sql` adds `venue.slug`/`address` (unique slug, backfilled for seeded venues), `reservation` public code/manage-token hash/approval/override/deposit flag/18% service charge/no-show/cancel/confirmation/reminder/table_ids columns, `waitlist_entry.called_at`/`actual_wait_min`, and the tenant-RLS `reservation_pacing_rule` table (`vif_app` grants, forced RLS). `@vif/domain` owns the pure reservation engine (`packages/domain/src/reservations.ts`): venue-timezone parsing with DST nonexistent-wall-time rejection (2027-03-14 02:00-03:00), dinner Tue-Sun 17:00-22:00 (last seating 21:45) and brunch Sat-Sun 10:00-14:00 (last seating 13:45) windows, closed Monday, 2-top 80 min / 3-4 top 105 min / 5+ top 130 min turn forecasts, May 1-Oct 15 patio season, party-of-2 eligibility (2-tops, high-tops, counters), joinable table combos for larger parties, pacing ceilings (default 60% of seats or manager rules per day/service/window), section-load ordering, p50-p80 wait quotes, smart suggestions, E.164 phone/email normalization, 15-minute no-show grace with manager override, 5-minute undo window, and rate helpers. `ReservationsModule` (`apps/api/src/reservations/`) exposes authenticated `GET /v1/venues/:venueId/availability`, `GET/POST /v1/venues/:venueId/reservations`, `PATCH /v1/venues/:venueId/reservations/:id`, `POST .../:id/seat|no-show`, `GET .../reservations/metrics`, `POST .../reservations/reminders/run`, `GET/POST /v1/venues/:venueId/waitlist`, `POST .../waitlist/:id/seat|call`; and public `GET /v1/public/venues/:slug`, availability, `POST .../reservations`, manage read/cancel. All writes run in RLS/RBAC transactions with a venue-scoped advisory lock so concurrent last-table attempts return exactly one 201 and one 409; seating reuses the atomic host-board session/order/check transaction (`table.session.opened` + `reservation.seated` audit, source preserved, `table_ids` updated), waitlist seating records `actual_wait_min` + `waitlist.seated` audit, moves/cancel/no-show/approval/override append audit rows and publish `host_board.updated` events, and host-board snapshots include `overbooked`/`overrideReason` plus `waitlistSuggestions`. Host/public creation upserts guests by normalized email or phone and returns a `duplicateGuest` (`matchedBy`, `mergeSuggested`), tracks `web|phone|walk_in|google|partner` sources, prompts parties of 8+ to `pending` with `approvalRequired`, `depositRequired` (V1 flag, no card/payment stored) and `serviceChargeBps: 1800` until a manager approves, blocks overbooking/pacing conflicts unless a manager provides an override reason, and requires explicit no-show-confirmation + grace + manager override with a reason before the grace period. Public availability is rate-limited per IP, validates the honeypot/policy/15-minute service slots, uses a short single-flight cache (1.5 s, invalidated on venue writes) with p95 < 500 ms over 50 concurrent queries, stores manage tokens only as SHA-256 hashes, and sends localized transactional email/SMS through a sandbox notification adapter (delivered rows in `notification` with provider ref + rendered subject/body/locale/consent basis); explicit transactional consent denial is respected, withdrawn marketing consent never blocks legitimate transactional reminders, marketing is never sent, and the 24 h reminder scheduler + manager run endpoint sends in guest locale once per confirmed reservation. Web adds the public `/book/[slug]` 3-step booking flow (French default, client-side FR/EN toggle preserving inputs, 7-day strip/calendar, 3-column 48 px slot grid with unavailable slots/waitlist option, 390 px layout, policy before confirm, server errors/focus alerts, confirmation with code/address/map/add-to-calendar/manage link, and `/book/[slug]/manage/[code]` cancel page) plus the manager `/reservations` book (toolbar date/service/section/search, 15-minute timeline grid, pointer-drag move with confirm + conflict errors, new-reservation dialog, detail panel seat/approve/move/cancel/no-show/undo actions, metrics strip, waitlist tab with add/call/seat/suggestion banners and honest empty state). Tablet host context adds move/cancel/no-show/waitlist SMS dialogs, pending status, overbooked warning, and smart seat suggestion banners. Tests: `packages/domain/src/reservations.test.ts` (13 unit tests), `tests/integration/reservations.test.mjs` (7 API tests covering AT-RES-01..25), `tests/e2e/booking.spec.ts` (3 tests: FR 390 px booking <2 s + slot removal; EN mid-flow toggle + error preservation; manager book seat/drag-move/cancel/no-show/metrics), and STEP-010 smoke contracts. Evidence: `pnpm lint`, `pnpm typecheck` (20/20 + root), `pnpm test` (184/184 across 16 files), `pnpm --filter tablet test -- host` (11/11), `pnpm test:db` (55/55 across 11 files), `pnpm test:e2e -- booking` (3/3), `pnpm build` (14/14 tasks), `pnpm db:migrate`/`pnpm db:seed` idempotent (0 applied, 4 skipped after auth.fixtures v2).
+
 ---
 
-#### STEP-011 — Guest CRM
+#### STEP-011 - Guest CRM
 
 - **Milestone:** M1 · **Week:** 4 · **Estimate:** 2 days · **Depends on:** 007, 010 · **Status:** `TODO`
 
@@ -2695,6 +2697,12 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-20 | Host board mutations reuse existing domain tables and add no migration | Seating atomically opens `table_session` + `order` + `check`; transfer moves the session/check and marks the old table dirty; merge preserves the target order/check, moves items, recalculates totals, marks the source session `merged` and table dirty while rejecting payments/check splits/closed checks; blocking stores its reason in `table_state_event`; existing row locks and the partial unique index enforce one open session. Audit actions are `table.session.opened`, `table.session.transferred`, `table.session.merged`, `table.blocked`, and `table.unblocked` | Agent |
 | 2026-12-20 | Host device sync uses an authenticated fetch SSE stream + 1 s poll with optimistic reconciliation | `GET /v1/venues/{venueId}/host-board/events` emits `host_board.updated` after commit via an in-process fan-out; the tablet reads it through fetch streaming with a bearer header (no token in URLs) and falls back to 1 s polling, synchronizing a second device under 1 s on LAN until STEP-014 replaces it with Socket.IO/Redis. Tablet auth persists the existing session token in AsyncStorage, and CORS allows configured `VIF_CORS_ORIGINS` or loopback origins outside production for the Expo web shell | Agent |
 | 2026-12-20 | 1194x834 host board shows reservations and waitlist side by side with an overlay context rail | The tablet keeps both rails visible at ≥1194 px (tabbed below) and fits all 16 Salle tables in the viewport without scroll at ≥13 px labels and ≥56 px tiles; the selected table/party context rail overlays the right edge so the published room never reflows, while the bottom action bar presents the state-dependent primary action. Pure helpers cover timer thresholds (80%/100%), waitlist overdue sorting, 30-minute slot grouping, and optimistic seat/transfer/merge/block; cover dots, state icons/labels, timer icons/labels, and section chips avoid color-only meaning | Agent |
+
+| 2026-12-20 | Reservation engine migration 0005 adds booking lifecycle fields, pacing rules, and public venue identity | `reservation` gains `table_ids`, `public_code` (unique per venue), `manage_token_hash`, `approved_by`/`approval_reason`, `override_reason`, `deposit_required`, `service_charge_bps`, `no_show_at`, `cancelled_at`/`cancel_reason`, `confirmation_sent_at`, and `reminder_sent_at`; `waitlist_entry` gains `called_at` + `actual_wait_min`; new `reservation_pacing_rule` table carries forced tenant RLS + `vif_app` grants; `venue` gains unique `slug` + `address` backfilled for seeded venues. `auth.fixtures` bumps to v2 (`step-005-auth-fixtures-v2`) with public slugs/addresses | Agent |
+| 2026-12-20 | Availability is a pure domain engine over published tables/reservations with single-flight public caching and venue serialization on writes | `@vif/domain` handles venue-timezone/DST parsing, service windows, 2-top eligibility, turn times, table combos, pacing ceilings, section-load ordering, wait quotes, suggestions, and normalization. Reservation writes acquire a venue advisory lock in RLS transactions so concurrent last-table requests yield exactly one 201 and one 409. Public availability is rate-limited per IP and single-flight cached for 1.5 s (invalidated on reservation writes); 50 concurrent queries stay under the 500 ms p95 budget | Agent |
+| 2026-12-20 | Large parties, overbooking, and no-shows require explicit manager controls | Parties of 8+ are created `pending` for host/public callers with `approvalRequired`, `depositRequired` (V1 flag only; no card data or payment), and 18% service charge; managers approve, or create confirmed directly. Overbooking/pacing conflicts are blocked by default and require a manager `overrideReason`, recorded in audit + host-board warning. No-show requires explicit `confirm`, is blocked until start + 15 min unless a manager overrides with a reason, can be undone for 5 min (decrementing guest count), and feeds no-show/lost-cover metrics | Agent |
+| 2026-12-20 | Transactional notifications use a local sandbox adapter and legitimate-purpose consent; marketing never fires from reservation flows | Confirmation/pending/cancellation/reminder/waitlist-ready templates are rendered FR/EN from `@vif/i18n` and stored as delivered `notification` rows with provider ref + locale/recipient/body. Transactional emails/SMS send on the reservation/waitlist legitimate-purpose basis, explicit transactional consent denials are respected, withdrawn marketing consent never blocks reminders, and marketing consents are never used here. A 24 h scheduler plus manager `reminders/run` endpoint sends one reminder per confirmed reservation; explicit public reminder consent records transactional consent rows only | Agent |
+| 2026-12-20 | Public booking and manager book share the reservation API with hashed manage tokens | `/book/[slug]` is a French-default 3-step public flow with client-side FR/EN toggle preserving inputs, policy acknowledgment before confirm, honeypot/rate limiting, confirmation email/SMS in the submitted locale, and manage read/cancel via SHA-256-hashed tokens (raw token returned once in `manageUrl`). Manager `/reservations` offers a 15-minute grid with pointer-drag move (manager-only) + confirm/conflict handling, detail actions, waitlist tab, and metrics; tablet host context adds move/cancel/no-show/SMS dialogs plus smart suggestions | Agent |
 
 **Open decisions**
 

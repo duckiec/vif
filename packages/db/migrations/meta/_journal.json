@@ -36,6 +36,13 @@
       "when": 1797745622467,
       "tag": "0004_floor_plan_objects",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797791991503,
+      "tag": "0005_reservation_engine",
+      "breakpoints": true
     }
   ]
 }

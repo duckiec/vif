@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { sessionCookieName } from "@/lib/session-cookies";
 
-const publicAuthPaths = ["/login", "/invite"];
+const publicAuthPaths = ["/login", "/invite", "/book"];
 
 /**
  * Fast edge guard: routes without a session cookie go to /login. Actual

@@ -636,12 +636,14 @@ describe("STEP-004 app shells and i18n", () => {
     expect(manifest.scripts.build).toContain("next build");
     expect(manifest.scripts.start).toContain("next start");
 
-    for (const route of ["dashboard", "reservations", "guests", "menu", "reports", "settings"]) {
+    for (const route of ["dashboard", "guests", "menu", "reports", "settings"]) {
       const page = read(`apps/web/src/app/(manager)/${route}/page.tsx`);
       expect(page, route).toContain("PlaceholderPage");
       expect(page, route).toContain("getTranslations");
     }
     expect(read("apps/web/src/app/(manager)/floor/page.tsx")).toContain("FloorPlanEditor");
+    expect(read("apps/web/src/app/(manager)/reservations/page.tsx")).toContain("ReservationBook");
+    expect(read("apps/web/src/app/(manager)/reservations/page.tsx")).toContain("getTranslations");
 
     for (const file of [
       "apps/web/src/app/layout.tsx",
@@ -2181,5 +2183,137 @@ describe("STEP-009 host board", () => {
     }
     expect(fr).toContain('syncing: "Synchronisation"');
     expect(en).toContain('syncing: "Syncing"');
+  });
+});
+
+describe("STEP-010 reservation engine", () => {
+  it("ships the reservation API, public booking page, manager book, and host actions", () => {
+    for (const file of [
+      "apps/api/src/reservations/reservations.ts",
+      "apps/api/src/reservations/reservations.service.ts",
+      "apps/api/src/reservations/reservations.controller.ts",
+      "apps/api/src/reservations/public-reservations.controller.ts",
+      "apps/api/src/reservations/notifications.service.ts",
+      "apps/api/src/reservations/public-rate-limit.service.ts",
+      "apps/api/src/reservations/reservations.module.ts",
+      "apps/web/src/components/booking/public-booking.tsx",
+      "apps/web/src/components/booking/public-manage.tsx",
+      "apps/web/src/components/reservations/reservation-book.tsx",
+      "apps/web/src/app/(public)/book/[slug]/page.tsx",
+      "apps/web/src/app/(public)/book/[slug]/manage/[code]/page.tsx",
+      "packages/db/migrations/0005_reservation_engine.sql",
+      "tests/integration/reservations.test.mjs",
+      "tests/e2e/booking.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("ReservationsModule");
+    expect(read("apps/web/src/middleware.ts")).toContain('"/book"');
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of [
+      "reservationPacingRule",
+      "reservation_venue_public_code_idx",
+      "venue_slug_unique_idx",
+      "manage_token_hash",
+      "actual_wait_min",
+      "called_at",
+      "service_charge_bps",
+      "no_show_at",
+    ]) {
+      expect(schema, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/reservations/reservations.controller.ts");
+    for (const contract of [
+      '@Get(":venueId/reservations")',
+      '@Post(":venueId/reservations")',
+      '@Patch(":venueId/reservations/:id")',
+      '@Post(":venueId/reservations/:id/seat")',
+      '@Post(":venueId/reservations/:id/no-show")',
+      '@Get(":venueId/waitlist")',
+      '@Post(":venueId/waitlist")',
+      '@Post(":venueId/waitlist/:id/seat")',
+      '@Post(":venueId/waitlist/:id/call")',
+      "reminders/run",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const publicController = read("apps/api/src/reservations/public-reservations.controller.ts");
+    for (const contract of [
+      '@Controller("v1/public/venues")',
+      '@Get(":slug")',
+      '@Get(":slug/availability")',
+      '@Post(":slug/reservations")',
+      "rate_limited",
+    ]) {
+      expect(publicController, contract).toContain(contract);
+    }
+    const service = read("apps/api/src/reservations/reservations.service.ts");
+    for (const contract of [
+      "computeReservationAvailability",
+      "computeWaitQuote",
+      "computeWaitlistSuggestions",
+      "canMarkNoShow",
+      "canUndoNoShow",
+      "pg_advisory_xact_lock",
+      "LARGE_PARTY_MIN",
+      "LARGE_PARTY_SERVICE_CHARGE_BPS",
+      "reservation.no_show",
+      "reservation.moved",
+      "waitlist.called",
+      "duplicateGuest",
+      "manageTokenHash",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const hostService = read("apps/api/src/host-board/host-board.service.ts");
+    for (const contract of ["reservation.seated", "waitlist.seated", "actualWaitMin"]) {
+      expect(hostService, contract).toContain(contract);
+    }
+    const booking = read("apps/web/src/components/booking/public-booking.tsx");
+    for (const contract of [
+      "createTranslator",
+      "policyAccepted",
+      "reminderConsent",
+      "timeGridLabel",
+      "waitlistJoin",
+      "summaryRailLabel",
+      "min-h-11",
+      "min-h-12",
+    ]) {
+      expect(booking, contract).toContain(contract);
+    }
+    const book = read("apps/web/src/components/reservations/reservation-book.tsx");
+    for (const contract of [
+      "handleTimelineDrop",
+      "data-reservation-id",
+      "data-table-id",
+      "moveDialogTitle",
+      "noShowConfirm",
+      "waitlistSuggestBody",
+      "Dialog",
+    ]) {
+      expect(book, contract).toContain(contract);
+    }
+  });
+
+  it("keeps reservation and booking copy in both FR and EN catalogs", () => {
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "confirmationSubject",
+      "reminderSubject",
+      "waitlistReadySubject",
+      "heroTitle",
+      "policyAckLabel",
+      "manageCancelButton",
+      "newReservation",
+      "moveDialogTitle",
+      "waitlistSuggestBody",
+      "noShowConfirm",
+      "resStatusPending",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}:`);
+      expect(en, `en ${key}`).toContain(`${key}:`);
+    }
   });
 });

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   blockHostTable,
+  callHostWaitlist,
   fetchHostBoard,
   HostApiError,
   hostBoardEventsUrl,
   isNetworkError,
   mergeHostTables,
+  noShowHostReservation,
+  patchHostReservation,
   seatHostParty,
   transferHostTable,
 } from "./api";
@@ -69,6 +72,10 @@ export interface UseHostBoardResult {
   performTransfer: (fromTableId: string, toTableId: string) => Promise<MutationOutcome>;
   performMerge: (sourceTableId: string, targetTableId: string) => Promise<MutationOutcome>;
   performBlock: (tableId: string, blocked: boolean, reason?: string) => Promise<MutationOutcome>;
+  performMoveReservation: (reservationId: string, startAt: string) => Promise<MutationOutcome>;
+  performCancelReservation: (reservationId: string, reason?: string) => Promise<MutationOutcome>;
+  performNoShowReservation: (reservationId: string) => Promise<MutationOutcome>;
+  performCallWaitlist: (waitlistId: string) => Promise<MutationOutcome>;
 }
 
 export function useHostBoard(options: UseHostBoardOptions): UseHostBoardResult {
@@ -339,6 +346,46 @@ export function useHostBoard(options: UseHostBoardOptions): UseHostBoardResult {
     [runMutation, token, venueId],
   );
 
+  const performMoveReservation = useCallback(
+    (reservationId: string, startAt: string): Promise<MutationOutcome> =>
+      runMutation(
+        (current) => current,
+        () => patchHostReservation(token, venueId, reservationId, { startAt }),
+      ),
+    [runMutation, token, venueId],
+  );
+
+  const performCancelReservation = useCallback(
+    (reservationId: string, reason?: string): Promise<MutationOutcome> =>
+      runMutation(
+        (current) => current,
+        () =>
+          patchHostReservation(token, venueId, reservationId, {
+            status: "cancelled",
+            ...(reason && reason.trim().length > 0 ? { cancelReason: reason.trim() } : {}),
+          }),
+      ),
+    [runMutation, token, venueId],
+  );
+
+  const performNoShowReservation = useCallback(
+    (reservationId: string): Promise<MutationOutcome> =>
+      runMutation(
+        (current) => current,
+        () => noShowHostReservation(token, venueId, reservationId),
+      ),
+    [runMutation, token, venueId],
+  );
+
+  const performCallWaitlist = useCallback(
+    (waitlistId: string): Promise<MutationOutcome> =>
+      runMutation(
+        (current) => current,
+        () => callHostWaitlist(token, venueId, waitlistId),
+      ),
+    [runMutation, token, venueId],
+  );
+
   const board = useMemo(
     () => (snapshot ? liveSnapshotTimers(snapshot, clockNow) : null),
     [snapshot, clockNow],
@@ -358,5 +405,9 @@ export function useHostBoard(options: UseHostBoardOptions): UseHostBoardResult {
     performTransfer,
     performMerge,
     performBlock,
+    performMoveReservation,
+    performCancelReservation,
+    performNoShowReservation,
+    performCallWaitlist,
   };
 }

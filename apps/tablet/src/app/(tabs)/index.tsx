@@ -202,8 +202,16 @@ function HostBoardView({
       setSheet({ kind: "transfer", tableId: action.tableId });
     } else if (action.type === "merge") {
       setSheet({ kind: "merge", tableId: action.tableId });
-    } else {
+    } else if (action.type === "block") {
       setSheet({ kind: "block", tableId: action.tableId, blocked: action.blocked });
+    } else if (action.type === "move-reservation") {
+      setSheet({ kind: "move-reservation", reservationId: action.reservationId });
+    } else if (action.type === "cancel-reservation") {
+      setSheet({ kind: "cancel-reservation", reservationId: action.reservationId });
+    } else if (action.type === "no-show-reservation") {
+      setSheet({ kind: "no-show-reservation", reservationId: action.reservationId });
+    } else {
+      setSheet({ kind: "call-waitlist", waitlistId: action.waitlistId });
     }
   }, []);
 
@@ -211,8 +219,14 @@ function HostBoardView({
     setSheet(null);
     if (result.kind === "transfer" || result.kind === "merge") {
       setSelection({ kind: "table", tableId: result.targetTableId });
-    } else {
+    } else if (result.kind === "seat" || result.kind === "block") {
       setSelection({ kind: "table", tableId: result.tableId });
+    } else if (result.kind === "move-reservation") {
+      setSelection({ kind: "reservation", reservationId: result.reservationId });
+    } else if (result.kind === "call-waitlist") {
+      setSelection({ kind: "waitlist", waitlistId: result.waitlistId });
+    } else {
+      setSelection(null);
     }
   }, []);
 
@@ -275,7 +289,17 @@ function HostBoardView({
       return `${selectedTable.label} \u00b7 ${t(meta.labelKey)}`;
     }
     if (selectedReservation) {
-      return `${selectedReservation.guestName ?? t("host.guestWalkIn")} \u00b7 ${t("host.resStatusConfirmed")}`;
+      const statusLabel =
+        selectedReservation.status === "pending"
+          ? t("host.resStatusPending")
+          : selectedReservation.status === "seated"
+            ? t("host.resStatusSeated")
+            : selectedReservation.status === "cancelled"
+              ? t("host.resStatusCancelled")
+              : selectedReservation.status === "no_show"
+                ? t("host.resStatusNoShow")
+                : t("host.resStatusConfirmed");
+      return `${selectedReservation.guestName ?? t("host.guestWalkIn")} \u00b7 ${statusLabel}`;
     }
     if (selectedWaitlist) {
       return selectedWaitlist.guestName ?? t("host.guestWalkIn");
@@ -338,7 +362,16 @@ function HostBoardView({
       entries={board.waitlist}
       nowMs={nowMs}
       selectedWaitlistId={selection?.kind === "waitlist" ? selection.waitlistId : null}
+      suggestions={board.waitlistSuggestions ?? []}
       onSelectWaitlist={handleSelectWaitlist}
+      onSuggestionPress={(suggestion) => {
+        setSelection({ kind: "waitlist", waitlistId: suggestion.entryId });
+        setSheet({
+          kind: "seat",
+          waitlistId: suggestion.entryId,
+          tableId: suggestion.tableId,
+        });
+      }}
     />
   );
 
@@ -478,6 +511,10 @@ function HostBoardView({
         onTransfer={host.performTransfer}
         onMerge={host.performMerge}
         onBlock={host.performBlock}
+        onMoveReservation={host.performMoveReservation}
+        onCancelReservation={host.performCancelReservation}
+        onNoShowReservation={host.performNoShowReservation}
+        onCallWaitlist={host.performCallWaitlist}
         onDone={handleSheetDone}
       />
     </View>

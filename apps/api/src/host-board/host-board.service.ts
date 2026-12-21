@@ -6,6 +6,7 @@ import {
   recalculateCheckTotals,
   SessionAlreadyOpenError,
 } from "@vif/db";
+import { computeWaitlistSuggestions, tableHasConflict } from "@vif/domain";
 import type { PoolClient } from "pg";
 import { appendAudit } from "../audit/audit.js";
 import type { Actor } from "../auth/auth.types.js";
@@ -74,6 +75,9 @@ interface ReservationRow {
   source: string;
   table_id: string | null;
   table_label: string | null;
+  table_ids: unknown;
+  public_code: string | null;
+  override_reason: string | null;
   notes: string | null;
   seated_at: Date | null;
   allergies: HostBoardAllergy[] | null;
@@ -434,7 +438,7 @@ export class HostBoardService {
       const reservationResult = await client.query<ReservationRow>(
         `select r.id, r.guest_id, g.name as guest_name, g.vip, r.party_size, r.start_at,
                 r.duration_min, r.status, r.source, r.table_id, t.label as table_label,
-                r.notes, r.seated_at,
+                r.table_ids, r.public_code, r.override_reason, r.notes, r.seated_at,
                 coalesce((
                   select json_agg(json_build_object('allergen', ga.allergen, 'severity', ga.severity)
                                   order by ga.allergen)
@@ -543,6 +547,15 @@ export class HostBoardService {
         source: row.source,
         tableId: row.table_id,
         tableLabel: row.table_label,
+        tableIds:
+          Array.isArray(row.table_ids) && row.table_ids.length > 0
+            ? row.table_ids.filter((entry): entry is string => typeof entry === "string")
+            : row.table_id
+              ? [row.table_id]
+              : [],
+        publicCode: row.public_code,
+        overrideReason: row.override_reason,
+        overbooked: Boolean(row.override_reason),
         notes: row.notes,
         seatedAt: row.seated_at ? toIso(row.seated_at) : null,
         vip: row.vip === true,
@@ -775,6 +788,35 @@ export class HostBoardService {
 
       const allTables = floors.flatMap((floor) => floor.tables);
       const openTables = allTables.filter((table) => table.session !== null);
+      const activeReservations = reservations.map((reservation) => ({
+        id: reservation.id,
+        startAt: reservation.startAt,
+        durationMin: reservation.durationMin,
+        partySize: reservation.partySize,
+        status: reservation.status,
+        tableId: reservation.tableId,
+        tableIds: reservation.tableIds,
+      }));
+      const freeTables = allTables.filter(
+        (table) =>
+          table.session === null &&
+          (table.dbStatus === "available" || table.dbStatus === "reserved") &&
+          !tableHasConflict(activeReservations, [table.id], serverNow, DEFAULT_TURN_MIN),
+      );
+      const waitlistSuggestions = computeWaitlistSuggestions({
+        entries: waitlist.map((entry) => ({
+          id: entry.id,
+          partySize: entry.partySize,
+          createdAt: new Date(entry.createdAt),
+          quotedMax: entry.quotedMax,
+        })),
+        freeTables: freeTables.map((table) => ({
+          id: table.id,
+          label: table.label,
+          seats: table.seats,
+        })),
+        now: serverNow,
+      });
 
       return {
         venue: { id: venue.id, name: venue.name, timezone: venue.timezone },
@@ -805,6 +847,7 @@ export class HostBoardService {
           turnMin: DEFAULT_TURN_MIN,
         },
         pacing,
+        waitlistSuggestions,
       };
     });
   }
@@ -846,14 +889,16 @@ export class HostBoardService {
           id: string;
           guest_id: string | null;
           status: string;
+          source: string;
         } | null = null;
         if (input.reservationId) {
           const reservationResult = await client.query<{
             id: string;
             guest_id: string | null;
             status: string;
+            source: string;
           }>(
-            `select id, guest_id, status
+            `select id, guest_id, status, source
              from reservation
              where id = $1 and venue_id = $2
              for update`,
@@ -878,14 +923,20 @@ export class HostBoardService {
           }
         }
 
-        let waitlistEntry: { id: string; guest_id: string | null; status: string } | null = null;
+        let waitlistEntry: {
+          id: string;
+          guest_id: string | null;
+          status: string;
+          party_size: number;
+        } | null = null;
         if (input.waitlistEntryId) {
           const waitlistResult = await client.query<{
             id: string;
             guest_id: string | null;
             status: string;
+            party_size: number;
           }>(
-            `select id, guest_id, status
+            `select id, guest_id, status, party_size
              from waitlist_entry
              where id = $1 and venue_id = $2
              for update`,
@@ -966,18 +1017,24 @@ export class HostBoardService {
         if (reservation) {
           await client.query(
             `update reservation
-             set status = 'seated', seated_at = now(), table_id = $2, updated_at = now()
+             set status = 'seated', seated_at = now(), table_id = $2,
+                 table_ids = jsonb_build_array($2::text), updated_at = now()
              where id = $1`,
             [reservation.id, table.id],
           );
         }
+        let actualWaitMin: number | null = null;
         if (waitlistEntry) {
-          await client.query(
+          const seatedWaitlist = await client.query<{ actual_wait_min: number }>(
             `update waitlist_entry
-             set status = 'seated', seated_at = now()
-             where id = $1`,
+             set status = 'seated',
+                 seated_at = now(),
+                 actual_wait_min = greatest(0, floor(extract(epoch from (now() - created_at)) / 60))::int
+             where id = $1
+             returning actual_wait_min`,
             [waitlistEntry.id],
           );
+          actualWaitMin = seatedWaitlist.rows[0]?.actual_wait_min ?? null;
         }
 
         await this.logStateEvent(client, {
@@ -1009,9 +1066,55 @@ export class HostBoardService {
             guestId,
             reservationId: reservation?.id ?? null,
             waitlistEntryId: waitlistEntry?.id ?? null,
+            actualWaitMin,
           },
           meta,
         });
+
+        if (reservation) {
+          await appendAudit(client, {
+            tenantId: actor.tenantId,
+            venueId,
+            actorId: actor.userId,
+            action: "reservation.seated",
+            entity: "reservation",
+            entityId: reservation.id,
+            before: { status: reservation.status, source: reservation.source },
+            after: {
+              status: "seated",
+              source: reservation.source,
+              tableId: table.id,
+              tableLabel: table.label,
+              sessionId: session.id,
+              orderId,
+              checkId,
+              covers: input.covers,
+              guestId,
+            },
+            meta,
+          });
+        }
+        if (waitlistEntry) {
+          await appendAudit(client, {
+            tenantId: actor.tenantId,
+            venueId,
+            actorId: actor.userId,
+            action: "waitlist.seated",
+            entity: "waitlist_entry",
+            entityId: waitlistEntry.id,
+            before: { status: waitlistEntry.status },
+            after: {
+              status: "seated",
+              tableId: table.id,
+              tableLabel: table.label,
+              sessionId: session.id,
+              partySize: waitlistEntry.party_size,
+              guestId: waitlistEntry.guest_id,
+              actualWaitMin,
+            },
+            meta,
+          });
+        }
 
         return {
           tableId: table.id,
@@ -1021,6 +1124,8 @@ export class HostBoardService {
           covers: input.covers,
           reservationId: reservation?.id ?? null,
           waitlistEntryId: waitlistEntry?.id ?? null,
+          source: reservation?.source ?? null,
+          actualWaitMin,
         } satisfies SeatPartyResult;
       },
     );

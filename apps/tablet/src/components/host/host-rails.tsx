@@ -8,7 +8,11 @@ import {
   sortWaitlist,
   waitlistElapsedSeconds,
 } from "../../features/host/model";
-import type { HostBoardReservation, HostBoardWaitlistEntry } from "../../features/host/types";
+import type {
+  HostBoardReservation,
+  HostBoardWaitlistEntry,
+  HostBoardWaitlistSuggestion,
+} from "../../features/host/types";
 import { useI18n } from "../../providers/i18n-provider";
 import { usePreferences } from "../../providers/preferences-provider";
 import { radii, spacing, touch, typeStyle } from "../../theme/theme";
@@ -23,6 +27,8 @@ function normalizeSearch(value: string): string {
 
 function reservationStatusLabel(status: string, t: ReturnType<typeof useI18n>["t"]): string {
   switch (status) {
+    case "pending":
+      return t("host.resStatusPending");
     case "confirmed":
       return t("host.resStatusConfirmed");
     case "seated":
@@ -290,7 +296,9 @@ export interface WaitlistRailProps {
   entries: HostBoardWaitlistEntry[];
   nowMs: number;
   selectedWaitlistId?: string | null;
+  suggestions?: HostBoardWaitlistSuggestion[];
   onSelectWaitlist: (entryId: string) => void;
+  onSuggestionPress?: (suggestion: HostBoardWaitlistSuggestion) => void;
 }
 
 /**
@@ -302,11 +310,14 @@ export function WaitlistRail({
   entries,
   nowMs,
   selectedWaitlistId,
+  suggestions = [],
   onSelectWaitlist,
+  onSuggestionPress,
 }: WaitlistRailProps) {
   const { t } = useI18n();
   const { colors } = usePreferences();
   const sorted = useMemo(() => sortWaitlist(entries, nowMs), [entries, nowMs]);
+  const suggestion = suggestions[0];
 
   return (
     <View style={[styles.rail, { backgroundColor: colors.surface, borderColor: colors.line }]}>
@@ -315,6 +326,41 @@ export function WaitlistRail({
         count={entries.length}
         countLabel={t("host.waitlistCountAria", { count: entries.length })}
       />
+      {suggestion ? (
+        <View
+          style={[
+            styles.suggestionCard,
+            { backgroundColor: colors.mossSoft, borderColor: colors.moss },
+          ]}
+        >
+          <Text style={[typeStyle("2xs", { weight: "600" }), { color: colors.ink }]}>
+            {t("host.suggestionTitle")}
+          </Text>
+          <Text style={[typeStyle("xs"), { color: colors.ink }]}>
+            {t("host.suggestionBody", {
+              table: suggestion.tableLabel,
+              seats: suggestion.tableSeats,
+              party: suggestion.partySize,
+              minutes: suggestion.waitMin,
+            })}
+          </Text>
+          {onSuggestionPress ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("host.suggestionTitle")}
+              onPress={() => onSuggestionPress(suggestion)}
+              style={[
+                styles.suggestionButton,
+                { backgroundColor: colors.moss, borderColor: colors.moss },
+              ]}
+            >
+              <Text style={[typeStyle("sm", { weight: "600" }), { color: colors.inkInverse }]}>
+                {t("host.actionSeat")}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {entries.length === 0 ? (
         <RailEmpty
           icon="people-outline"
@@ -426,6 +472,20 @@ export function WaitlistRail({
 }
 
 const styles = StyleSheet.create({
+  suggestionCard: {
+    gap: spacing[2],
+    padding: spacing[3],
+    borderRadius: radii.md,
+    borderWidth: 1,
+  },
+  suggestionButton: {
+    minHeight: touch.minimum,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing[4],
+  },
   rail: {
     flex: 1,
     minHeight: 0,

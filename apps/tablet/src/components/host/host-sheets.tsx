@@ -19,13 +19,21 @@ export type HostSheetState =
   | { kind: "seat"; tableId?: string; reservationId?: string; waitlistId?: string }
   | { kind: "transfer"; tableId: string }
   | { kind: "merge"; tableId: string }
-  | { kind: "block"; tableId: string; blocked: boolean };
+  | { kind: "block"; tableId: string; blocked: boolean }
+  | { kind: "move-reservation"; reservationId: string }
+  | { kind: "cancel-reservation"; reservationId: string }
+  | { kind: "no-show-reservation"; reservationId: string }
+  | { kind: "call-waitlist"; waitlistId: string };
 
 export type HostSheetResult =
   | { kind: "seat"; tableId: string }
   | { kind: "transfer"; targetTableId: string }
   | { kind: "merge"; targetTableId: string }
-  | { kind: "block"; tableId: string };
+  | { kind: "block"; tableId: string }
+  | { kind: "move-reservation"; reservationId: string }
+  | { kind: "cancel-reservation"; reservationId: string }
+  | { kind: "no-show-reservation"; reservationId: string }
+  | { kind: "call-waitlist"; waitlistId: string };
 
 export interface HostSheetsProps {
   board: HostBoardSnapshot;
@@ -41,6 +49,10 @@ export interface HostSheetsProps {
   onTransfer: (fromTableId: string, toTableId: string) => Promise<MutationOutcome>;
   onMerge: (sourceTableId: string, targetTableId: string) => Promise<MutationOutcome>;
   onBlock: (tableId: string, blocked: boolean, reason?: string) => Promise<MutationOutcome>;
+  onMoveReservation: (reservationId: string, startAt: string) => Promise<MutationOutcome>;
+  onCancelReservation: (reservationId: string, reason?: string) => Promise<MutationOutcome>;
+  onNoShowReservation: (reservationId: string) => Promise<MutationOutcome>;
+  onCallWaitlist: (waitlistId: string) => Promise<MutationOutcome>;
   onDone: (result: HostSheetResult) => void;
 }
 
@@ -63,6 +75,19 @@ function mapHostError(error: HostBoardError, t: Translate): string {
       return t("host.errorMergeSplit");
     case "merge_check_closed":
       return t("host.errorMergeClosed");
+    case "grace_period":
+      return t("host.errorGracePeriod");
+    case "table_conflict":
+    case "slot_unavailable":
+    case "pacing_limit":
+      return t("host.moveConflict");
+    case "reservation_unavailable":
+      return t("host.errorReservationUnavailable");
+    case "reservation_not_found":
+      return t("host.errorReservationNotFound");
+    case "consent_required":
+    case "phone_required":
+      return t("host.waitlistCallUnavailable");
     default:
       return error.code === "network" || error.status === 0
         ? t("host.errorNetwork")
@@ -652,6 +677,324 @@ function BlockSheet({
   );
 }
 
+function MoveReservationSheet({
+  board,
+  sheet,
+  onClose,
+  onMoveReservation,
+  onDone,
+}: {
+  board: HostBoardSnapshot;
+  sheet: Extract<HostSheetState, { kind: "move-reservation" }>;
+  onClose: () => void;
+  onMoveReservation: HostSheetsProps["onMoveReservation"];
+  onDone: HostSheetsProps["onDone"];
+}) {
+  const { t, formatTime } = useI18n();
+  const { colors } = usePreferences();
+  const reservation = board.reservations.find((entry) => entry.id === sheet.reservationId) ?? null;
+  const [deltaMinutes, setDeltaMinutes] = useState(15);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!reservation) {
+    return null;
+  }
+  const deltas = [-30, -15, 15, 30, 45, 60];
+  const base = new Date(reservation.startAt);
+  const target = new Date(base.getTime() + deltaMinutes * 60_000);
+  const guest = reservation.guestName ?? t("host.guestWalkIn");
+
+  const submit = async (): Promise<void> => {
+    if (submitting) {
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    const outcome = await onMoveReservation(reservation.id, target.toISOString());
+    setSubmitting(false);
+    if (outcome.ok) {
+      onDone({ kind: "move-reservation", reservationId: reservation.id });
+    } else if (outcome.error) {
+      setError(mapHostError(outcome.error, t));
+    }
+  };
+
+  return (
+    <HostSheet
+      title={t("host.moveTitle")}
+      width={460}
+      footer={
+        <>
+          <HostButton label={t("host.cancel")} onPress={onClose} disabled={submitting} />
+          <HostButton
+            label={submitting ? t("host.moveSubmitting") : t("host.moveSubmit")}
+            icon="time-outline"
+            variant="primary"
+            size="lg"
+            disabled={submitting}
+            onPress={() => {
+              void submit();
+            }}
+          />
+        </>
+      }
+    >
+      <Text style={[typeStyle("base"), { color: colors.ink2 }]}>
+        {t("host.moveBody", { guest })}
+      </Text>
+      {error ? <InlineNotice message={error} tone="error" /> : null}
+      <View style={styles.fieldGroup}>
+        <FieldLabel>{t("host.moveTimeLabel")}</FieldLabel>
+        <View style={styles.inlineRow}>
+          <Text style={[typeStyle("sm", { tabular: true }), { color: colors.ink2 }]}>
+            {formatTime(base)}
+          </Text>
+          <Ionicons name="arrow-forward" size={16} color={colors.ink2} />
+          <Text style={[typeStyle("lg", { weight: "600", tabular: true }), { color: colors.ink }]}>
+            {formatTime(target)}
+          </Text>
+        </View>
+        <View style={styles.optionsWrap}>
+          {deltas.map((delta) => (
+            <OptionChip
+              key={delta}
+              label={t("host.moveTimeOption", { minutes: delta })}
+              visual={formatTime(new Date(base.getTime() + delta * 60_000))}
+              selected={deltaMinutes === delta}
+              onPress={() => setDeltaMinutes(delta)}
+            />
+          ))}
+        </View>
+      </View>
+    </HostSheet>
+  );
+}
+
+function CancelReservationSheet({
+  board,
+  sheet,
+  onClose,
+  onCancelReservation,
+  onDone,
+}: {
+  board: HostBoardSnapshot;
+  sheet: Extract<HostSheetState, { kind: "cancel-reservation" }>;
+  onClose: () => void;
+  onCancelReservation: HostSheetsProps["onCancelReservation"];
+  onDone: HostSheetsProps["onDone"];
+}) {
+  const { t } = useI18n();
+  const { colors } = usePreferences();
+  const reservation = board.reservations.find((entry) => entry.id === sheet.reservationId) ?? null;
+  const [reason, setReason] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!reservation) {
+    return null;
+  }
+  const guest = reservation.guestName ?? t("host.guestWalkIn");
+
+  const submit = async (): Promise<void> => {
+    if (submitting) {
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    const trimmed = reason.trim();
+    const outcome = await onCancelReservation(
+      reservation.id,
+      trimmed.length > 0 ? trimmed : undefined,
+    );
+    setSubmitting(false);
+    if (outcome.ok) {
+      onDone({ kind: "cancel-reservation", reservationId: reservation.id });
+    } else if (outcome.error) {
+      setError(mapHostError(outcome.error, t));
+    }
+  };
+
+  return (
+    <HostSheet
+      title={t("host.cancelTitle")}
+      width={460}
+      footer={
+        <>
+          <HostButton label={t("host.cancel")} onPress={onClose} disabled={submitting} />
+          <HostButton
+            label={submitting ? t("host.cancelSubmitting") : t("host.cancelSubmit")}
+            icon="close-circle-outline"
+            variant="danger"
+            size="lg"
+            disabled={submitting}
+            onPress={() => {
+              void submit();
+            }}
+          />
+        </>
+      }
+    >
+      <Text style={[typeStyle("base"), { color: colors.ink2 }]}>
+        {t("host.cancelBody", { guest })}
+      </Text>
+      {error ? <InlineNotice message={error} tone="error" /> : null}
+      <View style={styles.fieldGroup}>
+        <FieldLabel>{t("host.cancelReasonLabel")}</FieldLabel>
+        <TextInput
+          accessibilityLabel={t("host.cancelReasonLabel")}
+          value={reason}
+          onChangeText={setReason}
+          placeholderTextColor={colors.ink2}
+          style={[
+            styles.reasonInput,
+            typeStyle("md"),
+            {
+              color: colors.ink,
+              backgroundColor: colors.surfaceSunken,
+              borderColor: colors.line,
+            },
+          ]}
+        />
+      </View>
+    </HostSheet>
+  );
+}
+
+function NoShowReservationSheet({
+  board,
+  sheet,
+  onClose,
+  onNoShowReservation,
+  onDone,
+}: {
+  board: HostBoardSnapshot;
+  sheet: Extract<HostSheetState, { kind: "no-show-reservation" }>;
+  onClose: () => void;
+  onNoShowReservation: HostSheetsProps["onNoShowReservation"];
+  onDone: HostSheetsProps["onDone"];
+}) {
+  const { t } = useI18n();
+  const { colors } = usePreferences();
+  const reservation = board.reservations.find((entry) => entry.id === sheet.reservationId) ?? null;
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!reservation) {
+    return null;
+  }
+  const guest = reservation.guestName ?? t("host.guestWalkIn");
+
+  const submit = async (): Promise<void> => {
+    if (submitting) {
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    const outcome = await onNoShowReservation(reservation.id);
+    setSubmitting(false);
+    if (outcome.ok) {
+      onDone({ kind: "no-show-reservation", reservationId: reservation.id });
+    } else if (outcome.error) {
+      setError(mapHostError(outcome.error, t));
+    }
+  };
+
+  return (
+    <HostSheet
+      title={t("host.noShowTitle")}
+      width={460}
+      footer={
+        <>
+          <HostButton label={t("host.cancel")} onPress={onClose} disabled={submitting} />
+          <HostButton
+            label={submitting ? t("host.noShowSubmitting") : t("host.noShowSubmit")}
+            icon="person-remove-outline"
+            variant="danger"
+            size="lg"
+            disabled={submitting}
+            onPress={() => {
+              void submit();
+            }}
+          />
+        </>
+      }
+    >
+      <Text style={[typeStyle("base"), { color: colors.ink2 }]}>
+        {t("host.noShowBody", { guest })}
+      </Text>
+      {error ? <InlineNotice message={error} tone="error" /> : null}
+    </HostSheet>
+  );
+}
+
+function CallWaitlistSheet({
+  board,
+  sheet,
+  onClose,
+  onCallWaitlist,
+  onDone,
+}: {
+  board: HostBoardSnapshot;
+  sheet: Extract<HostSheetState, { kind: "call-waitlist" }>;
+  onClose: () => void;
+  onCallWaitlist: HostSheetsProps["onCallWaitlist"];
+  onDone: HostSheetsProps["onDone"];
+}) {
+  const { t } = useI18n();
+  const { colors } = usePreferences();
+  const entry = board.waitlist.find((candidate) => candidate.id === sheet.waitlistId) ?? null;
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!entry) {
+    return null;
+  }
+  const guest = entry.guestName ?? t("host.guestWalkIn");
+
+  const submit = async (): Promise<void> => {
+    if (submitting) {
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    const outcome = await onCallWaitlist(entry.id);
+    setSubmitting(false);
+    if (outcome.ok) {
+      onDone({ kind: "call-waitlist", waitlistId: entry.id });
+    } else if (outcome.error) {
+      setError(mapHostError(outcome.error, t));
+    }
+  };
+
+  return (
+    <HostSheet
+      title={t("host.callTitle")}
+      width={420}
+      footer={
+        <>
+          <HostButton label={t("host.cancel")} onPress={onClose} disabled={submitting} />
+          <HostButton
+            label={submitting ? t("host.callSubmitting") : t("host.callSubmit")}
+            icon="chatbubble-ellipses-outline"
+            variant="primary"
+            size="lg"
+            disabled={submitting}
+            onPress={() => {
+              void submit();
+            }}
+          />
+        </>
+      }
+    >
+      <Text style={[typeStyle("base"), { color: colors.ink2 }]}>
+        {t("host.callBody", { guest })}
+      </Text>
+      {error ? <InlineNotice message={error} tone="error" /> : null}
+    </HostSheet>
+  );
+}
+
 export function HostSheets({
   board,
   sheet,
@@ -660,6 +1003,10 @@ export function HostSheets({
   onTransfer,
   onMerge,
   onBlock,
+  onMoveReservation,
+  onCancelReservation,
+  onNoShowReservation,
+  onCallWaitlist,
   onDone,
 }: HostSheetsProps) {
   if (!sheet) {
@@ -684,6 +1031,50 @@ export function HostSheets({
   if (sheet.kind === "merge") {
     return (
       <MergeSheet board={board} sheet={sheet} onClose={onClose} onMerge={onMerge} onDone={onDone} />
+    );
+  }
+  if (sheet.kind === "move-reservation") {
+    return (
+      <MoveReservationSheet
+        board={board}
+        sheet={sheet}
+        onClose={onClose}
+        onMoveReservation={onMoveReservation}
+        onDone={onDone}
+      />
+    );
+  }
+  if (sheet.kind === "cancel-reservation") {
+    return (
+      <CancelReservationSheet
+        board={board}
+        sheet={sheet}
+        onClose={onClose}
+        onCancelReservation={onCancelReservation}
+        onDone={onDone}
+      />
+    );
+  }
+  if (sheet.kind === "no-show-reservation") {
+    return (
+      <NoShowReservationSheet
+        board={board}
+        sheet={sheet}
+        onClose={onClose}
+        onNoShowReservation={onNoShowReservation}
+        onDone={onDone}
+      />
+    );
+  }
+  if (sheet.kind === "call-waitlist") {
+    return (
+      <CallWaitlistSheet
+        board={board}
+        sheet={sheet}
+        onClose={onClose}
+        onCallWaitlist={onCallWaitlist}
+        onDone={onDone}
+      />
     );
   }
   return (

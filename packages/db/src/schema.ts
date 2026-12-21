@@ -58,13 +58,18 @@ export const venue = pgTable(
       .notNull()
       .references(() => tenant.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    slug: text("slug"),
+    address: text("address"),
     timezone: text("timezone").notNull().default("America/Toronto"),
     currency: text("currency").notNull().default("CAD"),
     taxProfile: jsonb("tax_profile").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
-  (table) => [index("venue_tenant_id_idx").on(table.tenantId)],
+  (table) => [
+    index("venue_tenant_id_idx").on(table.tenantId),
+    uniqueIndex("venue_slug_unique_idx").on(table.slug),
+  ],
 );
 
 export type Venue = typeof venue.$inferSelect;
@@ -771,8 +776,21 @@ export const reservation = pgTable(
     status: text("status").notNull().default("confirmed"),
     source: text("source").notNull().default("phone"),
     tableId: text("table_id").references(() => table.id, { onDelete: "set null" }),
+    tableIds: jsonb("table_ids").$type<string[]>().notNull().default([]),
+    publicCode: text("public_code"),
+    manageTokenHash: text("manage_token_hash"),
+    approvedBy: text("approved_by").references(() => appUser.id, { onDelete: "set null" }),
+    approvalReason: text("approval_reason"),
+    overrideReason: text("override_reason"),
+    depositRequired: boolean("deposit_required").notNull().default(false),
+    serviceChargeBps: integer("service_charge_bps").notNull().default(0),
     notes: text("notes"),
     seatedAt: timestamp("seated_at", { withTimezone: true, mode: "date" }),
+    noShowAt: timestamp("no_show_at", { withTimezone: true, mode: "date" }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true, mode: "date" }),
+    cancelReason: text("cancel_reason"),
+    confirmationSentAt: timestamp("confirmation_sent_at", { withTimezone: true, mode: "date" }),
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
@@ -781,12 +799,56 @@ export const reservation = pgTable(
     index("reservation_guest_id_idx").on(t.guestId),
     index("reservation_table_id_idx").on(t.tableId),
     index("reservation_tenant_status_idx").on(t.tenantId, t.status),
+    uniqueIndex("reservation_venue_public_code_idx").on(t.venueId, t.publicCode),
     pgCheck("reservation_party_size_positive", sql`party_size > 0`),
+    pgCheck("reservation_duration_positive", sql`duration_min > 0`),
+    pgCheck(
+      "reservation_service_charge_bps_range",
+      sql`service_charge_bps >= 0 AND service_charge_bps <= 10000`,
+    ),
   ],
 );
 
 export type Reservation = typeof reservation.$inferSelect;
 export type NewReservation = typeof reservation.$inferInsert;
+
+/** Manager-configured reservation pacing ceiling for a venue/service window. RLS policy: tenant_id. */
+export const reservationPacingRule = pgTable(
+  "reservation_pacing_rule",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    dayOfWeek: integer("day_of_week"),
+    service: text("service").notNull().default("dinner"),
+    startMinute: integer("start_minute").notNull().default(1020),
+    endMinute: integer("end_minute").notNull().default(1320),
+    slotMinutes: integer("slot_minutes").notNull().default(15),
+    maxCovers: integer("max_covers").notNull().default(16),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("reservation_pacing_rule_venue_idx").on(t.venueId, t.dayOfWeek, t.service),
+    pgCheck(
+      "reservation_pacing_rule_day_range",
+      sql`day_of_week IS NULL OR (day_of_week >= 0 AND day_of_week <= 6)`,
+    ),
+    pgCheck(
+      "reservation_pacing_rule_minutes_range",
+      sql`start_minute >= 0 AND end_minute <= 1440 AND start_minute < end_minute`,
+    ),
+    pgCheck("reservation_pacing_rule_slot_positive", sql`slot_minutes > 0`),
+    pgCheck("reservation_pacing_rule_max_covers_positive", sql`max_covers > 0`),
+  ],
+);
+
+export type ReservationPacingRule = typeof reservationPacingRule.$inferSelect;
+export type NewReservationPacingRule = typeof reservationPacingRule.$inferInsert;
 
 export const waitlistEntry = pgTable(
   "waitlist_entry",
@@ -804,6 +866,8 @@ export const waitlistEntry = pgTable(
     quotedMax: integer("quoted_max").notNull(),
     status: text("status").notNull().default("waiting"),
     notes: text("notes"),
+    actualWaitMin: integer("actual_wait_min"),
+    calledAt: timestamp("called_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     seatedAt: timestamp("seated_at", { withTimezone: true, mode: "date" }),
   },
@@ -812,6 +876,10 @@ export const waitlistEntry = pgTable(
     index("waitlist_entry_guest_id_idx").on(t.guestId),
     pgCheck("waitlist_entry_party_size_positive", sql`party_size > 0`),
     pgCheck("waitlist_entry_quote_range", sql`quoted_min > 0 AND quoted_max >= quoted_min`),
+    pgCheck(
+      "waitlist_entry_actual_wait_non_negative",
+      sql`actual_wait_min IS NULL OR actual_wait_min >= 0`,
+    ),
   ],
 );
 

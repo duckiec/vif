@@ -77,11 +77,11 @@ export async function installFixtures(pool) {
     [TENANT_A, TENANT_B],
   );
   await pool.query(
-    `insert into venue (id, tenant_id, name, timezone, tax_profile) values
-       ($1, $5, 'Test Venue A1', 'America/Toronto', '{"gstRate":5,"qstRate":9.975}'),
-       ($2, $5, 'Test Venue A2', 'America/Toronto', '{}'),
-       ($3, $5, 'Test Venue A3', 'America/Toronto', '{}'),
-       ($4, $6, 'Test Venue B1', 'America/Toronto', '{}')`,
+    `insert into venue (id, tenant_id, name, slug, address, timezone, tax_profile) values
+       ($1, $5, 'Test Venue A1', 'test-venue-a1', '100 Rue Test, Montréal (Québec) H2X 1A1', 'America/Toronto', '{"gstRate":5,"qstRate":9.975}'),
+       ($2, $5, 'Test Venue A2', 'test-venue-a2', '200 Rue Test, Montréal (Québec) H2X 2A2', 'America/Toronto', '{}'),
+       ($3, $5, 'Test Venue A3', 'test-venue-a3', '300 Rue Test, Montréal (Québec) H2X 3A3', 'America/Toronto', '{}'),
+       ($4, $6, 'Test Venue B1', 'test-venue-b1', '400 Rue Test, Montréal (Québec) H2X 4B1', 'America/Toronto', '{}')`,
     [VENUE_A1, VENUE_A2, VENUE_A3, VENUE_B1, TENANT_A, TENANT_B],
   );
 

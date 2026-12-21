@@ -56,6 +56,10 @@ export interface HostBoardReservation {
   source: string;
   tableId: string | null;
   tableLabel: string | null;
+  tableIds?: string[];
+  publicCode?: string | null;
+  overrideReason?: string | null;
+  overbooked?: boolean;
   notes: string | null;
   seatedAt: string | null;
   vip: boolean;
@@ -183,6 +187,16 @@ export interface HostBoardPacing {
   slots: HostBoardPacingSlot[];
 }
 
+export interface HostBoardWaitlistSuggestion {
+  entryId: string;
+  partySize: number;
+  tableId: string;
+  tableLabel: string;
+  tableSeats: number;
+  waitMin: number;
+  overdue: boolean;
+}
+
 export interface HostBoardSnapshot {
   venue: { id: string; name: string; timezone: string };
   serviceDate: string;
@@ -194,6 +208,7 @@ export interface HostBoardSnapshot {
   servers: HostBoardServer[];
   summary: HostBoardSummary;
   pacing: HostBoardPacing;
+  waitlistSuggestions?: HostBoardWaitlistSuggestion[];
 }
 
 export interface SeatPartyResult {

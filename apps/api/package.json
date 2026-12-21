@@ -15,8 +15,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dev": "pnpm --filter @vif/domain build && pnpm --filter @vif/db build && tsx watch src/main.ts",
-    "serve": "pnpm --filter @vif/domain build && pnpm --filter @vif/db build && tsx src/main.ts",
+    "dev": "pnpm --filter @vif/i18n build && pnpm --filter @vif/domain build && pnpm --filter @vif/db build && tsx watch src/main.ts",
+    "serve": "pnpm --filter @vif/i18n build && pnpm --filter @vif/domain build && pnpm --filter @vif/db build && tsx src/main.ts",
     "start": "node dist/main.js",
     "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\""
   },
@@ -31,6 +31,7 @@
     "@sentry/node": "11.28.0",
     "@vif/db": "workspace:*",
     "@vif/domain": "workspace:*",
+    "@vif/i18n": "workspace:*",
     "fastify": "5.12.8",
     "ioredis": "6.2.0",
     "pg": "8.23.1",

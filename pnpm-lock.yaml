@@ -65,6 +65,9 @@ importers:
       '@vif/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@vif/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       fastify:
         specifier: 5.12.8
         version: 5.12.8

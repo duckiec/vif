@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress — `STEP-001` through `STEP-009` complete (2026-12-20).
-> **Next step:** `STEP-010 — Reservation engine`.
+> **Status:** In progress - `STEP-001` through `STEP-010` complete (2026-12-20).
+> **Next step:** `STEP-011 - Guest CRM`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -12,7 +12,7 @@
 
 ## What this repository is
 
-This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, GitHub Actions CI/CD, local Docker stack, Drizzle migrations/versioned seed runner, the API health endpoint, structured pino logs, OpenTelemetry traces, Sentry error reporting, tenant/venue feature flags, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, secure auth, tenancy, and RBAC, the full MVP domain schema with forced RLS and repository helpers, the deterministic Maison Orme dataset, the Konva floor plan editor with draft/publish/history/preview, and the live iPad host board with seating, transfer, merge, blocking, waitlist, and reservation timeline exist now.
+This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, GitHub Actions CI/CD, local Docker stack, Drizzle migrations/versioned seed runner, the API health endpoint, structured pino logs, OpenTelemetry traces, Sentry error reporting, tenant/venue feature flags, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, secure auth, tenancy, and RBAC, the full MVP domain schema with forced RLS and repository helpers, the deterministic Maison Orme dataset, the Konva floor plan editor with draft/publish/history/preview, the live iPad host board with seating, transfer, merge, blocking, waitlist, and reservation timeline, and the reservation engine with public FR/EN booking, availability/pacing, waitlist quotes, notifications, and no-show metrics exist now.
 
 | File                                                     | What it is                                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -107,14 +107,14 @@ Architecture, data model, API, and events: `PLAN.md` §3–§5.
 
 ```text
 apps/
-  web/          Next.js manager, public booking, QR menu, floor editor (STEP-004, STEP-008 DONE)
-  tablet/       Expo host + server app for iPad/iPhone     (STEP-004, STEP-009 DONE)
+  web/          Next.js manager, public booking, QR menu, floor editor (STEP-004, STEP-008, STEP-010 DONE)
+  tablet/       Expo host + server app for iPad/iPhone     (STEP-004, STEP-009, STEP-010 DONE)
   kds/          Vite kitchen display                       (STEP-004 DONE)
   hub/          Venue hub: Fastify, local DB, printing     (STEP-020)
-  api/          NestJS + Fastify cloud API, /health, /v1/auth, observability, feature flags, floors, host board (STEP-002, STEP-005, STEP-006, STEP-008, STEP-009 DONE)
+  api/          NestJS + Fastify cloud API, /health, /v1/auth, observability, feature flags, floors, host board, reservations (STEP-002, STEP-005, STEP-006, STEP-008, STEP-009, STEP-010 DONE)
 packages/
-  db/           Drizzle schema, migrations, repositories, seed runner, pool (STEP-002, STEP-005, STEP-006, STEP-007, STEP-008 DONE)
-  domain/       RBAC matrix, auth crypto, Zod schemas      (STEP-005 DONE)
+  db/           Drizzle schema, migrations, repositories, seed runner, pool (STEP-002, STEP-005, STEP-006, STEP-007, STEP-008, STEP-010 DONE)
+  domain/       RBAC matrix, auth crypto, reservation engine, Zod schemas (STEP-005, STEP-010 DONE)
   api-client/   Generated OpenAPI client                   (STEP-028)
   ui/           27 @vif/ui components + Storybook       (STEP-003 DONE)
   tokens/       DESIGN.md tokens, themes, self-hosted fonts (STEP-003 DONE)
@@ -123,9 +123,9 @@ packages/
   fiscal/       FiscalAdapter interface + adapters         (STEP-022)
   config/       Shared TypeScript/Biome/Tailwind presets   (STEP-003 DONE)
 tests/
-  smoke.test.ts Workspace + STEP-002–009 invariants (Vitest)
-  integration/  DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, host board API, observability checks (Vitest)
-  e2e/          Browser E2E (Playwright; auth flow STEP-005, floor plan editor STEP-008, iPad host board STEP-009)
+  smoke.test.ts Workspace + STEP-002-010 invariants (Vitest)
+  integration/  DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, host board API, reservation API, observability checks (Vitest)
+  e2e/          Browser E2E (Playwright; auth flow STEP-005, floor plan editor STEP-008, iPad host board STEP-009, public booking + manager book STEP-010)
   visual/       Playwright visual baselines for Storybook   (STEP-003)
 scripts/
   infra.mjs     Local Docker launcher (delegates to Docker in WSL on Windows)
@@ -138,7 +138,7 @@ docker-compose.yml  Postgres 16, Redis 7, MinIO, Mailpit (loopback-only ports)
 docs/           Pilot pack, CI/CD contract, and acceptance tests
 ```
 
-Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` host the working manager web (sign-in, invite acceptance, staff/roles, full-screen STEP-008 floor plan editor with Sentry error hooks), the live iPad host board (STEP-009), and the KDS shell. `apps/api` exposes `GET /health` plus STEP-005 auth/tenancy/staff/venue/audit endpoints, STEP-006 feature flags (`GET /v1/venues/{venueId}/feature-flags`), STEP-008 floor plan CRUD/draft/publish/SSE endpoints, STEP-009 host board snapshot/seat/transfer/merge/block/SSE endpoints, structured logs, OpenTelemetry spans, and Sentry error reporting; `packages/db` holds the full MVP domain schema across migrations `0000`–`0004` (47 tables, forced tenant RLS, repository helpers, floor object overlay), `feature_flag`, and the versioned seed runner with the deterministic Maison Orme dataset. Remaining domain endpoints arrive in their owning steps.
+Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` host the working manager web (sign-in, invite acceptance, staff/roles, full-screen STEP-008 floor plan editor with Sentry error hooks, STEP-010 reservation book and public `/book/[slug]` flow), the live iPad host board (STEP-009/STEP-010), and the KDS shell. `apps/api` exposes `GET /health` plus STEP-005 auth/tenancy/staff/venue/audit endpoints, STEP-006 feature flags (`GET /v1/venues/{venueId}/feature-flags`), STEP-008 floor plan CRUD/draft/publish/SSE endpoints, STEP-009 host board snapshot/seat/transfer/merge/block/SSE endpoints, STEP-010 reservation/waitlist/availability/public booking/manage/reminder/metrics endpoints, structured logs, OpenTelemetry spans, and Sentry error reporting; `packages/db` holds the full MVP domain schema across migrations `0000`-`0005` (48 tables, forced tenant RLS, repository helpers, floor object overlay, reservation engine fields + `reservation_pacing_rule`), `feature_flag`, and the versioned seed runner with the deterministic Maison Orme dataset. Remaining domain endpoints arrive in their owning steps.
 
 ## Local development
 
@@ -150,6 +150,7 @@ pnpm lint          # Biome
 pnpm typecheck     # all workspaces + root configs
 pnpm test          # Vitest: workspace, tokens, components, shells/i18n, domain RBAC/auth, observability, schema/repository/seed contracts, floor-plan and host-board models
 pnpm test:db       # build + integration tests: DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, host board API, observability
+pnpm test -- reservations # STEP-010 reservation engine unit tests (DST, availability, pacing, waits, no-show rules)
 pnpm --filter web test -- floor-plan # STEP-008 floor-plan geometry/validation/history unit tests
 pnpm --filter tablet test -- host # STEP-009 host-board timers, optimistic helpers, waitlist and slot grouping
 pnpm test:auth     # build + STEP-005 auth, invite, role, and audit integration tests
@@ -158,6 +159,7 @@ pnpm test:observability # build + mock Sentry/OTLP pipeline verification
 pnpm test:e2e      # Playwright against installed Edge; starts API + web + tablet web automatically
 pnpm test:e2e -- floor-plan # STEP-008 editor, publish, immutability, history, and device preview updates
 pnpm test:e2e -- host-board # STEP-009 live host board: 1194x834 room, seat/transfer/merge/block, optimistic rollback, <1 s second device
+pnpm test:e2e -- booking # STEP-010 public FR/EN booking, double-booking guard, manager seat/drag-move/cancel/no-show/metrics
 pnpm build         # Turborepo, 14 workspaces
 pnpm storybook     # Storybook dev on http://127.0.0.1:6006
 pnpm test:visual       # build Storybook + 116 Playwright image comparisons
@@ -183,7 +185,7 @@ pnpm --filter tablet web   # Expo web host board on http://localhost:8081 (API o
 pnpm --filter kds dev      # Vite KDS full-screen pass on http://localhost:5174
 ```
 
-`@vif/i18n` is the single source of copy: nested `fr-CA` (default) and `en-CA` catalogs, locale helpers, and Intl formatters (venue timezone `America/Toronto`). Web consumes them through next-intl, KDS through `createTranslator`, and tablet through `i18n-js`. Locale and theme preferences persist per device — `vif_locale`/`vif_theme` cookies on web, AsyncStorage (`vif.tablet.*`) on tablet, `localStorage` (`vif.kds.*`) on KDS — and switching updates in place without reloading. Manager web ships `ManagerShell` (sidebar/topbar, icon rail at 1024 px, drawer below), placeholder routes (`/dashboard`, `/floor`, `/reservations`, `/guests`, `/menu`, `/reports`, `/settings`), `/login`, loading skeletons, and error/not-found boundaries. KDS stays locked to `data-theme="pass"`; tablet exposes Hôte and Serveur tabs, with the Hôte tab now running the live STEP-009 host board. `tests/smoke.test.ts` resolves every translation key against the catalog and rejects hard-coded JSX copy in shell source.
+`@vif/i18n` is the single source of copy: nested `fr-CA` (default) and `en-CA` catalogs, locale helpers, and Intl formatters (venue timezone `America/Toronto`). Web consumes them through next-intl, KDS through `createTranslator`, and tablet through `i18n-js`. Locale and theme preferences persist per device — `vif_locale`/`vif_theme` cookies on web, AsyncStorage (`vif.tablet.*`) on tablet, `localStorage` (`vif.kds.*`) on KDS — and switching updates in place without reloading. Manager web ships `ManagerShell` (sidebar/topbar, icon rail at 1024 px, drawer below), the working `/floor` editor and `/reservations` book plus `/book/[slug]` public booking, placeholder routes (`/dashboard`, `/guests`, `/menu`, `/reports`, `/settings`), `/login`, loading skeletons, and error/not-found boundaries. KDS stays locked to `data-theme="pass"`; tablet exposes Hôte and Serveur tabs, with the Hôte tab now running the live STEP-009 host board. `tests/smoke.test.ts` resolves every translation key against the catalog and rejects hard-coded JSX copy in shell source.
 
 ### Auth, tenancy, and RBAC (STEP-005)
 
@@ -220,6 +222,12 @@ The editor uses a Konva canvas (`konva` 10.14.0 + `react-konva` 19.2.7) with tok
 ### Host board (STEP-009)
 
 The iPad host board (`apps/tablet`, Expo Router, Hôte tab) signs in with the existing staff credentials (password + TOTP challenge, device token persisted in AsyncStorage) and renders the published rooms from `GET /v1/venues/{venueId}/host-board`: a 64 px topbar with venue/service/date clock and sync pill, a 72 px collapsible reservation timeline + pacing strip, side-by-side reservation and waitlist rails (tabbed below 1194 px), the fit-to-viewport room canvas with floor tabs, section balance chips (server initials + open covers/capacity), dashed section boundaries, walls/labels, every table tile (state border/tint + icon + French label, 13 px table label, cover dots, server + covers, tabular elapsed timer; amber `Bientôt` at 80%, red `Dépassé` at 100%), a right context rail, and a selection bottom action bar. Tiles remain ≥56 px tall / ≥44 px wide with 44 px controls and use FR/EN catalog copy; state is never color-only. Seat, transfer, merge, and block/unblock sheets apply optimistic helper updates (tablet pure model), call the API (`POST .../host-board/{seat,transfer,merge,block}`), reconcile with the authoritative snapshot, roll back and explain conflicts (dirty/cleaning/blocked/second seat/payment/split/closed), and refresh other devices through an authenticated fetch SSE stream (`.../host-board/events`) plus 1 s polling. API mutations run under RLS + RBAC in one transaction: seating creates `table_session` + `order` + `check`, converts a reservation or waitlist entry atomically, and logs `table_state_event` + `table.session.opened`; transfer moves the session/check, marks the old table dirty, and audits `table.session.transferred`; merge preserves target items/check, recalculates totals, sums covers, marks the source session `merged`/table dirty, and audits `table.session.merged` (blocking payments/splits/closed checks with field error codes); block requires a reason and host/manager/owner role, audits `table.blocked`/`table.unblocked`, and rejects open sessions. Live table state derives from the existing schema with no new migration; the built-in `Salle`/`Terrasse`/`Bar`/`Privé` floors and assigns come from the published layouts, shifts, and section assignments. Tests: `apps/tablet/src/features/host/model.test.ts` (11 tests: timer thresholds, server-clock elapsed, waitlist sorting/overdue, 30-min slot grouping, optimistic seat/transfer/merge/block, derived counts), `tests/integration/host-board.test.mjs` (5 API tests: auth/venue/RBAC/CORS/snapshot, AT-FLOOR-07/08/09/10/11/12/13/17, transfer/merge/block atomicity, audit, timer tones), `tests/e2e/host-board.spec.ts` (4 tests against API + Expo web: 1194x834 no-scroll 16-tile Salle layout with labels ≥13 px and 44/56 px targets, side-by-side reservations/waitlist, optimistic seat → transfer → merge → block/unblock + audit, mocked conflict rollback + retry reconciliation, second device update over the event stream <1 s), and STEP-009 smoke contracts.
+
+### Reservation engine (STEP-010)
+
+Migration `0005_reservation_engine.sql` extends `venue` (`slug`/`address`) and `reservation` (public code, hashed manage token, `table_ids`, approval/override reasons, V1 deposit flag, 18% service charge bps, no-show/cancel/confirmation/reminder timestamps), adds `waitlist_entry.called_at`/`actual_wait_min`, and creates the tenant-scoped, forced-RLS `reservation_pacing_rule` table with `vif_app` grants. `auth.fixtures` is now v2 (`step-005-auth-fixtures-v2`) and the migration backfills Maison Orme/Bistro Test public slugs + addresses so existing databases keep working without re-seeding credentials.
+
+`@vif/domain` holds the pure booking engine (`packages/domain/src/reservations.ts`): venue-timezone/DST rejection, Tue-Sun dinner and weekend brunch windows, closed Mondays, 2-top 80 / 3-4 top 105 / 5+ top 130 minute turn forecasts, May 1-Oct 15 patio filtering, party-of-2 table eligibility, joinable combos, pacing ceilings (60% seat default or manager day/service/window rules), section-load ordering, p50-p80 wait quotes, smart suggestions, E.164 phone/email normalization, 15-minute no-show grace + manager override + 5-minute undo, and rate helpers. `ReservationsModule` exposes authenticated venue availability/reservations CRUD/move/seat/approve/cancel/no-show/metrics/reminders and waitlist list/add/seat/SMS-call endpoints plus unauthenticated `/v1/public/venues/{slug}` profile/availability/booking/manage/cancel with per-IP rate limiting, honeypot rejection, and 422 validation for policy, DST, and input errors. Every write runs in an RLS/RBAC transaction with a venue advisory lock: concurrent last-table requests produce exactly one 201 and one 409; seating reuses the atomic host-board session/order/check transaction, preserves source, updates `table_ids`, and audits `reservation.seated`; waitlist seating records actual wait minutes; moves/cancels/approvals/no-shows/overrides append audit rows and emit `host_board.updated`; parties of 8+ start `pending` with manager approval + 18% service charge + V1 deposit flag (no card/payment stored); overbooking/pacing conflicts require a manager reason; no-show requires explicit confirmation, grace or manager override with reason, and allows 5-minute undo with guest count/metrics rollback. Host/public creates match existing guests by normalized email/phone and return duplicate-match metadata. Public availability has a 1.5 s single-flight cache invalidated on writes, keeping 50 concurrent queries under the 500 ms p95 budget. Notifications use a sandbox adapter storing FR/EN delivered `notification` rows with provider ref, locale, rendered subject/body, and consent basis: transactional confirmations/pending/cancellations/reminders/waitlist-ready send on the reservation legitimate-purpose basis, explicit transactional consent denials are respected, withdrawn marketing consent never blocks reminders, marketing never sends here, and a 24 h scheduler + manager reminders endpoint sends once per confirmed reservation. Web adds `/book/[slug]` (French default, state-preserving EN toggle, 3-step flow, 7-day strip + date input, 3-column 48 px time grid with unavailable slots and waitlist notice, 390 px layout, policy acknowledgment before confirm, localized confirmation with code/address/map/add-to-calendar/manage link) plus `/book/[slug]/manage/[code]` cancel and the manager `/reservations` book (date/service/section/search toolbar, 15-minute timeline grid, pointer-drag move with 15-minute snap + confirm/conflict errors, new-reservation dialog, detail seat/approve/move/cancel/no-show/undo actions, metrics strip, waitlist tab with add/call/seat suggestions and honest empty state). Tablet host context adds move/cancel/no-show/SMS dialogs, pending status, overbooked warning, and smart seat suggestion banners. Tests: `packages/domain/src/reservations.test.ts` (13 unit tests), `tests/integration/reservations.test.mjs` (7 API tests covering AT-RES-01..25), `tests/e2e/booking.spec.ts` (3 tests against fresh API + web + tablet web: FR 390 px booking + slot removal, EN mid-flow toggle + error preservation, manager seat/drag-move/cancel/no-show/metrics), and STEP-010 smoke contracts.
 
 ### CI/CD, observability, feature flags, and seed runner (STEP-006)
 
