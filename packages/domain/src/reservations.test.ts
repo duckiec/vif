@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { normalizeEmail, normalizePhone, phoneMatchDigits } from "./guests.js";
 import {
   type AvailabilityJoin,
   type AvailabilityReservation,
@@ -13,12 +14,9 @@ import {
   formatLocalTime,
   isPatioClosed,
   isWaitlistOverdue,
-  normalizeEmail,
-  normalizePhone,
   noShowGraceEndsAt,
   type PacingRuleInput,
   parseVenueLocalDateTime,
-  phoneMatchDigits,
   serviceWindowForDate,
   snapToQuarterHour,
   tableHasConflict,

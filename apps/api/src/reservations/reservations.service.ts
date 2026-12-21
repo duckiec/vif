@@ -610,24 +610,26 @@ export class ReservationsService {
   private async matchExistingGuest(
     client: PoolClient,
     emailNorm: string,
-    phoneDigits: string,
+    phoneNormalized: string,
   ): Promise<GuestRow | null> {
-    if (!emailNorm && !phoneDigits) {
+    if (!emailNorm && !phoneNormalized) {
       return null;
     }
     const result = await client.query<GuestRow>(
       `select id, name, phone, email, locale, vip, no_show_count, visits
        from guest
        where deleted_at is null
+         and anonymized_at is null
+         and merged_into_id is null
          and (
-           ($1 <> '' and lower(coalesce(email, '')) = $1)
-           or ($2 <> '' and right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) = $2)
+           ($1 <> '' and email_normalized = $1)
+           or ($2 <> '' and phone_normalized = $2)
          )
        order by
-         case when $1 <> '' and lower(coalesce(email, '')) = $1 then 0 else 1 end,
+         case when $1 <> '' and email_normalized = $1 then 0 else 1 end,
          updated_at desc
        limit 1`,
-      [emailNorm, phoneDigits],
+      [emailNorm, phoneNormalized],
     );
     return result.rows[0] ?? null;
   }
@@ -700,7 +702,7 @@ export class ReservationsService {
     }
     const emailMatch = emailNorm ?? "";
     const phoneDigits = phoneNorm ? phoneMatchDigits(phoneNorm) : "";
-    const matched = await this.matchExistingGuest(client, emailMatch, phoneDigits);
+    const matched = await this.matchExistingGuest(client, emailMatch, phoneNorm ?? "");
     if (matched) {
       const matchedBy: "email" | "phone" =
         emailNorm && normalizeEmail(matched.email) === emailNorm ? "email" : "phone";

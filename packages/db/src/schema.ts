@@ -414,27 +414,83 @@ export const guest = pgTable(
       .notNull()
       .references(() => tenant.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    nameNormalized: text("name_normalized"),
     phone: text("phone"),
+    phoneNormalized: text("phone_normalized"),
     email: text("email"),
+    emailNormalized: text("email_normalized"),
     locale: text("locale").$type<SupportedLocale>().notNull().default("fr-CA"),
     vip: boolean("vip").notNull().default(false),
     noShowCount: integer("no_show_count").notNull().default(0),
     visits: integer("visits").notNull().default(0),
     notes: text("notes"),
+    mergedIntoId: text("merged_into_id").references((): AnyPgColumn => guest.id, {
+      onDelete: "set null",
+    }),
+    anonymizedAt: timestamp("anonymized_at", { withTimezone: true, mode: "date" }),
+    deletionRequestedAt: timestamp("deletion_requested_at", {
+      withTimezone: true,
+      mode: "date",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
   },
   (t) => [
     index("guest_tenant_name_idx").on(t.tenantId, t.name),
+    index("guest_tenant_name_normalized_idx").on(t.tenantId, t.nameNormalized),
     index("guest_tenant_phone_idx").on(t.tenantId, t.phone),
+    index("guest_tenant_phone_normalized_idx").on(t.tenantId, t.phoneNormalized),
     index("guest_tenant_email_idx").on(t.tenantId, t.email),
+    index("guest_tenant_email_normalized_idx").on(t.tenantId, t.emailNormalized),
     index("guest_tenant_vip_idx").on(t.tenantId, t.vip),
+    uniqueIndex("guest_tenant_phone_normalized_unique_idx")
+      .on(t.tenantId, t.phoneNormalized)
+      .where(sql`phone_normalized IS NOT NULL AND deleted_at IS NULL`),
+    uniqueIndex("guest_tenant_email_normalized_unique_idx")
+      .on(t.tenantId, t.emailNormalized)
+      .where(sql`email_normalized IS NOT NULL AND deleted_at IS NULL`),
   ],
 );
 
 export type Guest = typeof guest.$inferSelect;
 export type NewGuest = typeof guest.$inferInsert;
+
+/**
+ * Time-limited structured guest data export (Law 25 / PLAN BR-G-07). Stores
+ * JSON + CSV payloads behind a hashed capability token that expires in 15
+ * minutes. RLS policy: tenant_id.
+ */
+export const guestExport = pgTable(
+  "guest_export",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    guestId: text("guest_id")
+      .notNull()
+      .references(() => guest.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    jsonPayload: jsonb("json_payload").$type<Record<string, unknown>>().notNull(),
+    csvPayload: text("csv_payload").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+    createdBy: text("created_by").references(() => appUser.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("guest_export_token_hash_key").on(t.tokenHash),
+    index("guest_export_guest_id_idx").on(t.guestId),
+    index("guest_export_tenant_id_idx").on(t.tenantId),
+    index("guest_export_expires_at_idx").on(t.expiresAt),
+  ],
+);
+
+export type GuestExport = typeof guestExport.$inferSelect;
+export type NewGuestExport = typeof guestExport.$inferInsert;
 
 /** Per-channel, per-purpose consent record (CASL / Law 25). */
 export const guestConsent = pgTable(

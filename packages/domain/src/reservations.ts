@@ -2,8 +2,7 @@
  * Pure reservation engine helpers shared by the API service and unit tests
  * (`pnpm test -- reservations`): venue-timezone parsing with DST rejection,
  * service windows, turn times, availability with table combos/pacing/section
- * load, no-show grace/undo rules, waitlist quotes/suggestions, and contact
- * normalization for duplicate guest detection.
+ * load, no-show grace/undo rules, waitlist quotes/suggestions.
  */
 
 export type ReservationService = "dinner" | "brunch";
@@ -297,48 +296,6 @@ export function normalizeReservationSource(value: string): ReservationSource | n
   return (RESERVATION_SOURCES as ReadonlyArray<string>).includes(normalized)
     ? (normalized as ReservationSource)
     : null;
-}
-
-/**
- * Normalizes North American phone numbers to E.164 (`(514) 555-0101` and
- * `5145550101` both become `+15145550101`). Returns null for invalid input.
- */
-export function normalizePhone(value: string | null | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-  const trimmed = value.trim();
-  const digits = trimmed.replace(/\D/g, "");
-  if (digits.length === 10) {
-    return `+1${digits}`;
-  }
-  if (digits.length === 11 && digits.startsWith("1")) {
-    return `+${digits}`;
-  }
-  if (digits.length >= 8 && digits.length <= 15) {
-    return `+${digits}`;
-  }
-  return null;
-}
-
-/** Last ten digits used for comparing legacy formatted numbers in the database. */
-export function phoneMatchDigits(value: string | null | undefined): string {
-  if (!value) {
-    return "";
-  }
-  const digits = value.replace(/\D/g, "");
-  return digits.length > 10 ? digits.slice(-10) : digits;
-}
-
-export function normalizeEmail(value: string | null | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-  const normalized = value.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) || normalized.length > 254) {
-    return null;
-  }
-  return normalized;
 }
 
 export function noShowGraceEndsAt(

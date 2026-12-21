@@ -7,6 +7,12 @@ export async function forwardApiResponse(response: Response): Promise<NextRespon
   const headers = new Headers();
   headers.set("content-type", contentType);
   headers.set("cache-control", "no-store");
+  for (const header of ["content-disposition", "x-export-expires-at"]) {
+    const value = response.headers.get(header);
+    if (value) {
+      headers.set(header, value);
+    }
+  }
   for (const cookie of response.headers.getSetCookie()) {
     headers.append("set-cookie", cookie);
   }

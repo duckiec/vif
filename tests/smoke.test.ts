@@ -636,7 +636,7 @@ describe("STEP-004 app shells and i18n", () => {
     expect(manifest.scripts.build).toContain("next build");
     expect(manifest.scripts.start).toContain("next start");
 
-    for (const route of ["dashboard", "guests", "menu", "reports", "settings"]) {
+    for (const route of ["dashboard", "menu", "reports", "settings"]) {
       const page = read(`apps/web/src/app/(manager)/${route}/page.tsx`);
       expect(page, route).toContain("PlaceholderPage");
       expect(page, route).toContain("getTranslations");
@@ -644,6 +644,8 @@ describe("STEP-004 app shells and i18n", () => {
     expect(read("apps/web/src/app/(manager)/floor/page.tsx")).toContain("FloorPlanEditor");
     expect(read("apps/web/src/app/(manager)/reservations/page.tsx")).toContain("ReservationBook");
     expect(read("apps/web/src/app/(manager)/reservations/page.tsx")).toContain("getTranslations");
+    expect(read("apps/web/src/app/(manager)/guests/page.tsx")).toContain("GuestCrm");
+    expect(read("apps/web/src/app/(manager)/guests/page.tsx")).toContain("getTranslations");
 
     for (const file of [
       "apps/web/src/app/layout.tsx",
@@ -1621,7 +1623,7 @@ describe("STEP-007 core schema, repositories, and Maison Orme seed", () => {
     expect(read("packages/db/src/repositories/floors.ts")).toContain("listPublishedFloors");
     expect(read("packages/db/src/repositories/floors.ts")).toContain("getFloorLayout");
     expect(read("packages/db/src/repositories/guests.ts")).toContain("searchGuests");
-    expect(read("packages/db/src/repositories/guests.ts")).toContain("ilike");
+    expect(read("packages/db/src/repositories/guests.ts")).toContain("name_normalized");
   });
 
   it("runs the deterministic Maison Orme dataset through the seeded versioned runner", () => {
@@ -2311,6 +2313,195 @@ describe("STEP-010 reservation engine", () => {
       "waitlistSuggestBody",
       "noShowConfirm",
       "resStatusPending",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}:`);
+      expect(en, `en ${key}`).toContain(`${key}:`);
+    }
+  });
+});
+
+describe("STEP-011 guest CRM", () => {
+  it("ships the guest CRM API, schema migration, manager UI, merge flow, and tests", () => {
+    for (const file of [
+      "apps/api/src/guests/guests.ts",
+      "apps/api/src/guests/guests.service.ts",
+      "apps/api/src/guests/guests.controller.ts",
+      "apps/api/src/guests/public-exports.controller.ts",
+      "apps/api/src/guests/guests.module.ts",
+      "apps/web/src/components/guests/guest-card.tsx",
+      "apps/web/src/components/guests/guest-crm.tsx",
+      "apps/web/src/features/guests/types.ts",
+      "apps/web/src/app/(manager)/guests/page.tsx",
+      "apps/web/src/app/api/venues/[venueId]/guests/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/guests/duplicates/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/guests/[id]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/guests/[id]/consent/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/guests/[id]/merge/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/guests/[id]/export/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/guests/[id]/anonymize/route.ts",
+      "apps/web/src/app/api/public/guests/exports/[token]/route.ts",
+      "packages/db/migrations/0006_guest_crm.sql",
+      "packages/domain/src/guests.ts",
+      "packages/domain/src/guests.test.ts",
+      "tests/integration/guests.test.mjs",
+      "tests/e2e/guest-merge.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("GuestsModule");
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of [
+      "guest_export",
+      "name_normalized",
+      "phone_normalized",
+      "email_normalized",
+      "merged_into_id",
+      "anonymized_at",
+      "deletion_requested_at",
+      "guest_tenant_phone_normalized_unique_idx",
+      "guest_tenant_email_normalized_unique_idx",
+      "guest_export_token_hash_key",
+    ]) {
+      expect(schema, contract).toContain(contract);
+    }
+    const migration = read("packages/db/migrations/0006_guest_crm.sql");
+    for (const contract of [
+      "vif_normalize_guest_name",
+      "vif_normalize_guest_phone",
+      "guest_normalize_columns_trigger",
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "guest_export" TO vif_app',
+      'ALTER TABLE "guest_export" ENABLE ROW LEVEL SECURITY',
+      'ALTER TABLE "guest_export" FORCE ROW LEVEL SECURITY',
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/guests/guests.controller.ts");
+    for (const contract of [
+      '@Get(":venueId/guests")',
+      '@Get(":venueId/guests/duplicates")',
+      '@Get(":venueId/guests/:id")',
+      '@Post(":venueId/guests")',
+      '@Patch(":venueId/guests/:id")',
+      '@Post(":venueId/guests/:id/consent")',
+      '@Post(":venueId/guests/:id/merge")',
+      '@Post(":venueId/guests/:id/export")',
+      '@Post(":venueId/guests/:id/anonymize")',
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const publicController = read("apps/api/src/guests/public-exports.controller.ts");
+    for (const contract of [
+      '@Controller("v1/public/guests/exports")',
+      '@Get(":token")',
+      "content-disposition",
+      "x-export-expires-at",
+    ]) {
+      expect(publicController, contract).toContain(contract);
+    }
+    const service = read("apps/api/src/guests/guests.service.ts");
+    for (const contract of [
+      "EXPORT_TTL_MS = 15 * 60_000",
+      "canSendMarketing",
+      "canSendTransactional",
+      "mergeAllergies",
+      "mergeTags",
+      "mergeNotes",
+      "guestExportCsv",
+      "guest.merged",
+      "guest.consent_updated",
+      "guest.exported",
+      "guest.deletion_requested",
+      "guest.anonymized",
+      "duplicate_guest",
+      "edit_allergies_vip_merge_guests",
+      "export_anonymize_guest_data",
+      'createHash("sha256")',
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const domain = read("packages/domain/src/guests.ts");
+    for (const contract of [
+      "normalizePhone",
+      "normalizeEmail",
+      "normalizeGuestName",
+      "latestConsentState",
+      "canSendMarketing",
+      "canSendTransactional",
+      "mergeTags",
+      "mergeAllergies",
+      "mergeNotes",
+      "formatCsv",
+      "guestExportCsv",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    const repository = read("packages/db/src/repositories/guests.ts");
+    for (const contract of [
+      "normalizeGuestName",
+      "normalizePhone",
+      "normalizeEmail",
+      "name_normalized",
+      "phone_normalized",
+      "email_normalized",
+      "lastVisitFrom",
+      "lastVisitTo",
+    ]) {
+      expect(repository, contract).toContain(contract);
+    }
+    const card = read("apps/web/src/components/guests/guest-card.tsx");
+    for (const contract of [
+      "GuestCard",
+      "bg-amber-soft",
+      "border-amber",
+      "line-clamp-2",
+      "TriangleAlert",
+      "Star",
+      "viewSeeAll",
+      "IconButton",
+    ]) {
+      expect(card, contract).toContain(contract);
+    }
+    const crm = read("apps/web/src/components/guests/guest-crm.tsx");
+    for (const contract of [
+      "GuestCard",
+      "guest-search-input",
+      "guest-merge-dialog",
+      "guest-merge-column-",
+      "guest-merge-field-",
+      "guest-merge-confirm",
+      "guest-export-button",
+      "guest-export-json-link",
+      "guest-anonymize-button",
+      "guest-duplicate-state",
+      "consent-log-entry",
+      "min-h-11",
+    ]) {
+      expect(crm, contract).toContain(contract);
+    }
+    expect(read("apps/web/src/app/(manager)/guests/page.tsx")).toContain("GuestCrm");
+    expect(read("apps/web/src/lib/api-route.ts")).toContain("content-disposition");
+  });
+
+  it("keeps guest CRM copy in both FR and EN catalogs", () => {
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "searchLabel",
+      "filterAllergy",
+      "columnConsent",
+      "allergyLine",
+      "vipLabel",
+      "consentLogTitle",
+      "consentMarketingBlocked",
+      "duplicateDetected",
+      "mergeTitle",
+      "mergeFieldNotes",
+      "mergeConfirm",
+      "exportBody",
+      "exportJson",
+      "anonymizeBody",
+      "anonymizeFlagged",
+      "deletionFlagged",
     ]) {
       expect(fr, `fr ${key}`).toContain(`${key}:`);
       expect(en, `en ${key}`).toContain(`${key}:`);

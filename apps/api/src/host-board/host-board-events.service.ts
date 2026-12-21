@@ -11,7 +11,8 @@ export type HostBoardEventAction =
   | "reservation.moved"
   | "reservation.cancelled"
   | "reservation.no_show"
-  | "waitlist";
+  | "waitlist"
+  | "guest";
 
 export interface HostBoardUpdatedEvent {
   type: "host_board.updated";

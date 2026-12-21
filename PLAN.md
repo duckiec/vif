@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-010` complete (2026-12-20).
+> **Status:** In progress - `STEP-001` through `STEP-011` complete (2026-12-20).
 > **Current milestone:** M1 - Core Domain.
-> **CURRENT STEP:** `STEP-011 - Guest CRM`.
+> **CURRENT STEP:** `STEP-012 - Menu builder and allergens`.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M1 — Core Domain                    |
-| Completed  | `STEP-001`-`STEP-010` (2026-12-20) |
-| Current    | `STEP-011`                          |
+| Completed  | `STEP-001`-`STEP-011` (2026-12-20) |
+| Current    | `STEP-012`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1360,7 +1360,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 008 | Floor plan editor                 | M1        |    3 |   3d | 007           | `DONE`        | 2026-12-19 |
 | 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `DONE`        | 2026-12-20 |
 | 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `DONE`        | 2026-12-20 |
-| 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `TODO`        | —          |
+| 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `DONE`        | 2026-12-20 |
 | 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `TODO`        | —          |
 | 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `TODO`        | —          |
 | 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `TODO`        | —          |
@@ -1700,7 +1700,7 @@ pnpm test:e2e -- booking
 
 #### STEP-011 - Guest CRM
 
-- **Milestone:** M1 · **Week:** 4 · **Estimate:** 2 days · **Depends on:** 007, 010 · **Status:** `TODO`
+- **Milestone:** M1 · **Week:** 4 · **Estimate:** 2 days · **Depends on:** 007, 010 · **Status:** `DONE` · **Completed:** 2026-12-20
 
 **Objective:** Give staff guest context and give the business a clean guest database.
 
@@ -1708,11 +1708,11 @@ pnpm test:e2e -- booking
 
 **Acceptance criteria:**
 
-- [ ] Search by name/phone/email under 300 ms.
-- [ ] Allergy/VIP visible on guest card and order.
-- [ ] Merge preserves history and consent.
-- [ ] Consent log records channel/purpose.
-- [ ] Export produces structured JSON/CSV.
+- [x] Search by name/phone/email under 300 ms.
+- [x] Allergy/VIP visible on guest card and order.
+- [x] Merge preserves history and consent.
+- [x] Consent log records channel/purpose.
+- [x] Export produces structured JSON/CSV.
 
 **Verification:**
 
@@ -1720,6 +1720,8 @@ pnpm test:e2e -- booking
 pnpm test -- guests
 pnpm test:e2e -- guest-merge
 ```
+
+**Completed (2026-12-20):** Migration `0006_guest_crm.sql` adds `guest.name_normalized`/`phone_normalized`/`email_normalized`, `merged_into_id` self-FK, `anonymized_at`, and `deletion_requested_at`; immutable SQL functions `vif_normalize_guest_name` (accent folding plus œ→oe/æ→ae matching the JS normalizer) and `vif_normalize_guest_phone` backfill and maintain those columns through `guest_normalize_columns_trigger`, tenant normalized indexes support ranked name/phone/email search, and partial unique indexes (`guest_tenant_phone_normalized_unique_idx`/`guest_tenant_email_normalized_unique_idx`, live rows only) enforce BR-G-01. The new forced-RLS `guest_export` table stores JSONB + CSV snapshots behind a unique SHA-256 capability token hash, 15-minute `expires_at`, and `vif_app` grants (49 tables total). `@vif/domain` now owns shared contact normalization in `packages/domain/src/guests.ts` (E.164 phones, lowercase emails, accent/case/whitespace-insensitive names), making reservations import the same rules; consent helpers implement an append-only latest-row-wins log where marketing requires the newest row to be an express grant and transactional defaults to implied legitimate purpose unless explicitly denied; merge helpers dedupe tags case/accent-insensitively, combine allergies at the highest severity with distinct notes, and concatenate distinct notes; RFC 4180 CSV and the structured one-row-per-record `guestExportCsv` bundle cover guest, allergies, tags, consents, reservations, and sessions. The repository `searchGuests` uses normalized columns for exact/prefix/contains name ranking, exact/partial phone and email matching, VIP/allergy/no-show/last-visit/source/tag filters, and cursor pagination; the 10k-guest integration suite measures ranked accent/case-insensitive name, phone, and email lookups under 300 ms. `GuestsModule` (`apps/api/src/guests/`) exposes authenticated `GET/POST /v1/venues/:venueId/guests`, `GET .../guests/duplicates`, `GET/PATCH .../guests/:id`, `POST .../guests/:id/consent|merge|export|anonymize`, plus unauthenticated `GET /v1/public/guests/exports/:token?format=json|csv` serving stored JSON/CSV with `Cache-Control: no-store`, `content-disposition`, and `x-export-expires-at`. Every route runs under auth, venue access, RLS, and the RBAC split: owner/manager/host/server/bartender can view profiles and edit notes/tags; owner/manager/host can edit allergies/VIP and merge (server/bartender receive 403); owner/manager can export/anonymize. Consent writes append channel/purpose/granted/source/created_at rows with `clock_timestamp()` ordering and take effect immediately; create returns `409 duplicate_guest` with field metadata and `GET duplicates` supports the UI merge flow. Merge locks both guests, transfers reservations, waitlist entries, table sessions (including closed checks), notifications, exports, and the consent log to the chosen primary, merges tags/allergies/notes with optional per-field overrides, sums visits/no-shows, frees the duplicate's normalized unique keys by anonymizing it with `merged_into_id`/`anonymized_at`/`deleted_at`, and audits `guest.merged`; `guest.created`, `guest.updated`, `guest.consent_updated`, `guest.exported`, `guest.deletion_requested`, and `guest.anonymized` audit rows are appended and guest changes publish a `host_board.updated` guest event. Export requires owner/manager, snapshots structured JSON/CSV (venue, guest, allergies, tags, consents, reservations, sessions, waitlist, spend/marketing summary) into `guest_export`, and returns signed `/v1/public/guests/exports/{token}?format=...` URLs expiring in 15 minutes; CSV/JSON are structured, token hashes are never returned in payloads, and expired tokens return 404. Anonymization requires explicit confirmation; when open reservations or table sessions exist it first records `deletion_requested_at` and returns `flagged`, then anonymizes on a later call after service completion. Anonymization replaces guest PII with `Invité anonymisé` (phone/email/notes/VIP/tags/allergies/consents/exports cleared, notification payloads redacted, reservation notes cleared) while preserving reservations, sessions, and closed-check financial aggregates (`spendSummary`), and returns idempotently once `anonymized_at` is set; audits omit original PII. The manager web `/guests` page replaces its placeholder with a Service Clair guest CRM: ranked search plus VIP/allergy/no-show/last-visit/source/tag filters, table with contact/visits/last visit/tags/consent chips, profile panel using `GuestCard` (VIP star + tag, amber-soft allergy banners with full amber border for severe allergies, 2-line notes with Tout voir, tags, contact), consent switches with dated source/log and marketing-blocked states, spend summary, visit timeline for reservations/sessions/waitlist, create dialog with duplicate detection (`Un invité similaire existe` + Ouvrir le profil/Fusionner), permission-split edit dialog with allergy editor, side-by-side merge dialog with primary choice/field overrides/preview counts/confirm, export dialog with JSON/CSV links and expiry, and anonymize confirmation/flagged state. Next.js proxy routes cover venue guest actions and the public export download, FR/EN catalog keys stay in parity, and DESIGN tokens/44 px controls are used throughout. Guest detail returns VIP/allergies and reservation DTOs, host-board reservations/sessions, and the order-context payloads already carry guest allergies/VIP for consumers; the order header, KDS ticket, and mid-order allergy propagation surfaces (AT-GUEST-09) arrive in STEP-015/017. Tests: `packages/domain/src/guests.test.ts` (5 unit tests covering normalization, consent withdrawal, merge combiners, CSV/export), `tests/integration/guests.test.mjs` (10 API tests covering AT-GUEST-01..08/10, 10k-guest <300 ms search ranking, normalization/duplicates, allergy/VIP context, server 403 RBAC, merge preservation/overrides/audit, consent log/withdrawal, 15-minute JSON/CSV export and expiry, closed-check anonymization, open-reservation deletion flag lifecycle, and cross-tenant isolation), `tests/e2e/guest-merge.spec.ts` (2 tests: VIP/allergy guest card, SMS consent withdrawal + log, JSON/CSV signed export download, duplicate detection on create; side-by-side merge with primary choice, field overrides, consent/history preservation, duplicate anonymization, and audit), and STEP-011 smoke contracts.
 
 ---
 
@@ -2704,6 +2706,9 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-20 | Large parties, overbooking, and no-shows require explicit manager controls | Parties of 8+ are created `pending` for host/public callers with `approvalRequired`, `depositRequired` (V1 flag only; no card data or payment), and 18% service charge; managers approve, or create confirmed directly. Overbooking/pacing conflicts are blocked by default and require a manager `overrideReason`, recorded in audit + host-board warning. No-show requires explicit `confirm`, is blocked until start + 15 min unless a manager overrides with a reason, can be undone for 5 min (decrementing guest count), and feeds no-show/lost-cover metrics | Agent |
 | 2026-12-20 | Transactional notifications use a local sandbox adapter and legitimate-purpose consent; marketing never fires from reservation flows | Confirmation/pending/cancellation/reminder/waitlist-ready templates are rendered FR/EN from `@vif/i18n` and stored as delivered `notification` rows with provider ref + locale/recipient/body. Transactional emails/SMS send on the reservation/waitlist legitimate-purpose basis, explicit transactional consent denials are respected, withdrawn marketing consent never blocks reminders, and marketing consents are never used here. A 24 h scheduler plus manager `reminders/run` endpoint sends one reminder per confirmed reservation; explicit public reminder consent records transactional consent rows only | Agent |
 | 2026-12-20 | Public booking and manager book share the reservation API with hashed manage tokens | `/book/[slug]` is a French-default 3-step public flow with client-side FR/EN toggle preserving inputs, policy acknowledgment before confirm, honeypot/rate limiting, confirmation email/SMS in the submitted locale, and manage read/cancel via SHA-256-hashed tokens (raw token returned once in `manageUrl`). Manager `/reservations` offers a 15-minute grid with pointer-drag move (manager-only) + confirm/conflict handling, detail actions, waitlist tab, and metrics; tablet host context adds move/cancel/no-show/SMS dialogs plus smart suggestions | Agent |
+| 2026-12-20 | Guest CRM migration 0006 adds trigger-maintained normalized search columns, privacy lifecycle flags, and 15-minute export capabilities | `guest` gains `name_normalized`/`phone_normalized`/`email_normalized` maintained by a Postgres trigger using immutable `vif_normalize_guest_name`/`vif_normalize_guest_phone` (matching JS `normalizeGuestName` with œ→oe/æ→ae plus accent folding) with tenant partial unique indexes for live phone/email (BR-G-01), `merged_into_id` self-FK, `anonymized_at`, and `deletion_requested_at`; the new forced-RLS `guest_export` table stores JSONB + CSV snapshots behind a unique SHA-256 token hash expiring in 15 minutes with `vif_app` grants | Agent |
+| 2026-12-20 | Guest consent is an append-only latest-row-wins log; marketing requires a current express grant while transactional defaults to implied unless explicitly denied | Consent rows record channel/purpose/granted/source/created_at; the newest row per channel/purpose wins immediately on withdrawal, `canSendMarketing` returns true only when the latest grant is express, and `canSendTransactional` returns true on the legitimate-purpose basis unless the newest row denies it. Contact normalization lives in `@vif/domain` `guests.ts` so reservations and CRM share E.164/lowercase rules; merge helpers dedupe tags case/accent-insensitively, combine allergies at highest severity with merged notes, and concatenate distinct notes | Agent |
+| 2026-12-20 | Guest merge transfers full history and anonymizes the duplicate; anonymization flags active service then preserves closed-check aggregates | `POST /guests/:id/merge` locks both guests, transfers reservations/waitlist/sessions/notifications/exports/consents to the chosen primary, merges tags/allergies/notes with optional per-field overrides, sums visits/no-shows, anonymizes the duplicate with `merged_into_id`/`anonymized_at`/`deleted_at`, and audits `guest.merged`. Anonymization requires explicit confirm, flags `deletion_requested_at` while open reservations or sessions exist, and later replaces PII/clears tags/allergies/consents/exports, redacts notifications/reservation notes, preserves reservation/session/closed-check financial aggregates, and writes PII-free audits; exports are served without auth only via the hashed capability token at `/v1/public/guests/exports/:token` with `Cache-Control: no-store` | Agent |
 
 **Open decisions**
 
