@@ -2330,6 +2330,7 @@ describe("STEP-011 guest CRM", () => {
       "apps/api/src/guests/guests.module.ts",
       "apps/web/src/components/guests/guest-card.tsx",
       "apps/web/src/components/guests/guest-crm.tsx",
+      "apps/web/src/components/guests/guest-hud.tsx",
       "apps/web/src/features/guests/types.ts",
       "apps/web/src/app/(manager)/guests/page.tsx",
       "apps/web/src/app/api/venues/[venueId]/guests/route.ts",
@@ -2464,6 +2465,7 @@ describe("STEP-011 guest CRM", () => {
     const crm = read("apps/web/src/components/guests/guest-crm.tsx");
     for (const contract of [
       "GuestCard",
+      "GuestHud",
       "guest-search-input",
       "guest-merge-dialog",
       "guest-merge-column-",
@@ -2477,6 +2479,22 @@ describe("STEP-011 guest CRM", () => {
       "min-h-11",
     ]) {
       expect(crm, contract).toContain(contract);
+    }
+    const hud = read("apps/web/src/components/guests/guest-hud.tsx");
+    for (const contract of [
+      "GuestHud",
+      "guest-hud",
+      "fixed",
+      "z-floating",
+      "hudLabel",
+      "bg-amber-soft",
+      "border-amber",
+      "guest-hud-edit",
+      "guest-hud-merge",
+      "guest-hud-export",
+      "guest-hud-toggle",
+    ]) {
+      expect(hud, contract).toContain(contract);
     }
     expect(read("apps/web/src/app/(manager)/guests/page.tsx")).toContain("GuestCrm");
     expect(read("apps/web/src/lib/api-route.ts")).toContain("content-disposition");
@@ -2502,6 +2520,11 @@ describe("STEP-011 guest CRM", () => {
       "anonymizeBody",
       "anonymizeFlagged",
       "deletionFlagged",
+      "hudLabel",
+      "hudTitle",
+      "hudCollapse",
+      "hudExpand",
+      "hudAllergyCount",
     ]) {
       expect(fr, `fr ${key}`).toContain(`${key}:`);
       expect(en, `en ${key}`).toContain(`${key}:`);

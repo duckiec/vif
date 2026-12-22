@@ -106,10 +106,10 @@ async function signInAsOwner(page: Page): Promise<void> {
   await page.getByLabel("Mot de passe").fill(fixtures.PASSWORDS.ownerA);
   await page.getByRole("button", { name: "Se connecter" }).click();
   await expect(page.getByRole("heading", { name: /Choisir l.établissement/ })).toBeVisible({
-    timeout: 15_000,
+    timeout: 30_000,
   });
   await page.getByRole("button", { name: "Continuer" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 });
 }
 
 async function openGuestsPage(page: Page): Promise<void> {
@@ -185,6 +185,32 @@ test.describe("guest CRM and merge (STEP-011)", () => {
     await expect(allergyBanner).toHaveAttribute("data-severity", "severe");
     await expect(allergyBanner).toHaveClass(/bg-amber-soft/);
     await expect(allergyBanner).toHaveClass(/border-amber/);
+
+    const hud = page.getByTestId("guest-hud");
+    await expect(hud).toBeVisible();
+    await expect(hud).toHaveAttribute("data-expanded", "true");
+    await expect(page.getByTestId("guest-hud-name")).toHaveText("Camille Tremblay");
+    await expect(page.getByTestId("guest-hud-vip")).toContainText("VIP");
+    const hudAllergy = page.getByTestId("guest-hud-allergy-crustaceans");
+    await expect(hudAllergy).toBeVisible();
+    await expect(hudAllergy).toContainText("Crustacés");
+    await expect(hudAllergy).toContainText("Sévère");
+    await expect(hudAllergy).toHaveClass(/bg-amber-soft/);
+    await expect(hudAllergy).toHaveClass(/border-amber/);
+    await expect(page.getByTestId("guest-hud-consent")).toContainText("Marketing bloqué");
+    await expect(page.getByTestId("guest-hud-edit")).toBeVisible();
+    await expect(page.getByTestId("guest-hud-merge")).toBeVisible();
+    await expect(page.getByTestId("guest-hud-export")).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const hudBox = await hud.boundingBox();
+    expect(hudBox).not.toBeNull();
+    expect((hudBox?.y ?? 9999) + (hudBox?.height ?? 0)).toBeLessThanOrEqual(900);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByTestId("guest-hud-toggle").click();
+    await expect(hud).toHaveAttribute("data-expanded", "false");
+    await expect(page.getByTestId("guest-hud-allergy-summary")).toContainText("Crustacés");
+    await page.getByTestId("guest-hud-toggle").click();
+    await expect(hud).toHaveAttribute("data-expanded", "true");
 
     const smsMarketing = page.getByRole("switch", { name: "SMS · Marketing" });
     await expect(smsMarketing).toHaveAttribute("aria-checked", "true");

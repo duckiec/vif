@@ -33,6 +33,7 @@ import type {
   GuestSession,
 } from "@/features/guests/types";
 import { GuestCard, useGuestLabels } from "./guest-card";
+import { GuestHud } from "./guest-hud";
 
 type Notice = { tone: "success" | "error"; message: string };
 
@@ -190,6 +191,7 @@ export function GuestCrm({
   const tRes = useTranslations("reservations");
 
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [hudExpanded, setHudExpanded] = useState(true);
 
   // List state
   const [query, setQuery] = useState("");
@@ -468,6 +470,7 @@ export function GuestCrm({
 
   const selectGuest = (guestId: string) => {
     setSelectedId(guestId);
+    setSelectedGuest((previous) => (previous?.id === guestId ? previous : null));
     setDetailError(null);
   };
 
@@ -937,7 +940,9 @@ export function GuestCrm({
   return (
     <div
       data-testid="guest-crm"
-      className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8"
+      className={`mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 pt-6 sm:px-6 lg:px-8 ${
+        activeProfile ? "pb-80" : "pb-6"
+      }`}
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
@@ -1713,6 +1718,24 @@ export function GuestCrm({
           ) : null}
         </Card>
       </div>
+
+      {activeProfile ? (
+        <GuestHud
+          guest={activeProfile}
+          timezone={timezone}
+          expanded={hudExpanded}
+          onToggle={() => setHudExpanded((value) => !value)}
+          canEditNotes={canEditNotes}
+          canEditAllergiesVipMerge={canEditAllergiesVipMerge}
+          canExportAnonymize={canExportAnonymize}
+          exportBusy={exportBusy}
+          onEdit={openEditDialog}
+          onMerge={() => openMerge(activeProfile.id)}
+          onExport={() => {
+            void requestExport();
+          }}
+        />
+      ) : null}
 
       {/* Create guest dialog */}
       <Dialog
