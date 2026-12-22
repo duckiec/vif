@@ -385,7 +385,7 @@ function DashboardMessagePanel({
         </div>
         <div className="max-w-md">
           <h2 className="text-lg font-semibold text-ink">{title}</h2>
-          <p className="mt-1 text-pretty text-base font-normal text-ink-2">{description}</p>
+          <p className="mt-1 text-balance text-base font-normal text-ink-2">{description}</p>
         </div>
         {children}
       </div>
