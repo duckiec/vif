@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-012` complete (2026-12-21).
+> **Status:** In progress - `STEP-001` through `STEP-013` complete (2026-12-21).
 > **Current milestone:** M1 - Core Domain.
-> **CURRENT STEP:** `STEP-013 - Manager dashboard v1` (`TODO`).
+> **CURRENT STEP:** `STEP-014 - Real-time layer` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M1 — Core Domain                    |
-| Completed  | `STEP-001`-`STEP-011` (2026-12-20) |
-| Current    | `STEP-012`                          |
+| Completed  | `STEP-001`-`STEP-013` (2026-12-21) |
+| Current    | `STEP-014`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1362,7 +1362,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `DONE`        | 2026-12-20 |
 | 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `DONE`        | 2026-12-20 |
 | 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `DONE`        | 2026-12-21 |
-| 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `TODO`        | —          |
+| 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `DONE`        | 2026-12-21 |
 | 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `TODO`        | —          |
 | 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `TODO`        | —          |
 | 016 | Check management and splits       | M2        |    6 |   2d | 015           | `TODO`        | —          |
@@ -1756,7 +1756,7 @@ pnpm test:e2e -- menu-publish
 
 #### STEP-013 — Manager dashboard v1
 
-- **Milestone:** M1 · **Week:** 5 · **Estimate:** 1 day · **Depends on:** 007, 009 · **Status:** `TODO`
+- **Milestone:** M1 · **Week:** 5 · **Estimate:** 1 day · **Depends on:** 007, 009 · **Status:** `DONE` · **Started:** 2026-12-21 · **Completed:** 2026-12-21
 
 **Objective:** Show the owner what happened last service at a glance.
 
@@ -1764,11 +1764,11 @@ pnpm test:e2e -- menu-publish
 
 **Acceptance criteria:**
 
-- [ ] Dashboard loads under 2 seconds.
-- [ ] Metrics match the defined formulas.
-- [ ] Date filter and timezone correct.
-- [ ] Empty/loading/error states designed.
-- [ ] CSV export works.
+- [x] Dashboard loads under 2 seconds.
+- [x] Metrics match the defined formulas.
+- [x] Date filter and timezone correct.
+- [x] Empty/loading/error states designed.
+- [x] CSV export works.
 
 **Verification:**
 
@@ -1776,6 +1776,8 @@ pnpm test:e2e -- menu-publish
 pnpm test -- dashboard
 pnpm test:e2e -- dashboard
 ```
+
+**Completed (2026-12-21):** No migration was needed: STEP-013 reads the existing `table_session`, `order`, `order_item`, `order_item_modifier`, `check`, `reservation`, `waitlist_entry`, `floor`, `table`, `menu_item`, and `category` tables. `@vif/domain` owns the pure reporting rules (`packages/domain/src/reports.ts`): 04:00 venue-timezone service-day bounds (DST-safe 23-hour spring-forward day), dinner 17:00–22:00 (5 h) and brunch 10:00–14:00 (4 h) windows with Monday closed, net sales = check subtotal − discounts (tax, tips and service charge excluded), check average = net sales ÷ covers, turn time = closed − opened, RevPASH = net sales ÷ (available seats × hours open) using the latest published floor per name with a closed patio excluded May 1–Oct 15, previous comparable service = same weekday one week earlier, four fixed 30-minute turn histogram buckets, zero-filled covers-by-hour, sales mix by category (top five + `Autres`, voided items excluded, modifier deltas included), monotonic waitlist funnel, and deterministic insights (max 3: at most two amber warnings — no-show rate above the 7 % target with a 4-reservation sample floor, turn time slower by ≥ 2 min, waitlist conversion below the 24 % target with 4 entries — then the strongest positive or informational observation: faster turns, waitlist at/above target, a category ≥ 25 % of gross sales, or an hour ≥ 28 % of covers). `ReportsModule` (`apps/api/src/reports/`) exposes `GET /v1/venues/:venueId/reports/summary`: JSON summary plus `format=csv` with `section=kpis|covers|turns|sales-mix|waitlist` and optional `metric=covers|check_average|turn_time|revpash`. `date` defaults to today's service day when it has any signal (session, reservation or waitlist entry), else the latest service day with closed sessions; `service=all|dinner|brunch`, `compare=previous|none`. Every request runs under auth, venue access, tenant RLS, and RBAC (`view_reports` for reads; `export_reports` only for CSV — host reads only and gets 403 on CSV, accountant/manager/owner export, server/bartender/kitchen denied). Responses cover `final`, `in_progress` (open tables flagged, closed tables counted), `pre_service`, `no_data`, and `closed_day`, with reservations (`expected`, `noShow`, `noShowRate`, reserved covers) and waitlist (`waiting`, `called`, `seated`, conversion, average actual wait) computed over the same window and CSV served as `text/csv; charset=utf-8` with `content-disposition` and `no-store`. The manager `/dashboard` route replaces its placeholder with the Service Clair "morning-after account": sticky header (title, subtitle, single ember `Exporter CSV` action), a filter toolbar (date, service SegmentedControl, compare Select) whose state lives in the URL, and one `surface` sheet — dateline with status pill, a 22–28 px verdict sentence built from real covers, net sales and turn delta, a hairline-ruled KPI band (Couverts, Addition moyenne, Temps de table, RevPASH) with 28 px tabular values, direction-aware signed deltas (turn time is down-good), definition tooltips on every figure (44 px trigger), whole-cell drill-down dialogs with formula, basis, comparable value, per-KPI CSV export and focus return, four printed figures with horizontal hairlines, direct labels, focus/hover tooltips, aria summaries, table toggles and CSV links (Couverts par heure, Temps de table histogram, Mix des ventes, File d'attente funnel), a "Constats" list of ≤ 3 deterministic findings with severity labels and evidence links (anchors to the supporting figure, `/reservations` for no-shows), and a generated-at / 04:00 boundary footer. Designed states: pre-service (with the day's reservation and waitlist book and "Voir le dernier service"), closed day (Monday / weekday brunch), past no-data, in-progress banner, delayed (> 300 ms) layout-matched skeleton plus route `loading.tsx`, error panel with `Réessayer`, offline read-only banner (stone-soft, filters/export disabled, auto-refresh on reconnect), read-only host lock indicator with tooltip and no CSV links, accountant export, and a role permission state. Next.js proxies `/api/venues/[venueId]/reports/summary`; FR/EN catalog keys stay in parity with no hard-coded JSX copy. The shared manager topbar was tightened so it fits 390 px without horizontal overflow (theme toggle below `md` was hidden, compact locale switch/gaps) while keeping every control ≥ 44 px. Design work followed the Impeccable skill: context from `apps/web`, `new-work.md` code-led Operate flow, `concept-seed --scope surface --mode operate` (dealt lead position 4, `seed:a8fe6163751be9b4`), surface brief + direction contract in `apps/web/.impeccable/surfaces/`, `impeccable detect` returned zero findings, and rendered pages were verified at 1440 / 1024 / 390 px in light, dark, and English. Tests: `packages/domain/src/reports.test.ts` (18 unit tests), `apps/web/src/features/dashboard/model.test.ts` (9 unit tests), `tests/integration/dashboard.test.mjs` (6 API tests: RBAC/RLS/validation; KPI/chart/funnel/insight formulas; service filters and compare modes; default date, 04:00 boundary, closed/empty states and patio season; CSV exports; < 2 s with six weeks of generated data), `tests/e2e/dashboard.spec.ts` (3 tests: full account, definitions, drill-down, charts/table toggles/tooltip, insights, CSV downloads, filters, closed/pre-service/no-data, FR→EN switch, warm reload < 2 s over six weeks; host/accountant/server roles, error→retry, delayed skeleton, offline read-only; 390 px and 1024 px reflow with 44 px targets and no overflow), and STEP-013 smoke contracts.
 
 ---
 

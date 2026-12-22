@@ -208,7 +208,7 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
       </a>
 
       <div className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-sticky flex h-14 items-center gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-4 lg:px-6 print:hidden">
+        <header className="sticky top-0 z-sticky flex h-14 items-center gap-1.5 border-b border-line bg-surface px-3 sm:gap-2 sm:px-4 lg:gap-3 lg:px-6 print:hidden">
           <IconButton
             className="lg:hidden"
             icon={MenuIcon}
@@ -220,7 +220,7 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
 
           <Link
             href="/dashboard"
-            className="vif-focus-ring flex h-11 shrink-0 items-center gap-2 rounded-md px-1.5 text-lg font-semibold tracking-tight text-ink"
+            className="vif-focus-ring flex h-11 shrink-0 items-center gap-1.5 rounded-md px-1 text-lg font-semibold tracking-tight text-ink sm:gap-2 sm:px-1.5"
           >
             <span aria-hidden="true" className="size-2.5 rounded-full bg-accent" />
             <span>{tCommon("appName")}</span>
@@ -273,7 +273,9 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
           </span>
 
           <LocaleSwitcher />
-          <ThemeToggle />
+          <span className="hidden md:inline-flex">
+            <ThemeToggle />
+          </span>
 
           <div className="hidden items-center gap-2 md:flex">
             <Avatar name={user.name} size="md" />

@@ -636,11 +636,14 @@ describe("STEP-004 app shells and i18n", () => {
     expect(manifest.scripts.build).toContain("next build");
     expect(manifest.scripts.start).toContain("next start");
 
-    for (const route of ["dashboard", "reports", "settings"]) {
+    for (const route of ["reports", "settings"]) {
       const page = read(`apps/web/src/app/(manager)/${route}/page.tsx`);
       expect(page, route).toContain("PlaceholderPage");
       expect(page, route).toContain("getTranslations");
     }
+    expect(read("apps/web/src/app/(manager)/dashboard/page.tsx")).toContain("Dashboard");
+    expect(read("apps/web/src/app/(manager)/dashboard/page.tsx")).toContain("getTranslations");
+    expect(read("apps/web/src/app/(manager)/dashboard/page.tsx")).not.toContain("PlaceholderPage");
     expect(read("apps/web/src/app/(manager)/floor/page.tsx")).toContain("FloorPlanEditor");
     expect(read("apps/web/src/app/(manager)/reservations/page.tsx")).toContain("ReservationBook");
     expect(read("apps/web/src/app/(manager)/reservations/page.tsx")).toContain("getTranslations");
@@ -2745,6 +2748,185 @@ describe("STEP-012 menu builder and allergens", () => {
       "qrMenuSheetTitle",
       "qrPrint",
       "qrNoResults",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}:`);
+      expect(en, `en ${key}`).toContain(`${key}:`);
+    }
+  });
+});
+
+describe("STEP-013 manager dashboard v1", () => {
+  it("ships the dashboard domain rules, API, web surface, proxies, and tests", () => {
+    for (const file of [
+      "packages/domain/src/reports.ts",
+      "packages/domain/src/reports.test.ts",
+      "apps/api/src/reports/reports.ts",
+      "apps/api/src/reports/reports.service.ts",
+      "apps/api/src/reports/reports.controller.ts",
+      "apps/api/src/reports/reports.module.ts",
+      "apps/web/src/features/dashboard/types.ts",
+      "apps/web/src/features/dashboard/model.ts",
+      "apps/web/src/features/dashboard/model.test.ts",
+      "apps/web/src/components/dashboard/dashboard.tsx",
+      "apps/web/src/components/dashboard/kpi-band.tsx",
+      "apps/web/src/components/dashboard/charts.tsx",
+      "apps/web/src/components/dashboard/dashboard-skeleton.tsx",
+      "apps/web/src/app/(manager)/dashboard/page.tsx",
+      "apps/web/src/app/(manager)/dashboard/loading.tsx",
+      "apps/web/src/app/api/venues/[venueId]/reports/summary/route.ts",
+      "tests/integration/dashboard.test.mjs",
+      "tests/e2e/dashboard.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("ReportsModule");
+    const domain = read("packages/domain/src/reports.ts");
+    for (const contract of [
+      "SERVICE_DAY_BOUNDARY_HOUR = 4",
+      "reportWindow",
+      "serviceDayBounds",
+      "computeCheckAverageCents",
+      "computeRevPashCents",
+      "computeAverageTurnMinutes",
+      "buildTurnDistribution",
+      "buildSalesMix",
+      "buildWaitlistFunnel",
+      "buildServiceInsights",
+      "availableSeatsFromFloors",
+      "previousComparableDateIso",
+      "DASHBOARD_TARGETS",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/reports/reports.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues")',
+      '@Get(":venueId/reports/summary")',
+      "parseInput(reportSummaryQuerySchema",
+      "text/csv; charset=utf-8",
+      "content-disposition",
+      "cache-control",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const service = read("apps/api/src/reports/reports.service.ts");
+    for (const contract of [
+      "view_reports",
+      "export_reports",
+      "withAppContext",
+      "assertVenueAccess",
+      "serviceDateForInstant",
+      "reportWindow",
+      "buildServiceInsights",
+      "formatCsv",
+      "dateDefaulted",
+      "closed_day",
+      "pre_service",
+      "in_progress",
+      "waitlist_entry",
+      "table_session",
+      "status = 'published'",
+      "oi.status <> 'voided'",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const dashboard = read("apps/web/src/components/dashboard/dashboard.tsx");
+    for (const contract of [
+      "Dashboard",
+      "DashboardReserved",
+      'data-testid="dashboard-sheet"',
+      'data-testid="dashboard-verdict"',
+      'testId="dashboard-empty"',
+      'testId="dashboard-permission"',
+      'data-testid="dashboard-error"',
+      'data-testid="dashboard-offline"',
+      'data-testid="dashboard-in-progress"',
+      "window.history.replaceState",
+      "dashboardApiPath",
+      "SegmentedControl",
+      "Select",
+      "300",
+    ]) {
+      expect(dashboard, contract).toContain(contract);
+    }
+    const charts = read("apps/web/src/components/dashboard/charts.tsx");
+    for (const contract of [
+      "ChartFigure",
+      "DashboardCharts",
+      "VerticalBarPlot",
+      "chart-covers",
+      "chart-turns",
+      "chart-sales-mix",
+      "chart-waitlist",
+      "table-toggle",
+      "chartCoversAria",
+      "chartTurnsAria",
+      "chartSalesMixAria",
+      "chartWaitlistAria",
+      "chart-covers-summary",
+      "dashboard-chart-tooltip",
+      "bg-accent",
+    ]) {
+      expect(charts, contract).toContain(contract);
+    }
+    const kpiBand = read("apps/web/src/components/dashboard/kpi-band.tsx");
+    for (const contract of [
+      "KpiBand",
+      "kpiCoversDefinition",
+      "kpiCheckAverageDefinition",
+      "kpiTurnTimeDefinition",
+      "kpiRevPashDefinition",
+      "kpiDrilldownLabel",
+      "kpi-detail-dialog",
+      "kpi-detail-export",
+      'aria-haspopup="dialog"',
+    ]) {
+      expect(kpiBand, contract).toContain(contract);
+    }
+  });
+
+  it("keeps dashboard copy in both FR and EN catalogs", () => {
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "title",
+      "dateLabel",
+      "exportCsv",
+      "exportLockedHint",
+      "verdictFinal",
+      "verdictTrendFaster",
+      "verdictTrendSlower",
+      "inProgressBanner",
+      "kpiCovers",
+      "kpiCheckAverage",
+      "kpiTurnTime",
+      "kpiRevPash",
+      "kpiRevPashDefinition",
+      "comparisonVs",
+      "noComparison",
+      "chartCoversTitle",
+      "chartTurnsTitle",
+      "chartSalesMixTitle",
+      "chartWaitlistTitle",
+      "chartCoversAria",
+      "chartTurnsAria",
+      "chartSalesMixAria",
+      "chartWaitlistAria",
+      "tableTotal",
+      "insightsEmpty",
+      "insightNoShowHigh",
+      "insightTurnSlower",
+      "insightWaitlistBelow",
+      "insightSalesMixTop",
+      "insightCoversPeak",
+      "preServiceTitle",
+      "preServiceBookReservations",
+      "preServiceBookWaitlist",
+      "closedDayTitle",
+      "noDataTitle",
+      "latestService",
+      "offlineBanner",
+      "loadErrorTitle",
     ]) {
       expect(fr, `fr ${key}`).toContain(`${key}:`);
       expect(en, `en ${key}`).toContain(`${key}:`);

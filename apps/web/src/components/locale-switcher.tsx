@@ -30,7 +30,7 @@ export function LocaleSwitcher() {
         size="lg"
         fullWidth={false}
         options={options}
-        className="w-28"
+        className="w-24 sm:w-28"
         onValueChange={(value) => {
           if (!isLocale(value) || value === locale) {
             return;

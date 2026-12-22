@@ -10,6 +10,7 @@ import { HostBoardModule } from "./host-board/host-board.module.js";
 import { MenusModule } from "./menus/menus.module.js";
 import { ObservabilityController } from "./observability/observability.controller.js";
 import { RedisModule } from "./redis/redis.module.js";
+import { ReportsModule } from "./reports/reports.module.js";
 import { ReservationsModule } from "./reservations/reservations.module.js";
 
 @Module({
@@ -24,6 +25,7 @@ import { ReservationsModule } from "./reservations/reservations.module.js";
     ReservationsModule,
     GuestsModule,
     MenusModule,
+    ReportsModule,
     HealthModule,
   ],
   controllers: [ObservabilityController],
