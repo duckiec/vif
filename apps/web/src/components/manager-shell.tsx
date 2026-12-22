@@ -202,13 +202,13 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
     <div className="min-h-dvh bg-canvas text-ink">
       <a
         href="#main-content"
-        className="vif-focus-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-command focus:rounded-md focus:bg-surface-raised focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-ink focus:shadow-3"
+        className="vif-focus-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-command focus:rounded-md focus:bg-surface-raised focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-ink focus:shadow-3 print:hidden"
       >
         {tWeb("skipToContent")}
       </a>
 
       <div className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-sticky flex h-14 items-center gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-4 lg:px-6">
+        <header className="sticky top-0 z-sticky flex h-14 items-center gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-4 lg:px-6 print:hidden">
           <IconButton
             className="lg:hidden"
             icon={MenuIcon}
@@ -294,7 +294,7 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
         </header>
 
         <div className="flex flex-1">
-          <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 overflow-y-auto border-r border-line bg-surface lg:flex lg:w-16 lg:flex-col min-[1280px]:w-60">
+          <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 overflow-y-auto border-r border-line bg-surface lg:flex lg:w-16 lg:flex-col min-[1280px]:w-60 print:hidden">
             <nav aria-label={tWeb("sidebarLabel")} className="flex-1">
               <SidebarNav pathname={pathname} variant="desktop" />
             </nav>

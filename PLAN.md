@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-011` complete (2026-12-20).
+> **Status:** In progress - `STEP-001` through `STEP-012` complete (2026-12-21).
 > **Current milestone:** M1 - Core Domain.
-> **CURRENT STEP:** `STEP-012 - Menu builder and allergens`.
+> **CURRENT STEP:** `STEP-013 - Manager dashboard v1` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -1361,7 +1361,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 009 | Host board                        | M1        |    3 |   2d | 007, 008      | `DONE`        | 2026-12-20 |
 | 010 | Reservation engine                | M1        |    4 |   3d | 007, 009      | `DONE`        | 2026-12-20 |
 | 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `DONE`        | 2026-12-20 |
-| 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `TODO`        | —          |
+| 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `DONE`        | 2026-12-21 |
 | 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `TODO`        | —          |
 | 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `TODO`        | —          |
 | 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `TODO`        | —          |
@@ -1728,7 +1728,7 @@ pnpm test:e2e -- guest-merge
 
 #### STEP-012 — Menu builder and allergens
 
-- **Milestone:** M1 · **Week:** 5 · **Estimate:** 3 days · **Depends on:** 007 · **Status:** `TODO`
+- **Milestone:** M1 · **Week:** 5 · **Estimate:** 3 days · **Depends on:** 007 · **Status:** `DONE` · **Started:** 2026-12-21 · **Completed:** 2026-12-21
 
 **Objective:** Build, translate, publish, and cost the menu, with allergens and modifiers.
 
@@ -1736,11 +1736,11 @@ pnpm test:e2e -- guest-merge
 
 **Acceptance criteria:**
 
-- [ ] CRUD for categories/items/modifiers.
-- [ ] FR/EN required for publish.
-- [ ] Allergen matrix and QR sheet render.
-- [ ] Publish creates a version and emits an event.
-- [ ] Cost and price feed menu engineering.
+- [x] CRUD for categories/items/modifiers.
+- [x] FR/EN required for publish.
+- [x] Allergen matrix and QR sheet render.
+- [x] Publish creates a version and emits an event.
+- [x] Cost and price feed menu engineering.
 
 **Verification:**
 
@@ -1748,6 +1748,8 @@ pnpm test:e2e -- guest-merge
 pnpm test -- menu
 pnpm test:e2e -- menu-publish
 ```
+
+**Completed (2026-12-21):** No migration was needed: STEP-012 reuses the existing `menu` version rows, `category`, `menu_item`, `modifier_group`, `modifier_option`, `station`, `item_86`, `audit_event`, and `sync_outbox` tables. Menu dayparts, channels, per-channel prices, optional image metadata, and item kind live in `menu_item.metadata` JSONB so the seeded wine metadata and costs are preserved; archived items use `menu_item.deleted_at` so order history stays intact; published menu versions are immutable. `@vif/domain` owns the pure menu rules (`packages/domain/src/menu.ts`): Canada's 14 priority allergens plus `varies`/custom entries, tax classes, dayparts, channels, dietary tags, the 200 KB / 4:3 image limits, channel price resolution, contribution margin and food-cost basis points for menu engineering, allergen conflicts, modifier group min/max/required + option selection validation, field-linked publish validation (FR/EN names, price > 0, tax class, station, image, modifiers, duplicate categories, non-empty menu), and the 14-column allergen matrix + RFC 4180 CSV. `MenusModule` (`apps/api/src/menus/`) exposes authenticated venue routes: list/create menus, read/save the draft tree, create a next-version draft, publish, JSON/CSV allergen sheet, granular category/item/modifier-group/modifier-option CRUD, and an SSE `menu.published` stream; plus public `GET /v1/public/venues/:slug/menu`. Every route enforces auth, venue access, RLS, and `view_menu`/`edit_publish_menu`; invalid drafts save with 422-free validation, published versions reject mutation with `409 menu_immutable`, deleting an item archives it (never hard-deletes) and audits `menu.item_archived` with `hardDeleted: false`/order reference count, and publishing validates and writes `menu.published` audit + `sync_outbox` event (`menu.published:<id>:<version>`) + in-process SSE event. The public DTO strips cost/private metadata, resolves channel prices and filters by channel/daypart, overlays active `item_86` rows as `soldOut`, serves the latest published version per menu name, and includes the newest published food allergen matrix. The manager `/menu` page replaces its placeholder with the 240 px category tree / item list / 400 px editor Service Clair builder: create menu/category/next-version draft, all editor sections (FR/EN identity, price/cost/margin/food cost, tax class, category, station, 14 priority + varies + custom allergens, dietary tags, modifier groups/options with min/max/required, dayparts/channels/channel prices, optional image + alt text, availability, archive/restore), inline validation, clickable 14-column + varies allergen matrix with missing-data warning, CSV export link and print-only allergen sheet, unsaved/saved state, 10-second autosave with reload restore, blocked-publish dialog with field links, publish preview/confirm/version, read-only immutable banner + "Créer un brouillon", archived-items section, and role read-only state. The public `/qr/[slug]` route (no login/cookies, added to public middleware) renders the QR menu with sticky venue/language header, FR default + EN toggle (44 px), menu tabs, category jump bar, prominent allergen filter (hides matching and `varies` items), item sheets with description/allergens/dietary/modifiers/disclaimer, signage-style top disclaimer, 14-column allergen sheet + printable sheet, channel/daypart prices, 86 `Épuisé` overlay polling every 10 s alongside publish updates, and the wine category notes (`5 choix par défaut au verre`, sulphites note, per-glass defaults) with no cart. Next.js proxies mirror every venue menu route, public menu route, and SSE stream; all new catalog copy exists in FR and EN with no hard-coded JSX strings. Tests: `packages/domain/src/menu.test.ts` + `apps/web/src/features/menu/model.test.ts` (10 unit tests), `tests/integration/menu.test.mjs` (6 API tests covering auth/RBAC/RLS, CRUD, modifier min/max enforcement, publish validation/immutability/event/outbox, archive-not-delete history, daypart/channel/image pricing, allergen sheet JSON/CSV, seeded Maison Orme 40 food/2 varies/80 wines/5 glass defaults/sulphites, 86 overlay; full `pnpm test:db` 71/71 across 13 files), `tests/e2e/menu-publish.spec.ts` (2 tests: manager blocked publish -> focus link, 10 s autosave + reload restore, matrix toggle/export/print, v1 publish immutability/audit/outbox, v2 draft price update + public QR price, old version preserved; public QR at 390 px FR/EN, disclaimers, allergen filter/item sheet/allergen sheet + print, 80 wines/5 defaults/sulphites, 86 `Épuisé` poll; full `pnpm test:e2e -- menu-publish` 2/2), and STEP-012 smoke contracts. `pnpm lint` (441 files, 0 errors / 34 warnings), `pnpm typecheck` (20/20 + root), `pnpm test` (203/203 across 19 files; `pnpm test -- menu` 10/10), `pnpm build` (14/14 tasks), and `pnpm db:migrate`/`pnpm db:seed` idempotent (0 applied, 4 skipped).
 
 ---
 
@@ -2710,6 +2712,8 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-20 | Guest CRM migration 0006 adds trigger-maintained normalized search columns, privacy lifecycle flags, and 15-minute export capabilities | `guest` gains `name_normalized`/`phone_normalized`/`email_normalized` maintained by a Postgres trigger using immutable `vif_normalize_guest_name`/`vif_normalize_guest_phone` (matching JS `normalizeGuestName` with œ→oe/æ→ae plus accent folding) with tenant partial unique indexes for live phone/email (BR-G-01), `merged_into_id` self-FK, `anonymized_at`, and `deletion_requested_at`; the new forced-RLS `guest_export` table stores JSONB + CSV snapshots behind a unique SHA-256 token hash expiring in 15 minutes with `vif_app` grants | Agent |
 | 2026-12-20 | Guest consent is an append-only latest-row-wins log; marketing requires a current express grant while transactional defaults to implied unless explicitly denied | Consent rows record channel/purpose/granted/source/created_at; the newest row per channel/purpose wins immediately on withdrawal, `canSendMarketing` returns true only when the latest grant is express, and `canSendTransactional` returns true on the legitimate-purpose basis unless the newest row denies it. Contact normalization lives in `@vif/domain` `guests.ts` so reservations and CRM share E.164/lowercase rules; merge helpers dedupe tags case/accent-insensitively, combine allergies at highest severity with merged notes, and concatenate distinct notes | Agent |
 | 2026-12-20 | Guest merge transfers full history and anonymizes the duplicate; anonymization flags active service then preserves closed-check aggregates | `POST /guests/:id/merge` locks both guests, transfers reservations/waitlist/sessions/notifications/exports/consents to the chosen primary, merges tags/allergies/notes with optional per-field overrides, sums visits/no-shows, anonymizes the duplicate with `merged_into_id`/`anonymized_at`/`deleted_at`, and audits `guest.merged`. Anonymization requires explicit confirm, flags `deletion_requested_at` while open reservations or sessions exist, and later replaces PII/clears tags/allergies/consents/exports, redacts notifications/reservation notes, preserves reservation/session/closed-check financial aggregates, and writes PII-free audits; exports are served without auth only via the hashed capability token at `/v1/public/guests/exports/:token` with `Cache-Control: no-store` | Agent |
+| 2026-12-21 | STEP-012 menu builder reuses the existing menu/category/item/modifier schema with no migration | Menu versions stay rows in `menu` (draft/published, immutable once published, new draft clones contents with new IDs); dayparts, channels, channel prices, image metadata, and item kind extend `menu_item.metadata` JSONB so seeded wine metadata/costs survive; archiving uses `menu_item.deleted_at` to keep order history; public DTOs strip cost fields; separate granular CRUD routes and full-tree draft PUT preserve IDs across autosave | Agent |
+| 2026-12-21 | Menu publishing drives audit, durable outbox, SSE, and QR polling; allergen safety hides `varies` items when filtering | `POST /menus/:id/publish` validates FR/EN names, price, tax class, station, images, and modifiers with field paths, rejects published-version edits with `409 menu_immutable`, writes `menu.published` audit + `sync_outbox` row, and emits in-process SSE; public `/v1/public/venues/:slug/menu` serves latest published versions with channel/daypart filtering, price overrides, and active `item_86` sold-out overlay, while `/qr/[slug]` polls every 10 s for publish/86 updates, hides matching + `varies` items under the allergen filter, and renders disclaimers, item/allergen sheets, print sheets, wine glass-default/sulphites notes, and FR/EN price formatting without login or cart | Agent |
 
 **Open decisions**
 

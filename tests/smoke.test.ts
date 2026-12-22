@@ -636,7 +636,7 @@ describe("STEP-004 app shells and i18n", () => {
     expect(manifest.scripts.build).toContain("next build");
     expect(manifest.scripts.start).toContain("next start");
 
-    for (const route of ["dashboard", "menu", "reports", "settings"]) {
+    for (const route of ["dashboard", "reports", "settings"]) {
       const page = read(`apps/web/src/app/(manager)/${route}/page.tsx`);
       expect(page, route).toContain("PlaceholderPage");
       expect(page, route).toContain("getTranslations");
@@ -646,6 +646,9 @@ describe("STEP-004 app shells and i18n", () => {
     expect(read("apps/web/src/app/(manager)/reservations/page.tsx")).toContain("getTranslations");
     expect(read("apps/web/src/app/(manager)/guests/page.tsx")).toContain("GuestCrm");
     expect(read("apps/web/src/app/(manager)/guests/page.tsx")).toContain("getTranslations");
+    expect(read("apps/web/src/app/(manager)/menu/page.tsx")).toContain("MenuBuilder");
+    expect(read("apps/web/src/app/(manager)/menu/page.tsx")).toContain("getTranslations");
+    expect(read("apps/web/src/app/(manager)/menu/page.tsx")).not.toContain("PlaceholderPage");
 
     for (const file of [
       "apps/web/src/app/layout.tsx",
@@ -2525,6 +2528,223 @@ describe("STEP-011 guest CRM", () => {
       "hudCollapse",
       "hudExpand",
       "hudAllergyCount",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}:`);
+      expect(en, `en ${key}`).toContain(`${key}:`);
+    }
+  });
+});
+
+describe("STEP-012 menu builder and allergens", () => {
+  it("ships the menu domain rules, API, web builder, QR menu, proxies, and tests", () => {
+    for (const file of [
+      "packages/domain/src/menu.ts",
+      "packages/domain/src/menu.test.ts",
+      "apps/api/src/menus/menus.ts",
+      "apps/api/src/menus/menus.service.ts",
+      "apps/api/src/menus/menus.controller.ts",
+      "apps/api/src/menus/public-menus.controller.ts",
+      "apps/api/src/menus/menu-events.service.ts",
+      "apps/api/src/menus/menus.module.ts",
+      "apps/web/src/features/menu/types.ts",
+      "apps/web/src/features/menu/model.ts",
+      "apps/web/src/features/menu/model.test.ts",
+      "apps/web/src/features/menu/client.ts",
+      "apps/web/src/components/menu/menu-builder.tsx",
+      "apps/web/src/components/menu/menu-item-editor.tsx",
+      "apps/web/src/components/menu/allergen-matrix-view.tsx",
+      "apps/web/src/components/menu/money-input.tsx",
+      "apps/web/src/components/menu/public-qr-menu.tsx",
+      "apps/web/src/app/(manager)/menu/page.tsx",
+      "apps/web/src/app/(public)/qr/[slug]/page.tsx",
+      "apps/web/src/app/api/venues/[venueId]/menus/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/allergen-sheet/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/draft/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/publish/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/categories/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/categories/[categoryId]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/items/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/items/[itemId]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/items/[itemId]/modifier-groups/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/modifier-groups/[groupId]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/modifier-groups/[groupId]/options/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/[menuId]/modifier-options/[optionId]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/menus/events/route.ts",
+      "apps/web/src/app/api/public/venues/[slug]/menu/route.ts",
+      "tests/integration/menu.test.mjs",
+      "tests/e2e/menu-publish.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("MenusModule");
+    expect(read("apps/web/src/middleware.ts")).toContain('"/qr"');
+    const domain = read("packages/domain/src/menu.ts");
+    for (const contract of [
+      "PRIORITY_ALLERGENS",
+      "MENU_MAX_IMAGE_BYTES",
+      "validateModifierSelection",
+      "validateMenuForPublish",
+      "buildAllergenMatrix",
+      "allergenMatrixCsv",
+      "resolveMenuItemPriceCents",
+      "contributionMarginCents",
+      "foodCostBps",
+      "allergenConflict",
+      "varies",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/menus/menus.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues")',
+      '@Get(":venueId/menus")',
+      '@Post(":venueId/menus")',
+      '@Get(":venueId/menus/events")',
+      '@Get(":venueId/menus/allergen-sheet")',
+      '@Put(":venueId/menus/:menuId")',
+      '@Post(":venueId/menus/:menuId/draft")',
+      '@Post(":venueId/menus/:menuId/publish")',
+      '@Post(":venueId/menus/:menuId/categories")',
+      '@Patch(":venueId/menus/:menuId/items/:itemId")',
+      '@Post(":venueId/menus/:menuId/items/:itemId/modifier-groups")',
+      '@Post(":venueId/menus/:menuId/modifier-groups/:groupId/options")',
+      "text/event-stream",
+      "menu.published",
+      "content-disposition",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const publicController = read("apps/api/src/menus/public-menus.controller.ts");
+    for (const contract of [
+      '@Controller("v1/public/venues")',
+      '@Get(":slug/menu")',
+      "getPublicMenu",
+    ]) {
+      expect(publicController, contract).toContain(contract);
+    }
+    const service = read("apps/api/src/menus/menus.service.ts");
+    for (const contract of [
+      "edit_publish_menu",
+      "withAppContext",
+      "assertVenueAccess",
+      'action: "menu.published"',
+      'action: "menu.draft_saved"',
+      'action: "menu.item_archived"',
+      "sync_outbox",
+      "menu_immutable",
+      "validateMenuForPublish",
+      "this.events.publish",
+      "hardDeleted: false",
+      "getPublicMenu",
+      "getAllergenSheet",
+      "publishedAt",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const builder = read("apps/web/src/components/menu/menu-builder.tsx");
+    for (const contract of [
+      "MenuBuilder",
+      "MenuItemEditor",
+      "AllergenMatrixView",
+      "10_000",
+      "lg:grid-cols-[240px_minmax(0,1fr)_400px]",
+      "validateMenuTree",
+      "publish-blocked-dialog",
+      "publish-confirm-dialog",
+      "publishedImmutable",
+      "archiveConfirm",
+      "restoreItem",
+      'data-testid="menu-builder"',
+      "autosaveHint",
+    ]) {
+      expect(builder, contract).toContain(contract);
+    }
+    const editor = read("apps/web/src/components/menu/menu-item-editor.tsx");
+    for (const contract of [
+      "identityTitle",
+      "pricingTitle",
+      "allergensTitle",
+      "dietaryTitle",
+      "modifiersTitle",
+      "availabilityTitle",
+      "imageTitle",
+      "PRIORITY_ALLERGENS",
+      "customAllergenLabel",
+      "channelPrice",
+      "aspect-[4/3]",
+      "archiveItem",
+    ]) {
+      expect(editor, contract).toContain(contract);
+    }
+    const matrix = read("apps/web/src/components/menu/allergen-matrix-view.tsx");
+    for (const contract of [
+      "AllergenMatrixView",
+      "PRIORITY_ALLERGENS",
+      "matrixDisclaimer",
+      "matrixMissing",
+      "allergen-sheet?format=csv",
+      "window.print()",
+      "print:block",
+      "matrixNoData",
+    ]) {
+      expect(matrix, contract).toContain(contract);
+    }
+    const qr = read("apps/web/src/components/menu/public-qr-menu.tsx");
+    for (const contract of [
+      "PublicQrMenu",
+      "max-w-[720px]",
+      "sticky top-0",
+      "qr-allergen-filter",
+      "qr-disclaimer",
+      "qr-item-sheet",
+      "qr-allergen-sheet",
+      "qrSoldOut",
+      "qrGlassDefault",
+      "qrWineGlassDefaults",
+      "qrSulphitesNote",
+      "qr-item-",
+      "10_000",
+      "window.print()",
+      "print:block",
+    ]) {
+      expect(qr, contract).toContain(contract);
+    }
+  });
+
+  it("keeps menu builder, allergen, and QR copy in both FR and EN catalogs", () => {
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "title",
+      "autosaveHint",
+      "publishBlockedTitle",
+      "publishConfirmTitle",
+      "publishedImmutable",
+      "identityTitle",
+      "pricingTitle",
+      "allergensTitle",
+      "modifiersTitle",
+      "availabilityTitle",
+      "imageTitle",
+      "matrixTitle",
+      "matrixDisclaimer",
+      "matrixMissing",
+      "matrixNoData",
+      "validationNameFr",
+      "validationNameEn",
+      "validationPrice",
+      "validationStation",
+      "validationModifierMax",
+      "qrDisclaimer",
+      "qrAllergenFilterLabel",
+      "qrSoldOut",
+      "qrGlassDefault",
+      "qrWineGlassDefaults",
+      "qrSulphitesNote",
+      "qrMenuSheetTitle",
+      "qrPrint",
+      "qrNoResults",
     ]) {
       expect(fr, `fr ${key}`).toContain(`${key}:`);
       expect(en, `en ${key}`).toContain(`${key}:`);
