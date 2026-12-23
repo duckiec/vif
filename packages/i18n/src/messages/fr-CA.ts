@@ -1286,6 +1286,17 @@ export const frCA = {
     qrPrintedAt: "Généré le {date}",
     qrEmpty: "Aucun article disponible pour le moment.",
   },
+  realtime: {
+    presenceLabel: "Présence en ligne",
+    viewingCount: "{count} présents",
+    viewingOne: "1 présent",
+    viewingNames: "{names}",
+    self: "Vous",
+    viewingAria: "En ligne : {names}",
+    editing: "{name} modifie la fiche",
+    reconnecting: "Reconnexion en cours.",
+    live: "En direct",
+  },
   dashboard: {
     title: "Tableau de bord",
     subtitle: "Le compte rendu du service",

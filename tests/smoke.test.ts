@@ -1848,10 +1848,11 @@ describe("STEP-008 floor plan editor", () => {
     }
 
     const preview = read("apps/web/src/components/floor-plan/floor-preview.tsx");
-    expect(preview).toContain("EventSource");
+    expect(preview).toContain("useVenueRealtime");
     expect(preview).toContain("floor.published");
     expect(preview).toContain("FloorCanvasLoader");
     expect(preview).toContain("latestPublishedLayouts");
+    expect(preview).toContain("floor-presence");
 
     const page = read("apps/web/src/app/(manager)/floor/page.tsx");
     expect(page).toContain("FloorPlanEditor");
@@ -2041,9 +2042,12 @@ describe("STEP-009 host board", () => {
       "performTransfer",
       "performMerge",
       "performBlock",
-      "hostBoardEventsUrl",
+      "connectVenueRealtime",
       "host_board.updated",
-      "1_000",
+      "realtime.replay",
+      "presence.updated",
+      "lastEventId",
+      "10_000",
       "applyOptimisticSeat",
       "applyOptimisticTransfer",
       "applyOptimisticMerge",
@@ -2927,6 +2931,231 @@ describe("STEP-013 manager dashboard v1", () => {
       "latestService",
       "offlineBanner",
       "loadErrorTitle",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}:`);
+      expect(en, `en ${key}`).toContain(`${key}:`);
+    }
+  });
+});
+
+describe("STEP-014 real-time layer", () => {
+  it("ships the Socket.IO gateway, Redis adapter, durable event log, auth handshake, replay, presence, and clients", () => {
+    for (const file of [
+      "packages/domain/src/realtime.ts",
+      "packages/domain/src/realtime.test.ts",
+      "packages/db/migrations/0007_realtime_events.sql",
+      "packages/db/migrations/meta/0007_snapshot.json",
+      "apps/api/src/realtime/realtime.ts",
+      "apps/api/src/realtime/realtime.service.ts",
+      "apps/api/src/realtime/realtime.controller.ts",
+      "apps/api/src/realtime/realtime.module.ts",
+      "apps/web/src/features/realtime/use-venue-realtime.ts",
+      "apps/web/src/app/api/realtime/token/route.ts",
+      "apps/tablet/src/features/realtime/client.ts",
+      "scripts/load.mjs",
+      "tests/integration/realtime.test.mjs",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    expect(readJson<WorkspaceManifest>("apps/api/package.json").dependencies).toMatchObject({
+      "@socket.io/redis-adapter": "8.3.0",
+      "socket.io": "4.8.4",
+    });
+    expect(readJson<WorkspaceManifest>("apps/web/package.json").dependencies).toMatchObject({
+      "socket.io-client": "4.8.4",
+    });
+    expect(readJson<WorkspaceManifest>("apps/tablet/package.json").dependencies).toMatchObject({
+      "socket.io-client": "4.8.4",
+    });
+    expect(
+      readJson<{ devDependencies: Record<string, string> }>("package.json").devDependencies,
+    ).toMatchObject({
+      "socket.io-client": "4.8.4",
+    });
+    const rootPackage = readJson<{ scripts: Record<string, string> }>("package.json");
+    expect(rootPackage.scripts["test:realtime"]).toContain("tests/integration/realtime.test.mjs");
+    expect(rootPackage.scripts["test:load"]).toContain("scripts/load.mjs");
+
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of [
+      'pgTable(\n  "realtime_event"',
+      "bigserial",
+      "realtime_event_venue_seq_idx",
+      "realtime_event_venue_idempotency_idx",
+      "NewRealtimeEvent",
+    ]) {
+      expect(schema, contract).toContain(contract);
+    }
+    const migration = read("packages/db/migrations/0007_realtime_events.sql");
+    for (const contract of [
+      'CREATE TABLE "realtime_event"',
+      'GRANT SELECT, INSERT, DELETE ON "realtime_event" TO vif_app',
+      'GRANT USAGE, SELECT ON SEQUENCE "realtime_event_seq_seq" TO vif_app',
+      'ALTER TABLE "realtime_event" ENABLE ROW LEVEL SECURITY',
+      'ALTER TABLE "realtime_event" FORCE ROW LEVEL SECURITY',
+      'CREATE POLICY "realtime_event_tenant_isolation" ON "realtime_event"',
+      "current_setting('app.tenant_id', true)",
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+    expect(migration).not.toContain('GRANT SELECT, INSERT, UPDATE, DELETE ON "realtime_event"');
+
+    const domain = read("packages/domain/src/realtime.ts");
+    for (const contract of [
+      "REALTIME_EVENT_CATALOG",
+      "table.state.changed",
+      "order.sent",
+      "order.item.fired",
+      "order.item.bumped",
+      "item.86ed",
+      "realtimeEventId",
+      "parseRealtimeEventId",
+      "venueRoom",
+      "tenantRoom",
+      "userRoom",
+      "REALTIME_CONTROL_EVENTS",
+      "dedupeRealtimeEvents",
+      "selectEventsAfter",
+      "reconnectDelayMs",
+      "presenceUpdateSchema",
+      "presenceSnapshot",
+      "prunePresence",
+      "enqueueOptimistic",
+      "rollbackOptimistic",
+      "commitOptimistic",
+      "reconcileOptimistic",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./realtime.js"');
+
+    const jwt = read("apps/api/src/auth/jwt.ts");
+    expect(jwt).toContain('typ: "realtime"');
+    const session = read("apps/api/src/auth/session.service.ts");
+    for (const contract of [
+      "REALTIME_TICKET_TTL_SECONDS",
+      "resolveRealtimeActor",
+      "resolveActorForSession",
+      "issueRealtimeTicket",
+    ]) {
+      expect(session, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/auth/auth.controller.ts")).toContain('@Post("realtime-token")');
+
+    const service = read("apps/api/src/realtime/realtime.service.ts");
+    for (const contract of [
+      "createAdapter",
+      "@socket.io/redis-adapter",
+      "resolveRealtimeActor",
+      "assertVenueAccess",
+      "venueRoom",
+      "REALTIME_CONTROL_EVENTS.presenceUpdate",
+      "presenceSnapshot",
+      "dedupe",
+      "last_event_id",
+      "realtime_event",
+      "on conflict (venue_id, idempotency_key) do nothing",
+      "serverSideEmit",
+      "memoryAdapterCtor",
+      "degradeRedisAdapter",
+      "scheduleRedisRetry",
+      "rejoinRooms",
+      "onApplicationBootstrap",
+      "onApplicationShutdown",
+      "publishForVenue",
+      "REALTIME_CONTROL_EVENTS.presenceUpdated",
+      "REALTIME_CONTROL_EVENTS.ready",
+      "REALTIME_CONTROL_EVENTS.replay",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    expect(service).toContain("guardRedisClient");
+    const controller = read("apps/api/src/realtime/realtime.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues")',
+      '@Get(":venueId/realtime/events")',
+      '@Get(":venueId/realtime/presence")',
+      "AuthGuard",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/realtime/realtime.module.ts")).toContain("@Global()");
+    expect(read("apps/api/src/app.module.ts")).toContain("RealtimeModule");
+    for (const file of [
+      "apps/api/src/floors/floor-events.service.ts",
+      "apps/api/src/host-board/host-board-events.service.ts",
+      "apps/api/src/menus/menu-events.service.ts",
+    ]) {
+      expect(read(file), file).toContain("publishForVenue");
+    }
+
+    const load = read("scripts/load.mjs");
+    for (const contract of [
+      "AT-PERF-06",
+      'VIF_LOAD_SOCKETS ?? "200"',
+      "p95BudgetMs = 300",
+      "expectedReceipts",
+      'adapter !== "redis"',
+    ]) {
+      expect(load, contract).toContain(contract);
+    }
+    expect(load).toContain('scenario !== "sockets"');
+
+    const webHook = read("apps/web/src/features/realtime/use-venue-realtime.ts");
+    for (const contract of [
+      "/api/realtime/token",
+      "socket.io-client",
+      "reconnectDelayMs",
+      "lastEventId",
+      "realtime.replay",
+      "realtime.ready",
+      "presence.updated",
+      "updatePresence",
+    ]) {
+      expect(webHook, contract).toContain(contract);
+    }
+    expect(read("apps/web/src/app/api/realtime/token/route.ts")).toContain(
+      "/v1/auth/realtime-token",
+    );
+    expect(read("apps/web/src/components/floor-plan/floor-preview.tsx")).toContain(
+      "useVenueRealtime",
+    );
+
+    const tabletClient = read("apps/tablet/src/features/realtime/client.ts");
+    for (const contract of [
+      "socket.io-client",
+      "connectVenueRealtime",
+      "REALTIME_RECONNECT_BASE_MS = 500",
+      "REALTIME_RECONNECT_MAX_MS = 10_000",
+      "REALTIME_RECONNECT_JITTER = 0.2",
+      "lastEventId",
+    ]) {
+      expect(tabletClient, contract).toContain(contract);
+    }
+    const tabletHook = read("apps/tablet/src/features/host/use-host-board.ts");
+    for (const contract of [
+      "connectVenueRealtime",
+      "presence.update",
+      "presence.updated",
+      "lastEventId",
+      "updatePresence",
+    ]) {
+      expect(tabletHook, contract).toContain(contract);
+    }
+    expect(read("apps/tablet/src/components/topbar.tsx")).toContain("presence-pill");
+    expect(read("apps/tablet/src/app/(tabs)/index.tsx")).toContain("presence={presence}");
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "viewingCount",
+      "viewingOne",
+      "viewingAria",
+      "self",
+      "editing",
+      "reconnecting",
+      "live",
     ]) {
       expect(fr, `fr ${key}`).toContain(`${key}:`);
       expect(en, `en ${key}`).toContain(`${key}:`);

@@ -1,4 +1,5 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
+import { RealtimeService } from "../realtime/realtime.service.js";
 import type { FloorSummary } from "./floor-plan.js";
 
 export interface FloorPublishedEvent {
@@ -24,6 +25,8 @@ type FloorEventListener = (event: FloorPublishedEvent) => void;
 export class FloorEventsService {
   private readonly listeners = new Map<string, Set<FloorEventListener>>();
 
+  constructor(@Optional() @Inject(RealtimeService) private readonly realtime?: RealtimeService) {}
+
   subscribe(venueId: string, listener: FloorEventListener): () => void {
     let set = this.listeners.get(venueId);
     if (!set) {
@@ -45,15 +48,28 @@ export class FloorEventsService {
 
   publish(venueId: string, event: FloorPublishedEvent): void {
     const set = this.listeners.get(venueId);
-    if (!set) {
-      return;
-    }
-    for (const listener of set) {
-      try {
-        listener(event);
-      } catch {
-        // A broken device listener must never fail the publish transaction.
+    if (set) {
+      for (const listener of set) {
+        try {
+          listener(event);
+        } catch {
+          // A broken device listener must never fail the publish transaction.
+        }
       }
+    }
+    if (this.realtime) {
+      void this.realtime
+        .publishForVenue({
+          type: event.type,
+          venueId,
+          aggregateId: event.floorId,
+          occurredAt: event.publishedAt,
+          idempotencyKey: `floor.published:${event.floorId}:${event.version}`,
+          payload: { ...event },
+        })
+        .catch(() => {
+          // Realtime fan-out is best-effort; SSE listeners and the event log keep working.
+        });
     }
   }
 }

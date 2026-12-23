@@ -1,4 +1,5 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
+import { RealtimeService } from "../realtime/realtime.service.js";
 
 export type HostBoardEventAction =
   | "seat"
@@ -35,6 +36,8 @@ type HostBoardEventListener = (event: HostBoardUpdatedEvent) => void;
 export class HostBoardEventsService {
   private readonly listeners = new Map<string, Set<HostBoardEventListener>>();
 
+  constructor(@Optional() @Inject(RealtimeService) private readonly realtime?: RealtimeService) {}
+
   subscribe(venueId: string, listener: HostBoardEventListener): () => void {
     let set = this.listeners.get(venueId);
     if (!set) {
@@ -56,15 +59,27 @@ export class HostBoardEventsService {
 
   publish(venueId: string, event: HostBoardUpdatedEvent): void {
     const set = this.listeners.get(venueId);
-    if (!set) {
-      return;
-    }
-    for (const listener of set) {
-      try {
-        listener(event);
-      } catch {
-        // A broken device listener must never fail the committed mutation.
+    if (set) {
+      for (const listener of set) {
+        try {
+          listener(event);
+        } catch {
+          // A broken device listener must never fail the committed mutation.
+        }
       }
+    }
+    if (this.realtime) {
+      void this.realtime
+        .publishForVenue({
+          type: event.type,
+          venueId,
+          aggregateId: event.tableId || null,
+          occurredAt: event.occurredAt,
+          payload: { ...event },
+        })
+        .catch(() => {
+          // Realtime fan-out is best-effort; committed mutations are never rolled back.
+        });
     }
   }
 }

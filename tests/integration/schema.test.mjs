@@ -359,6 +359,10 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       if (["fiscal_document", "audit_event"].includes(row.table_name)) {
         expect(privileges.rows[0].can_update, `${row.table_name} append-only update`).toBe(false);
         expect(privileges.rows[0].can_delete, `${row.table_name} append-only delete`).toBe(false);
+      } else if (row.table_name === "realtime_event") {
+        // Append-only event log with retention deletes, never updates.
+        expect(privileges.rows[0].can_update, "realtime_event append-only update").toBe(false);
+        expect(privileges.rows[0].can_delete, "realtime_event retention delete").toBe(true);
       } else {
         expect(privileges.rows[0].can_update, `${row.table_name} UPDATE`).toBe(true);
         expect(privileges.rows[0].can_delete, `${row.table_name} DELETE`).toBe(true);

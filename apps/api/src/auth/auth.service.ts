@@ -379,6 +379,11 @@ export class AuthService {
     await this.sessions.revokeSession(actor, meta);
   }
 
+  /** Short-lived Socket.IO handshake ticket for the current session. */
+  issueRealtimeTicket(actor: Actor): { token: string; expiresAt: string } {
+    return this.sessions.issueRealtimeTicket(actor);
+  }
+
   /** Public preview of an invite token; single-use and expiry are enforced here. */
   async previewInvite(token: string): Promise<InvitePreview> {
     const hash = tokenHash(token);

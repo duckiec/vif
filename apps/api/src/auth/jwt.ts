@@ -25,7 +25,21 @@ export interface MfaChallengePayload {
   exp: number;
 }
 
-export type TokenPayload = SessionTokenPayload | MfaChallengePayload;
+/**
+ * Short-lived Socket.IO handshake ticket minted from an authenticated session.
+ * It references the same server-side session id, so logout/revocation still
+ * invalidates it; no venue or role claims are trusted from the token itself.
+ */
+export interface RealtimeTokenPayload {
+  typ: "realtime";
+  sub: string;
+  tid: string;
+  sid: string;
+  iat: number;
+  exp: number;
+}
+
+export type TokenPayload = SessionTokenPayload | MfaChallengePayload | RealtimeTokenPayload;
 
 function base64url(input: Buffer | string): string {
   return Buffer.from(input).toString("base64url");
@@ -92,7 +106,7 @@ export function verifyJwt(
   const iat = record.iat;
   const exp = record.exp;
   if (
-    (typ !== "session" && typ !== "mfa") ||
+    (typ !== "session" && typ !== "mfa" && typ !== "realtime") ||
     typeof sub !== "string" ||
     typeof iat !== "number" ||
     typeof exp !== "number"
@@ -101,6 +115,13 @@ export function verifyJwt(
   }
   if (exp * 1000 <= nowMs) {
     return null;
+  }
+
+  if (typ === "realtime") {
+    if (typeof record.tid !== "string" || typeof record.sid !== "string") {
+      return null;
+    }
+    return { typ, sub, tid: record.tid, sid: record.sid, iat, exp };
   }
 
   if (typ === "session") {

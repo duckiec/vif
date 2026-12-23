@@ -2,6 +2,7 @@ import type { Role, SupportedLocale } from "@vif/domain";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigserial,
   boolean,
   index,
   integer,
@@ -1501,3 +1502,40 @@ export const notification = pgTable(
 
 export type Notification = typeof notification.$inferSelect;
 export type NewNotification = typeof notification.$inferInsert;
+
+/**
+ * Durable real-time event log for venue-scoped Socket.IO fan-out and
+ * `last_event_id` replay (STEP-014). The monotonic `seq` becomes the external
+ * `evt_<seq>` id; rows are pruned by retention. RLS policy: tenant_id.
+ */
+export const realtimeEvent = pgTable(
+  "realtime_event",
+  {
+    seq: bigserial("seq", { mode: "bigint" }).primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    version: integer("version").notNull().default(1),
+    aggregateId: text("aggregate_id"),
+    actorId: text("actor_id").references(() => appUser.id, { onDelete: "set null" }),
+    traceId: text("trace_id"),
+    idempotencyKey: text("idempotency_key"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("realtime_event_venue_seq_idx").on(t.venueId, t.seq),
+    index("realtime_event_tenant_created_idx").on(t.tenantId, t.createdAt),
+    uniqueIndex("realtime_event_venue_idempotency_idx").on(t.venueId, t.idempotencyKey),
+  ],
+);
+
+export type RealtimeEvent = typeof realtimeEvent.$inferSelect;
+export type NewRealtimeEvent = typeof realtimeEvent.$inferInsert;

@@ -1275,6 +1275,17 @@ export const enCA = {
     qrPrintedAt: "Generated {date}",
     qrEmpty: "No items available right now.",
   },
+  realtime: {
+    presenceLabel: "Online presence",
+    viewingCount: "{count} online",
+    viewingOne: "1 present",
+    viewingNames: "{names}",
+    self: "You",
+    viewingAria: "Online: {names}",
+    editing: "{name} is editing",
+    reconnecting: "Reconnecting.",
+    live: "Live",
+  },
   dashboard: {
     title: "Dashboard",
     subtitle: "The service account",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type ColorValue, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { RealtimePresenceViewer } from "../features/realtime/client";
 import { useI18n } from "../providers/i18n-provider";
 import { usePreferences } from "../providers/preferences-provider";
 import { radii, spacing, typeStyle } from "../theme/theme";
@@ -15,6 +16,10 @@ export interface TopbarProps {
   /** Host topbar shows the service date and Aujourd'hui chip beside the service name. */
   showDate?: boolean;
   syncState?: TopbarSyncState;
+  /** Authenticated viewers/editors connected to this venue (Socket.IO presence). */
+  presence?: ReadonlyArray<RealtimePresenceViewer>;
+  /** Current device user, shown as "Vous" in the presence list. */
+  currentUserId?: string;
 }
 
 function SyncPill({
@@ -41,7 +46,14 @@ function SyncPill({
  * service date with Aujourd'hui chip, venue clock, status pill, locale switch,
  * and theme toggle. Height stays 64 px on the 1194 px host landscape target.
  */
-export function Topbar({ title, venueName, showDate = false, syncState = "online" }: TopbarProps) {
+export function Topbar({
+  title,
+  venueName,
+  showDate = false,
+  syncState = "online",
+  presence,
+  currentUserId,
+}: TopbarProps) {
   const { t, formatDate, formatTime } = useI18n();
   const { colors } = usePreferences();
   const insets = useSafeAreaInsets();
@@ -59,6 +71,19 @@ export function Topbar({ title, venueName, showDate = false, syncState = "online
   const showFullDate = showDate && width >= 960;
   const showTodayChip = showDate && width >= 744;
   const showSyncText = width >= 500;
+  const viewers = presence ?? [];
+  const showPresenceNames = viewers.length > 0 && width >= 1024;
+  const viewerNames = viewers.map((viewer) =>
+    viewer.userId === currentUserId ? t("realtime.self") : viewer.name,
+  );
+  const presenceNamesText = viewerNames.slice(0, 2).join(", ");
+  const presenceAria = t("realtime.viewingAria", { names: viewerNames.join(", ") });
+  const presenceEditing = viewers.find(
+    (viewer) => viewer.editing && viewer.userId !== currentUserId,
+  );
+  const presenceLabel = presenceEditing
+    ? `${presenceAria} · ${t("realtime.editing", { name: presenceEditing.name })}`
+    : presenceAria;
   const syncLabel =
     syncState === "offline"
       ? t("common.offline")
@@ -126,6 +151,36 @@ export function Topbar({ title, venueName, showDate = false, syncState = "online
         >
           {time}
         </Text>
+
+        {viewers.length > 0 ? (
+          <View
+            testID="presence-pill"
+            accessible
+            accessibilityLabel={presenceLabel}
+            style={[
+              styles.presencePill,
+              { backgroundColor: colors.surfaceSunken, borderColor: colors.line },
+            ]}
+          >
+            <View style={[styles.presenceDot, { backgroundColor: colors.moss }]} />
+            <Text
+              numberOfLines={1}
+              style={[typeStyle("xs", { weight: "600", tabular: true }), { color: colors.ink }]}
+            >
+              {viewers.length === 1
+                ? t("realtime.viewingOne")
+                : t("realtime.viewingCount", { count: viewers.length })}
+            </Text>
+            {showPresenceNames ? (
+              <Text
+                numberOfLines={1}
+                style={[typeStyle("xs"), styles.presenceNames, { color: colors.ink2 }]}
+              >
+                {presenceNamesText}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
 
         <SyncPill color={syncColor} label={syncLabel} showText={showSyncText} />
 
@@ -196,5 +251,25 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: radii.full,
+  },
+  presencePill: {
+    minHeight: 32,
+    flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[2],
+    paddingHorizontal: spacing[4],
+    borderRadius: radii.full,
+    borderWidth: 1,
+    maxWidth: 240,
+  },
+  presenceDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radii.full,
+  },
+  presenceNames: {
+    flexShrink: 1,
+    maxWidth: 110,
   },
 });

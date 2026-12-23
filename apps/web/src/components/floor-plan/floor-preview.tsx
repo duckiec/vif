@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { latestPublishedLayouts, roomNamesFromLayouts } from "@/features/floor-plan/model";
 import type { FloorLayout } from "@/features/floor-plan/types";
+import { useVenueRealtime } from "@/features/realtime/use-venue-realtime";
 import { FloorCanvasLoader } from "./floor-canvas-loader";
 
 export interface FloorPreviewProps {
@@ -17,6 +18,7 @@ export interface FloorPreviewProps {
 
 export function FloorPreview({ venueId, venueName, publishedLayouts, onExit }: FloorPreviewProps) {
   const t = useTranslations("floor");
+  const tRealtime = useTranslations("realtime");
   const [layouts, setLayouts] = useState<FloorLayout[]>([...publishedLayouts]);
   const [selectedRoomName, setSelectedRoomName] = useState<string | null>(null);
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
@@ -38,23 +40,31 @@ export function FloorPreview({ venueId, venueName, publishedLayouts, onExit }: F
     }
   }, [venueId]);
 
+  const realtime = useVenueRealtime({
+    venueId,
+    surface: "floor",
+    onEvent: (event) => {
+      if (event.type === "floor.published" || event.type === "host_board.updated") {
+        void refresh();
+      }
+    },
+  });
+
   useEffect(() => {
     void refresh();
+    // Safety net while the realtime socket is reconnecting; live floods of
+    // publish/board events refresh immediately through Socket.IO.
     const interval = window.setInterval(() => {
-      void refresh();
-    }, 2000);
-    let source: EventSource | null = null;
-    if (typeof EventSource !== "undefined") {
-      source = new EventSource(`/api/venues/${encodeURIComponent(venueId)}/floors/events`);
-      source.addEventListener("floor.published", () => {
+      if (!realtime.connected) {
         void refresh();
-      });
-    }
+      }
+    }, 10_000);
     return () => {
       window.clearInterval(interval);
-      source?.close();
     };
-  }, [refresh, venueId]);
+  }, [realtime.connected, refresh]);
+
+  const viewerCount = realtime.viewers.length;
 
   const published = useMemo(() => latestPublishedLayouts(layouts), [layouts]);
   const rooms = useMemo(() => roomNamesFromLayouts(published), [published]);
@@ -97,6 +107,13 @@ export function FloorPreview({ venueId, venueName, publishedLayouts, onExit }: F
           </p>
         </div>
         <div className="min-w-0 flex-1" />
+        {viewerCount > 0 ? (
+          <span data-testid="floor-presence" className="vif-tabular text-xs text-ink-2">
+            {viewerCount === 1
+              ? tRealtime("viewingOne")
+              : tRealtime("viewingCount", { count: viewerCount })}
+          </span>
+        ) : null}
         <Badge variant="status" tone="moss">
           {t("previewLive")}
         </Badge>

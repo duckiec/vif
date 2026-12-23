@@ -1,4 +1,5 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
+import { RealtimeService } from "../realtime/realtime.service.js";
 
 export interface MenuPublishedEvent {
   type: "menu.published";
@@ -28,6 +29,8 @@ type MenuEventListener = (event: MenuPublishedEvent) => void;
 export class MenuEventsService {
   private readonly listeners = new Map<string, Set<MenuEventListener>>();
 
+  constructor(@Optional() @Inject(RealtimeService) private readonly realtime?: RealtimeService) {}
+
   subscribe(venueId: string, listener: MenuEventListener): () => void {
     let set = this.listeners.get(venueId);
     if (!set) {
@@ -49,15 +52,28 @@ export class MenuEventsService {
 
   publish(venueId: string, event: MenuPublishedEvent): void {
     const set = this.listeners.get(venueId);
-    if (!set) {
-      return;
-    }
-    for (const listener of set) {
-      try {
-        listener(event);
-      } catch {
-        // A broken listener must never fail the publish transaction.
+    if (set) {
+      for (const listener of set) {
+        try {
+          listener(event);
+        } catch {
+          // A broken listener must never fail the publish transaction.
+        }
       }
+    }
+    if (this.realtime) {
+      void this.realtime
+        .publishForVenue({
+          type: event.type,
+          venueId,
+          aggregateId: event.menuId,
+          occurredAt: event.publishedAt,
+          idempotencyKey: `menu.published:${event.menuId}:${event.version}`,
+          payload: { ...event },
+        })
+        .catch(() => {
+          // Realtime fan-out is best-effort; outbox + SSE listeners keep working.
+        });
     }
   }
 }

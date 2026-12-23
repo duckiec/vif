@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { connectVenueRealtime, type RealtimePresenceViewer } from "../realtime/client";
 import {
   blockHostTable,
   callHostWaitlist,
   fetchHostBoard,
   HostApiError,
-  hostBoardEventsUrl,
   isNetworkError,
   mergeHostTables,
   noShowHostReservation,
@@ -22,6 +22,35 @@ import {
 import type { HostBoardSnapshot } from "./types";
 
 export type SyncState = "online" | "syncing" | "offline";
+
+/** Domain events that invalidate the host board snapshot. */
+const HOST_BOARD_REALTIME_EVENTS = [
+  "host_board.updated",
+  "floor.published",
+  "table.session.opened",
+  "table.session.closed",
+  "table.state.changed",
+  "reservation.created",
+  "reservation.seated",
+  "reservation.moved",
+  "reservation.cancelled",
+  "reservation.no_show",
+  "waitlist.created",
+  "waitlist.called",
+  "waitlist.seated",
+  "guest.updated",
+  "guest.merged",
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export interface HostPresenceUpdate {
+  surface?: string;
+  tableId?: string | null;
+  editing?: boolean;
+}
 
 export interface HostBoardError {
   code: string;
@@ -76,6 +105,8 @@ export interface UseHostBoardResult {
   performCancelReservation: (reservationId: string, reason?: string) => Promise<MutationOutcome>;
   performNoShowReservation: (reservationId: string) => Promise<MutationOutcome>;
   performCallWaitlist: (waitlistId: string) => Promise<MutationOutcome>;
+  presence: RealtimePresenceViewer[];
+  updatePresence: (patch: HostPresenceUpdate) => void;
 }
 
 export function useHostBoard(options: UseHostBoardOptions): UseHostBoardResult {
@@ -86,8 +117,10 @@ export function useHostBoard(options: UseHostBoardOptions): UseHostBoardResult {
   const [syncState, setSyncState] = useState<SyncState>("syncing");
   const [clockNow, setClockNow] = useState<number>(() => Date.now());
   const [pendingCount, setPendingCount] = useState(0);
+  const [presence, setPresence] = useState<RealtimePresenceViewer[]>([]);
 
   const snapshotRef = useRef<HostBoardSnapshot | null>(null);
+  const socketRef = useRef<ReturnType<typeof connectVenueRealtime> | null>(null);
   const clockOffsetRef = useRef(0);
   const requestSeqRef = useRef(0);
   const appliedSeqRef = useRef(0);
@@ -162,6 +195,21 @@ export function useHostBoard(options: UseHostBoardOptions): UseHostBoardResult {
     [applySnapshot, token, venueId],
   );
 
+  const applyPresence = useCallback((snapshot: unknown): void => {
+    if (!isRecord(snapshot) || !Array.isArray(snapshot.viewers)) {
+      return;
+    }
+    setPresence(snapshot.viewers as RealtimePresenceViewer[]);
+  }, []);
+
+  const updatePresence = useCallback((patch: HostPresenceUpdate): void => {
+    const socket = socketRef.current;
+    if (!socket?.connected) {
+      return;
+    }
+    socket.emit("presence.update", patch);
+  }, []);
+
   useEffect(() => {
     setSnapshot(null);
     snapshotRef.current = null;
@@ -169,68 +217,89 @@ export function useHostBoard(options: UseHostBoardOptions): UseHostBoardResult {
     setLoading(true);
     setLoadError(null);
     setSyncState("syncing");
+    setPresence([]);
     void refreshSnapshot(true);
 
-    const pollTimer = setInterval(() => {
+    const clockTimer = setInterval(() => {
+      setClockNow(Date.now() + clockOffsetRef.current);
+    }, 15_000);
+    // Safety net only while the socket is down; live updates arrive via Socket.IO.
+    const fallbackTimer = setInterval(() => {
+      if (socketRef.current?.connected) {
+        return;
+      }
       if (pendingRef.current > 0) {
         return;
       }
       void refreshSnapshot(false);
-    }, 1_000);
-    const clockTimer = setInterval(() => {
-      setClockNow(Date.now() + clockOffsetRef.current);
-    }, 15_000);
+    }, 10_000);
 
-    let streamController: AbortController | null = null;
-    let streamStopped = false;
-    const connectStream = async (): Promise<void> => {
-      if (typeof fetch !== "function" || typeof TextDecoder === "undefined") {
+    const socket = connectVenueRealtime({ token, venueId, surface: "host_board" });
+    socketRef.current = socket;
+    const rememberCursor = (eventId: unknown): void => {
+      if (typeof eventId !== "string" || eventId.length === 0) {
         return;
       }
-      streamController = new AbortController();
-      try {
-        const response = await fetch(hostBoardEventsUrl(venueId), {
-          headers: {
-            accept: "text/event-stream",
-            authorization: `Bearer ${token}`,
-          },
-          cache: "no-store",
-          signal: streamController.signal,
-        });
-        const body = response.body;
-        if (!response.ok || !body || typeof body.getReader !== "function") {
-          return;
-        }
-        const reader = body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        while (!streamStopped) {
-          const chunk = await reader.read();
-          if (chunk.done) {
-            break;
-          }
-          buffer += decoder.decode(chunk.value, { stream: true });
-          const events = buffer.split("\n\n");
-          buffer = events.pop() ?? "";
-          for (const event of events) {
-            if (event.includes("event: host_board.updated")) {
-              void refreshSnapshot(false);
-            }
-          }
-        }
-      } catch {
-        // SSE unavailable or interrupted: the 1 s poll keeps devices in sync.
-      }
+      socket.auth = { token, venueId, surface: "host_board", lastEventId: eventId };
     };
-    void connectStream();
+    const refreshOnEvent = (): void => {
+      if (pendingRef.current > 0) {
+        return;
+      }
+      void refreshSnapshot(false);
+    };
+    const handleDomainEvent = (payload: unknown): void => {
+      if (isRecord(payload)) {
+        rememberCursor(payload.id);
+      }
+      refreshOnEvent();
+    };
+
+    socket.on("connect", () => {
+      if (mountedRef.current) {
+        setSyncState((current) => (current === "offline" ? "syncing" : current));
+      }
+    });
+    socket.on("realtime.replay", (payload: unknown) => {
+      if (isRecord(payload)) {
+        rememberCursor(payload.lastEventId);
+      }
+      refreshOnEvent();
+    });
+    socket.on("realtime.ready", (payload: unknown) => {
+      if (isRecord(payload)) {
+        rememberCursor(payload.headEventId);
+        applyPresence(payload.presence);
+      }
+      refreshOnEvent();
+    });
+    socket.on("presence.updated", (payload: unknown) => {
+      applyPresence(payload);
+    });
+    for (const eventName of HOST_BOARD_REALTIME_EVENTS) {
+      socket.on(eventName, handleDomainEvent);
+    }
+    socket.on("disconnect", () => {
+      if (mountedRef.current) {
+        setSyncState("offline");
+      }
+    });
+    socket.on("connect_error", () => {
+      if (mountedRef.current && pendingRef.current === 0) {
+        setSyncState("offline");
+      }
+    });
 
     return () => {
-      streamStopped = true;
-      streamController?.abort();
-      clearInterval(pollTimer);
       clearInterval(clockTimer);
+      clearInterval(fallbackTimer);
+      socket.removeAllListeners();
+      socket.disconnect();
+      if (socketRef.current === socket) {
+        socketRef.current = null;
+      }
     };
-  }, [refreshSnapshot, token, venueId]);
+  }, [applyPresence, refreshSnapshot, token, venueId]);
 
   const runMutation = useCallback(
     async (
@@ -409,5 +478,7 @@ export function useHostBoard(options: UseHostBoardOptions): UseHostBoardResult {
     performCancelReservation,
     performNoShowReservation,
     performCallWaitlist,
+    presence,
+    updatePresence,
   };
 }

@@ -195,11 +195,11 @@ async function setupHostFixture(): Promise<void> {
     [GUEST_ALEX, "Alex Roy", false],
     [GUEST_SAM, "Sam Gagnon", false],
   ];
-  for (const [id, name, vip] of guests) {
+  for (const [index, [id, name, vip]] of guests.entries()) {
     await pool.query(
       `insert into guest (id, tenant_id, name, phone, email, vip, visits)
        values ($1, $5, $2, $3, $4, $6, 4)`,
-      [id, name, "+15145550100", `${id}@example.test`, tenant, vip],
+      [id, name, `+1514555010${index}`, `${id}@example.test`, tenant, vip],
     );
   }
   await pool.query(

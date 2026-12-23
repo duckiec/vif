@@ -9,6 +9,7 @@ import { HealthModule } from "./health/health.module.js";
 import { HostBoardModule } from "./host-board/host-board.module.js";
 import { MenusModule } from "./menus/menus.module.js";
 import { ObservabilityController } from "./observability/observability.controller.js";
+import { RealtimeModule } from "./realtime/realtime.module.js";
 import { RedisModule } from "./redis/redis.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
 import { ReservationsModule } from "./reservations/reservations.module.js";
@@ -26,6 +27,7 @@ import { ReservationsModule } from "./reservations/reservations.module.js";
     GuestsModule,
     MenusModule,
     ReportsModule,
+    RealtimeModule,
     HealthModule,
   ],
   controllers: [ObservabilityController],

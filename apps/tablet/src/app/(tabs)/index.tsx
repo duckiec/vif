@@ -132,7 +132,13 @@ function HostBoardView({
     ...(serviceDate ? { serviceDate } : {}),
     onUnauthorized,
   });
-  const { board, loading, loadError, syncState, nowMs, pending } = host;
+  const { board, loading, loadError, syncState, nowMs, pending, presence, updatePresence } = host;
+  const viewingTableId = selection?.kind === "table" ? selection.tableId : null;
+  const editingSheet = sheet !== null;
+
+  useEffect(() => {
+    updatePresence({ tableId: viewingTableId, editing: editingSheet });
+  }, [editingSheet, updatePresence, viewingTableId]);
 
   const isWide = width >= breakpoints.xl;
   const isTabletLandscape = width >= breakpoints.lg;
@@ -446,7 +452,14 @@ function HostBoardView({
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.canvas }]}>
-      <Topbar title={topbarTitle} venueName={venueName} showDate syncState={syncState} />
+      <Topbar
+        title={topbarTitle}
+        venueName={venueName}
+        showDate
+        syncState={syncState}
+        presence={presence}
+        currentUserId={session.user.id}
+      />
       <RoomRibbon
         board={board}
         nowMs={nowMs}

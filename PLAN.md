@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-013` complete (2026-12-21).
+> **Status:** In progress - `STEP-001` through `STEP-014` complete (2026-12-22).
 > **Current milestone:** M1 - Core Domain.
-> **CURRENT STEP:** `STEP-014 - Real-time layer` (`TODO`).
+> **CURRENT STEP:** `STEP-015 - Server ordering app` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M1 — Core Domain                    |
-| Completed  | `STEP-001`-`STEP-013` (2026-12-21) |
-| Current    | `STEP-014`                          |
+| Completed  | `STEP-001`-`STEP-014` (2026-12-22) |
+| Current    | `STEP-015`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1363,7 +1363,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 011 | Guest CRM                         | M1        |    4 |   2d | 007, 010      | `DONE`        | 2026-12-20 |
 | 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `DONE`        | 2026-12-21 |
 | 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `DONE`        | 2026-12-21 |
-| 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `TODO`        | —          |
+| 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `DONE`        | 2026-12-22 |
 | 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `TODO`        | —          |
 | 016 | Check management and splits       | M2        |    6 |   2d | 015           | `TODO`        | —          |
 | 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `TODO`        | —          |
@@ -1784,7 +1784,7 @@ pnpm test:e2e -- dashboard
 
 #### STEP-014 — Real-time layer
 
-- **Milestone:** M1 · **Week:** 5 · **Estimate:** 1 day · **Depends on:** 004, 007 · **Status:** `TODO`
+- **Milestone:** M1 · **Week:** 5 · **Estimate:** 1 day · **Depends on:** 004, 007 · **Status:** `DONE` · **Started:** 2026-12-21 · **Completed:** 2026-12-22
 
 **Objective:** Keep host, server, KDS, and manager in sync with low-latency events.
 
@@ -1792,11 +1792,11 @@ pnpm test:e2e -- dashboard
 
 **Acceptance criteria:**
 
-- [ ] Table/order/KDS events fan out to the right venue only.
-- [ ] Reconnect replays missed events.
-- [ ] Presence shows who is viewing.
-- [ ] Unauthorized sockets are rejected.
-- [ ] Event latency p95 under 300 ms on LAN.
+- [x] Table/order/KDS events fan out to the right venue only.
+- [x] Reconnect replays missed events.
+- [x] Presence shows who is viewing.
+- [x] Unauthorized sockets are rejected.
+- [x] Event latency p95 under 300 ms on LAN.
 
 **Verification:**
 
@@ -1804,6 +1804,8 @@ pnpm test:e2e -- dashboard
 pnpm test:realtime
 pnpm test:load -- sockets
 ```
+
+**Completed (2026-12-22):** Migration `0007_realtime_events.sql` adds the forced-RLS `realtime_event` log (`seq bigserial` exposed as `evt_<16-digit>` ids, `tenant_id`/`venue_id`/`event_type`/`version`/`aggregate_id`/`actor_id`/`trace_id`/`idempotency_key`/`occurred_at`/`payload` JSONB, unique `(venue_id, idempotency_key)` for idempotent publishes, tenant policy, `vif_app` SELECT/INSERT/DELETE plus `realtime_event_seq_seq` USAGE, no UPDATE, 24-hour retention). `RealtimeModule` (`apps/api/src/realtime/`) attaches Socket.IO 4.8.4 at `/socket.io` to the Fastify HTTP server during bootstrap. The handshake accepts a session JWT (Authorization header or `vif_session` cookie) or a 120-second `realtime` ticket from `POST /v1/auth/realtime-token`; both re-validate the server-side `auth_session`, user, memberships, expiry, and venue access through `PolicyService`, and missing/invalid/revoked/cross-tenant/missing-venue sockets are rejected (`unauthorized`/`venue_required`/`forbidden`, with `rbac.denied` audit). Connections join `venue:{id}`, `tenant:{id}`, and `user:{id}` rooms; table/order/KDS/86 events from the PLAN §5.3 catalog and bridged `floor.published`/`menu.published`/`host_board.updated` events are persisted under RLS, emitted only to the owning venue room as versioned envelopes, and deduplicated by `(venue_id, idempotency_key)`. `@socket.io/redis-adapter` 8.3.0 fans events and presence snapshots (`serverSideEmit`) across API instances; the gateway waits for Redis subscriptions before entering redis mode, guards adapter Redis promises, falls back to the in-memory adapter on startup failure or mid-flight Redis drops (refreshing each socket's cached adapter and re-joining rooms), throttles presence broadcasts to 100 ms so a 200-socket burst does not storm Redis, and retries Redis every 5 s while local delivery continues. Reconnecting clients pass `last_event_id`: the gateway emits a `realtime.replay` batch of missed log rows, joins the room, catches up events appended during the handshake, and emits `realtime.ready` with head id, replay summary, and presence snapshot. `GET /v1/venues/:venueId/realtime/events?after=&limit=` exposes the same replay log (422 on malformed cursor), and `GET /v1/venues/:venueId/realtime/presence` returns the venue's viewers. Presence validates `presence.update` (`surface`, `tableId`, `editing`), broadcasts `presence.updated` snapshots, merges peer-instance snapshots with heartbeat/TTL pruning, and removes viewers on disconnect. `@vif/domain` owns the pure contracts in `packages/domain/src/realtime.ts`: event catalog and envelope schema, room helpers, event-id parsing/comparison, dedupe and `selectEventsAfter`, capped 500 ms → 10 s reconnect backoff with ±20 % jitter, presence surfaces/pruning/snapshot ordering, and optimistic queue helpers (enqueue/rollback/commit/reconcile). The tablet host board now uses `socket.io-client` 4.8.4 (`connectVenueRealtime`) with backoff, `lastEventId` replay, board-event refreshes, viewing-table/editing presence updates, and a topbar `presence-pill` showing the viewer count, names (≥1024 px), self label, and editing state; the manager `/floor` preview now authenticates through `/api/realtime/token` and `useVenueRealtime` instead of EventSource, refreshes on `floor.published`/`host_board.updated`, and shows the venue viewer count. Manager web reads `NEXT_PUBLIC_API_URL` (documented in `.env.example`; production must add the web origin to `VIF_CORS_ORIGINS`). FR/EN `realtime.*` catalog keys stay in parity and no copy is hard-coded in JSX. Tests: `packages/domain/src/realtime.test.ts` (7 unit tests), `tests/integration/realtime.test.mjs` (5 API/socket tests covering auth/revocation/RBAC/RLS, table/order/KDS/86 and bridged fan-out isolation/idempotency, `last_event_id` replay/live catch-up/REST paging, presence viewing/editing/validation/disconnect/isolation, and two-instance Redis fan-out, mid-flight Redis drop, dead-Redis boot, and p95 < 300 ms), `scripts/load.mjs` (200 sockets × 20 events = 4,000 receipts, p95 19.18 ms, Redis adapter), updated host-board fixture unique guest phones, and STEP-014 smoke contracts.
 
 ---
 
@@ -2718,6 +2720,10 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-20 | Guest merge transfers full history and anonymizes the duplicate; anonymization flags active service then preserves closed-check aggregates | `POST /guests/:id/merge` locks both guests, transfers reservations/waitlist/sessions/notifications/exports/consents to the chosen primary, merges tags/allergies/notes with optional per-field overrides, sums visits/no-shows, anonymizes the duplicate with `merged_into_id`/`anonymized_at`/`deleted_at`, and audits `guest.merged`. Anonymization requires explicit confirm, flags `deletion_requested_at` while open reservations or sessions exist, and later replaces PII/clears tags/allergies/consents/exports, redacts notifications/reservation notes, preserves reservation/session/closed-check financial aggregates, and writes PII-free audits; exports are served without auth only via the hashed capability token at `/v1/public/guests/exports/:token` with `Cache-Control: no-store` | Agent |
 | 2026-12-21 | STEP-012 menu builder reuses the existing menu/category/item/modifier schema with no migration | Menu versions stay rows in `menu` (draft/published, immutable once published, new draft clones contents with new IDs); dayparts, channels, channel prices, image metadata, and item kind extend `menu_item.metadata` JSONB so seeded wine metadata/costs survive; archiving uses `menu_item.deleted_at` to keep order history; public DTOs strip cost fields; separate granular CRUD routes and full-tree draft PUT preserve IDs across autosave | Agent |
 | 2026-12-21 | Menu publishing drives audit, durable outbox, SSE, and QR polling; allergen safety hides `varies` items when filtering | `POST /menus/:id/publish` validates FR/EN names, price, tax class, station, images, and modifiers with field paths, rejects published-version edits with `409 menu_immutable`, writes `menu.published` audit + `sync_outbox` row, and emits in-process SSE; public `/v1/public/venues/:slug/menu` serves latest published versions with channel/daypart filtering, price overrides, and active `item_86` sold-out overlay, while `/qr/[slug]` polls every 10 s for publish/86 updates, hides matching + `varies` items under the allergen filter, and renders disclaimers, item/allergen sheets, print sheets, wine glass-default/sulphites notes, and FR/EN price formatting without login or cart | Agent |
+| 2026-12-22 | Real-time layer uses Socket.IO 4.8.4 + `@socket.io/redis-adapter` 8.3.0 with a Postgres-backed `realtime_event` log (migration 0007) for replay | PLAN §3.6/§5.3 require venue rooms, Redis fan-out, `last_event_id` replay, and <300 ms p95; a durable append-only RLS event log gives exact-once idempotent publish (`(venue_id, idempotency_key)` unique), ordered `evt_<seq>` cursors, and replay without Redis Streams or a new workspace. `vif_app` has SELECT/INSERT/DELETE (no UPDATE) plus sequence USAGE; 24 h retention prunes old rows | Agent |
+| 2026-12-22 | Socket.IO handshakes accept session JWTs/cookies or 120 s `realtime` tickets; venue access is re-checked per handshake | Browser manager pages cannot read the HTTP-only cookie cross-origin, so `POST /v1/auth/realtime-token` mints a short `typ: "realtime"` JWT bound to the server-side session (revocation still invalidates both ticket and socket); tablet/CLI use the bearer token directly. Handshake rejects missing/invalid/revoked/cross-tenant/missing-venue sockets and records `rbac.denied`; rooms `venue:{id}`, `tenant:{id}`, `user:{id}` are joined only after authorization, and domain events emit only to the venue room | Agent |
+| 2026-12-22 | Redis outages fall back to the in-memory adapter and presence broadcasts are throttled | AT-CHAOS-07 needs sockets to keep working when Redis drops: `RealtimeService` waits for adapter subscriptions, swaps back to the captured in-memory adapter on close/end, refreshes each socket's cached adapter and rejoins rooms, guards adapter ioredis promises against unhandled rejections, and retries Redis every 5 s. Presence snapshots (`presence.update`/`presence.updated`, peer sync via `serverSideEmit`, 20 s heartbeat/TTL) are throttled to 100 ms per venue so 200 concurrent joins do not storm Redis (connect burst drops from ~4.5 s to ~1 s) | Agent |
+| 2026-12-22 | Tablet host board and manager floor preview replace SSE/polling with Socket.IO clients; `NEXT_PUBLIC_API_URL` + `VIF_CORS_ORIGINS` connect the browser | `socket.io-client` 4.8.4 uses broker auth (`token`/`venueId`/`surface`/`lastEventId`), 500 ms→10 s jittered reconnect, and replay/live refresh; the tablet topbar shows a `presence-pill` (count, names ≥1024 px, self/edit state) and emits viewing table/editing updates. Manager web mints tickets via same-origin `/api/realtime/token`, connects directly to the API (default `http://127.0.0.1:3001`; production must list the web origin in `VIF_CORS_ORIGINS`), and refreshes floor preview on `floor.published`/`host_board.updated` with a 10 s offline fallback; KDS connects in STEP-017 | Agent |
 
 **Open decisions**
 

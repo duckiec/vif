@@ -87,6 +87,13 @@ export class AuthController {
     return this.auth.enableMfa(actor, input.code, requestMeta(request));
   }
 
+  @Post("realtime-token")
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard)
+  realtimeToken(@CurrentActor() actor: Actor) {
+    return this.auth.issueRealtimeTicket(actor);
+  }
+
   @Post("logout")
   @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard)

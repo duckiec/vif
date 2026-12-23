@@ -19,6 +19,8 @@ import {
 import { type SessionTokenPayload, signJwt, verifyJwt } from "./jwt.js";
 import type { RequestMeta } from "./request-meta.js";
 
+export const REALTIME_TICKET_TTL_SECONDS = 120;
+
 export interface SessionUser {
   id: string;
   email: string;
@@ -201,7 +203,48 @@ export class SessionService {
     if (payload?.typ !== "session") {
       return null;
     }
+    return this.resolveActorForSession(payload);
+  }
 
+  /**
+   * Resolves a Socket.IO handshake credential: either a short-lived realtime
+   * ticket minted by `POST /v1/auth/realtime-token` or a normal session JWT.
+   * Both reference a server-side `auth_session`, so revocation still applies.
+   */
+  async resolveRealtimeActor(token: string): Promise<Actor | null> {
+    const payload = verifyJwt(token, this.config.auth.jwtSecret);
+    if (payload?.typ !== "session" && payload?.typ !== "realtime") {
+      return null;
+    }
+    return this.resolveActorForSession(payload);
+  }
+
+  /** Mints a short-lived handshake ticket bound to the actor's current session. */
+  issueRealtimeTicket(
+    actor: Actor,
+    ttlSeconds: number = REALTIME_TICKET_TTL_SECONDS,
+  ): { token: string; expiresAt: string } {
+    const now = Date.now();
+    const expiresAt = new Date(now + Math.max(1, ttlSeconds) * 1000);
+    const token = signJwt(
+      {
+        typ: "realtime",
+        sub: actor.userId,
+        tid: actor.tenantId,
+        sid: actor.sessionId,
+        iat: Math.floor(now / 1000),
+        exp: Math.floor(expiresAt.getTime() / 1000),
+      },
+      this.config.auth.jwtSecret,
+    );
+    return { token, expiresAt: expiresAt.toISOString() };
+  }
+
+  private resolveActorForSession(payload: {
+    sub: string;
+    tid: string;
+    sid: string;
+  }): Promise<Actor | null> {
     return this.database.withAppContext(
       { tenantId: payload.tid, userId: payload.sub },
       async (client) => {
