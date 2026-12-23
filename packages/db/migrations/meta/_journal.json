@@ -57,6 +57,13 @@
       "when": 1797926194090,
       "tag": "0007_realtime_events",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797996788229,
+      "tag": "0008_fresh_polaris",
+      "breakpoints": true
     }
   ]
 }

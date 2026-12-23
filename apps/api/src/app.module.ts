@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ApprovalsModule } from "./approvals/approval.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { ConfigModule } from "./config/config.module.js";
 import { DatabaseModule } from "./database/database.module.js";
@@ -9,6 +10,7 @@ import { HealthModule } from "./health/health.module.js";
 import { HostBoardModule } from "./host-board/host-board.module.js";
 import { MenusModule } from "./menus/menus.module.js";
 import { ObservabilityController } from "./observability/observability.controller.js";
+import { OrderingModule } from "./ordering/ordering.module.js";
 import { RealtimeModule } from "./realtime/realtime.module.js";
 import { RedisModule } from "./redis/redis.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
@@ -28,6 +30,8 @@ import { ReservationsModule } from "./reservations/reservations.module.js";
     MenusModule,
     ReportsModule,
     RealtimeModule,
+    ApprovalsModule,
+    OrderingModule,
     HealthModule,
   ],
   controllers: [ObservabilityController],

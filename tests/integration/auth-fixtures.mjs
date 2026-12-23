@@ -19,6 +19,12 @@ export const PASSWORDS = {
   multiTenant: "Test-MultiTenant-2026!",
 };
 
+/** Test-only manager approval PINs seeded as argon2 hashes for owner/manager fixtures. */
+export const APPROVAL_PINS = {
+  ownerA: "246810",
+  managerA: "135790",
+};
+
 export const EMAILS = {
   ownerA: "owner-a@test.vif.example",
   managerA: "manager-a@test.vif.example",
@@ -53,9 +59,16 @@ let cachedHashes;
 
 async function passwordHashes() {
   if (!cachedHashes) {
-    const entries = await Promise.all(
-      Object.entries(PASSWORDS).map(async ([key, password]) => [key, await hashPassword(password)]),
-    );
+    const entries = await Promise.all([
+      ...Object.entries(PASSWORDS).map(async ([key, password]) => [
+        key,
+        await hashPassword(password),
+      ]),
+      ...Object.entries(APPROVAL_PINS).map(async ([key, pin]) => [
+        `pin_${key}`,
+        await hashPassword(pin),
+      ]),
+    ]);
     cachedHashes = Object.fromEntries(entries);
   }
   return cachedHashes;
@@ -113,11 +126,16 @@ export async function installFixtures(pool) {
     ],
   ];
 
+  const approvalPins = new Map([
+    [USER_IDS.ownerA, hashes.pin_ownerA],
+    [USER_IDS.managerA, hashes.pin_managerA],
+  ]);
   for (const user of users) {
     await pool.query(
-      `insert into app_user (id, email, name, password_hash, mfa_enabled, mfa_secret, locale)
-       values ($1, $2, $3, $4, $5, $6, $7)`,
-      user,
+      `insert into app_user
+         (id, email, name, password_hash, mfa_enabled, mfa_secret, locale, approval_pin_hash)
+       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [...user, approvalPins.get(user[0]) ?? null],
     );
   }
 

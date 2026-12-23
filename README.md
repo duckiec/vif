@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress - `STEP-001` through `STEP-014` complete (2026-12-22).
-> **Next step:** `STEP-015 - Server ordering app`.
+> **Status:** In progress - `STEP-001` through `STEP-015` complete (2026-12-22).
+> **Next step:** `STEP-016 - Check management and splits`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -12,7 +12,7 @@
 
 ## What this repository is
 
-This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, GitHub Actions CI/CD, local Docker stack, Drizzle migrations/versioned seed runner, the API health endpoint, structured pino logs, OpenTelemetry traces, Sentry error reporting, tenant/venue feature flags, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, secure auth, tenancy, and RBAC, the full MVP domain schema with forced RLS and repository helpers, the deterministic Maison Orme dataset, the Konva floor plan editor with draft/publish/history/preview, the live iPad host board with seating, transfer, merge, blocking, waitlist, and reservation timeline, the reservation engine with public FR/EN booking, availability/pacing, waitlist quotes, notifications, and no-show metrics, the guest CRM with ranked search, consent log, duplicate merge, privacy export/erasure, and manager profile UI, the menu builder with allergen matrix, immutable published versions, public QR menu, and printable allergen sheets, and the manager dashboard v1 with service KPIs, charts with table views, deterministic insights, and per-card CSV exports, and the Socket.IO real-time layer with Redis fan-out, authenticated venue rooms, durable event replay, presence, and optimistic helpers exist now.
+This is a **plan-first repository**. The documents are the product contract; code is generated step by step against them. The monorepo, quality gates, GitHub Actions CI/CD, local Docker stack, Drizzle migrations/versioned seed runner, the API health endpoint, structured pino logs, OpenTelemetry traces, Sentry error reporting, tenant/venue feature flags, the Service Clair design system, the manager web, tablet, and KDS shells with shared FR/EN catalogs, secure auth, tenancy, and RBAC, the full MVP domain schema with forced RLS and repository helpers, the deterministic Maison Orme dataset, the Konva floor plan editor with draft/publish/history/preview, the live iPad host board with seating, transfer, merge, blocking, waitlist, and reservation timeline, the reservation engine with public FR/EN booking, availability/pacing, waitlist quotes, notifications, and no-show metrics, the guest CRM with ranked search, consent log, duplicate merge, privacy export/erasure, and manager profile UI, the menu builder with allergen matrix, immutable published versions, public QR menu, and printable allergen sheets, and the manager dashboard v1 with service KPIs, charts with table views, deterministic insights, and per-card CSV exports, and the Socket.IO real-time layer with Redis fan-out, authenticated venue rooms, durable event replay, presence, and optimistic helpers, and the tablet Server ordering app with open-table/seat selection, menu search/categories/favorites/recents, modifier enforcement, course/hold/fire, allergen warnings with manager PIN approvals, idempotent sends to orders/checks/KDS tickets with `order.sent` events, cart persistence, and offline queueing exist now.
 
 | File                                                     | What it is                                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -108,13 +108,13 @@ Architecture, data model, API, and events: `PLAN.md` §3–§5.
 ```text
 apps/
   web/          Next.js manager, public booking, QR menu, floor editor, dashboard (STEP-004, STEP-008, STEP-010, STEP-011, STEP-012, STEP-013, STEP-014 DONE)
-  tablet/       Expo host + server app for iPad/iPhone     (STEP-004, STEP-009, STEP-010, STEP-014 DONE)
+  tablet/       Expo host + server app for iPad/iPhone     (STEP-004, STEP-009, STEP-010, STEP-014, STEP-015 DONE)
   kds/          Vite kitchen display                       (STEP-004 DONE)
   hub/          Venue hub: Fastify, local DB, printing     (STEP-020)
-  api/          NestJS + Fastify cloud API, /health, /v1/auth, observability, feature flags, floors, host board, reservations, guests, menus, reports, realtime (STEP-002, STEP-005, STEP-006, STEP-008, STEP-009, STEP-010, STEP-011, STEP-012, STEP-013, STEP-014 DONE)
+  api/          NestJS + Fastify cloud API, /health, /v1/auth, observability, feature flags, floors, host board, reservations, guests, menus, reports, realtime, ordering, approvals (STEP-002, STEP-005, STEP-006, STEP-008, STEP-009, STEP-010, STEP-011, STEP-012, STEP-013, STEP-014, STEP-015 DONE)
 packages/
-  db/           Drizzle schema, migrations, repositories, seed runner, pool (STEP-002, STEP-005, STEP-006, STEP-007, STEP-008, STEP-010, STEP-011, STEP-014 DONE)
-  domain/       RBAC matrix, auth crypto, reservation engine, guest helpers, menu/allergen rules, reporting formulas, realtime contracts, Zod schemas (STEP-005, STEP-010, STEP-011, STEP-012, STEP-013, STEP-014 DONE)
+  db/           Drizzle schema, migrations, repositories, seed runner, pool (STEP-002, STEP-005, STEP-006, STEP-007, STEP-008, STEP-010, STEP-011, STEP-014, STEP-015 DONE)
+  domain/       RBAC matrix, auth crypto, reservation engine, guest helpers, menu/allergen rules, reporting formulas, realtime contracts, ordering contracts, Zod schemas (STEP-005, STEP-010, STEP-011, STEP-012, STEP-013, STEP-014, STEP-015 DONE)
   api-client/   Generated OpenAPI client                   (STEP-028)
   ui/           27 @vif/ui components + Storybook       (STEP-003 DONE)
   tokens/       DESIGN.md tokens, themes, self-hosted fonts (STEP-003 DONE)
@@ -123,9 +123,9 @@ packages/
   fiscal/       FiscalAdapter interface + adapters         (STEP-022)
   config/       Shared TypeScript/Biome/Tailwind presets   (STEP-003 DONE)
 tests/
-  smoke.test.ts Workspace + STEP-002-014 invariants (Vitest)
-  integration/  DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, host board API, reservation API, guest CRM API, menu/allergen API, dashboard/reports API, realtime layer, observability checks (Vitest)
-  e2e/          Browser E2E (Playwright; auth flow STEP-005, floor plan editor STEP-008, iPad host board STEP-009, public booking + manager book STEP-010, guest CRM + merge STEP-011, menu builder + QR menu STEP-012, manager dashboard STEP-013)
+  smoke.test.ts Workspace + STEP-002-015 invariants (Vitest)
+  integration/  DB, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, host board API, reservation API, guest CRM API, menu/allergen API, dashboard/reports API, realtime layer, ordering API, observability checks (Vitest)
+  e2e/          Browser E2E (Playwright; auth flow STEP-005, floor plan editor STEP-008, iPad host board STEP-009, public booking + manager book STEP-010, guest CRM + merge STEP-011, menu builder + QR menu STEP-012, manager dashboard STEP-013, server ordering STEP-015)
   visual/       Playwright visual baselines for Storybook   (STEP-003)
 scripts/
   infra.mjs     Local Docker launcher (delegates to Docker in WSL on Windows)
@@ -139,7 +139,7 @@ docker-compose.yml  Postgres 16, Redis 7, MinIO, Mailpit (loopback-only ports)
 docs/           Pilot pack, CI/CD contract, and acceptance tests
 ```
 
-Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` host the working manager web (sign-in, invite acceptance, staff/roles, full-screen STEP-008 floor plan editor with Sentry error hooks and Socket.IO live preview, STEP-010 reservation book and public `/book/[slug]` flow, STEP-011 guest CRM at `/guests`, STEP-012 menu builder at `/menu` and public QR menu at `/qr/[slug]`, STEP-013 manager dashboard at `/dashboard`), the live iPad host board (STEP-009/STEP-010) now synced over Socket.IO with presence (STEP-014), and the KDS shell. `apps/api` exposes `GET /health` plus STEP-005 auth/tenancy/staff/venue/audit endpoints, STEP-006 feature flags (`GET /v1/venues/{venueId}/feature-flags`), STEP-008 floor plan CRUD/draft/publish/SSE endpoints, STEP-009 host board snapshot/seat/transfer/merge/block/SSE endpoints, STEP-010 reservation/waitlist/availability/public booking/manage/reminder/metrics endpoints, STEP-011 guest search/profile/duplicates/consent/merge/export/anonymize endpoints plus public signed export downloads, STEP-012 menu draft/publish/allergen-sheet/CRUD/SSE endpoints plus public venue menu, STEP-013 reports summary JSON/CSV endpoints, STEP-014 Socket.IO gateway (`/socket.io`), realtime ticket minting, event replay/presence REST endpoints, structured logs, OpenTelemetry spans, and Sentry error reporting; `packages/db` holds the full MVP domain schema across migrations `0000`-`0007` (50 tables, forced tenant RLS, repository helpers, floor object overlay, reservation engine fields + `reservation_pacing_rule`, guest normalized search columns + privacy lifecycle + `guest_export`, append-only `realtime_event` log), `feature_flag`, and the versioned seed runner with the deterministic Maison Orme dataset. Remaining domain endpoints arrive in their owning steps.
+Other workspace placeholders compile but contain **no business logic**. `packages/ui`, `packages/tokens`, `packages/config`, `packages/i18n`, and `packages/domain` are implemented packages; `apps/web`, `apps/tablet`, and `apps/kds` host the working manager web (sign-in, invite acceptance, staff/roles, full-screen STEP-008 floor plan editor with Sentry error hooks and Socket.IO live preview, STEP-010 reservation book and public `/book/[slug]` flow, STEP-011 guest CRM at `/guests`, STEP-012 menu builder at `/menu` and public QR menu at `/qr/[slug]`, STEP-013 manager dashboard at `/dashboard`), the live iPad host board (STEP-009/STEP-010) now synced over Socket.IO with presence (STEP-014), the Server tab ordering app (STEP-015), and the KDS shell. `apps/api` exposes `GET /health` plus STEP-005 auth/tenancy/staff/venue/audit endpoints, STEP-006 feature flags (`GET /v1/venues/{venueId}/feature-flags`), STEP-008 floor plan CRUD/draft/publish/SSE endpoints, STEP-009 host board snapshot/seat/transfer/merge/block/SSE endpoints, STEP-010 reservation/waitlist/availability/public booking/manage/reminder/metrics endpoints, STEP-011 guest search/profile/duplicates/consent/merge/export/anonymize endpoints plus public signed export downloads, STEP-012 menu draft/publish/allergen-sheet/CRUD/SSE endpoints plus public venue menu, STEP-013 reports summary JSON/CSV endpoints, STEP-014 Socket.IO gateway (`/socket.io`), realtime ticket minting, event replay/presence REST endpoints, STEP-015 ordering snapshot/send/undo endpoints plus manager PIN approvals, structured logs, OpenTelemetry spans, and Sentry error reporting; `packages/db` holds the full MVP domain schema across migrations `0000`-`0008` (52 tables, forced tenant RLS, repository helpers, floor object overlay, reservation engine fields + `reservation_pacing_rule`, guest normalized search columns + privacy lifecycle + `guest_export`, append-only `realtime_event` log, ordering idempotency `order_send` + single-use `approval` + `approval_pin_hash`), `feature_flag`, and the versioned seed runner with the deterministic Maison Orme dataset. Remaining domain endpoints arrive in their owning steps.
 
 ## Local development
 
@@ -157,8 +157,10 @@ pnpm test -- menu # STEP-012 menu/allergen domain rules + web builder validation
 pnpm test -- dashboard # STEP-013 dashboard web formatting, URL filters, verdict, axis and insight model tests
 pnpm test -- reports # STEP-013 report formulas, service windows, histograms, sales mix, funnel, and insights unit tests
 pnpm test -- realtime # STEP-014 realtime contracts: rooms, envelopes, replay, backoff, presence, optimistic helpers
+pnpm test -- ordering # STEP-015 ordering rules: courses, modifiers, allergen conflicts/approvals, price snapshots, idempotency hashing
 pnpm --filter web test -- floor-plan # STEP-008 floor-plan geometry/validation/history unit tests
 pnpm --filter tablet test -- host # STEP-009 host-board timers, optimistic helpers, waitlist and slot grouping
+pnpm --filter tablet test -- ordering # STEP-015 ordering model: modifiers, allergens, substitutes, favorites/recents, offline queue/storage
 pnpm test:auth     # build + STEP-005 auth, invite, role, and audit integration tests
 pnpm test:rls      # build + STEP-005 Postgres RLS and cross-tenant isolation tests
 pnpm test:observability # build + mock Sentry/OTLP pipeline verification
@@ -171,6 +173,7 @@ pnpm test:e2e -- booking # STEP-010 public FR/EN booking, double-booking guard, 
 pnpm test:e2e -- guest-merge # STEP-011 VIP/allergy card, consent withdrawal + log, JSON/CSV export, duplicate detection, side-by-side merge
 pnpm test:e2e -- menu-publish # STEP-012 builder autosave/validation/allergen matrix/publish + 390 px QR menu, allergens, 86
 pnpm test:e2e -- dashboard # STEP-013 dashboard KPIs/charts/insights/CSV, roles, skeleton/error/offline, 390/1024 reflow, <2 s
+pnpm test:e2e -- order-send # STEP-015 server ordering: 3-tap send, modifiers/seats/allergen PIN/hold, 86 substitutes, offline queue
 pnpm build         # Turborepo, 14 workspaces
 pnpm storybook     # Storybook dev on http://127.0.0.1:6006
 pnpm test:visual       # build Storybook + 116 Playwright image comparisons
@@ -196,7 +199,7 @@ pnpm --filter tablet web   # Expo web host board on http://localhost:8081 (API o
 pnpm --filter kds dev      # Vite KDS full-screen pass on http://localhost:5174
 ```
 
-`@vif/i18n` is the single source of copy: nested `fr-CA` (default) and `en-CA` catalogs, locale helpers, and Intl formatters (venue timezone `America/Toronto`). Web consumes them through next-intl, KDS through `createTranslator`, and tablet through `i18n-js`. Locale and theme preferences persist per device — `vif_locale`/`vif_theme` cookies on web, AsyncStorage (`vif.tablet.*`) on tablet, `localStorage` (`vif.kds.*`) on KDS — and switching updates in place without reloading. Manager web ships `ManagerShell` (sidebar/topbar, icon rail at 1024 px, drawer below), the working `/floor` editor, `/reservations` book, `/book/[slug]` public booking, `/guests` CRM, `/menu` builder, `/qr/[slug]` public QR menu, and `/dashboard` service account, placeholder routes (`/reports`, `/settings`), `/login`, loading skeletons, and error/not-found boundaries. KDS stays locked to `data-theme="pass"`; tablet exposes Hôte and Serveur tabs, with the Hôte tab now running the live STEP-009 host board over the STEP-014 Socket.IO client. `tests/smoke.test.ts` resolves every translation key against the catalog and rejects hard-coded JSX copy in shell source.
+`@vif/i18n` is the single source of copy: nested `fr-CA` (default) and `en-CA` catalogs, locale helpers, and Intl formatters (venue timezone `America/Toronto`). Web consumes them through next-intl, KDS through `createTranslator`, and tablet through `i18n-js`. Locale and theme preferences persist per device — `vif_locale`/`vif_theme` cookies on web, AsyncStorage (`vif.tablet.*`) on tablet, `localStorage` (`vif.kds.*`) on KDS — and switching updates in place without reloading. Manager web ships `ManagerShell` (sidebar/topbar, icon rail at 1024 px, drawer below), the working `/floor` editor, `/reservations` book, `/book/[slug]` public booking, `/guests` CRM, `/menu` builder, `/qr/[slug]` public QR menu, and `/dashboard` service account, placeholder routes (`/reports`, `/settings`), `/login`, loading skeletons, and error/not-found boundaries. KDS stays locked to `data-theme="pass"`; tablet exposes Hôte and Serveur tabs, with the Hôte tab running the live STEP-009 host board over the STEP-014 Socket.IO client and the Serveur tab running the STEP-015 ordering app (open tables, seats, menu search/categories/favorites/recents, modifier sheet, allergen warnings with manager PIN, cart/offline queue, and async send/undo). `tests/smoke.test.ts` resolves every translation key against the catalog and rejects hard-coded JSX copy in shell source.
 
 ### Auth, tenancy, and RBAC (STEP-005)
 

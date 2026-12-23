@@ -34,7 +34,7 @@ export function corsHeadersForOrigin(
     "access-control-allow-origin": origin,
     vary: "Origin",
     "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-    "access-control-allow-headers": "authorization,content-type,accept,x-trace-id",
+    "access-control-allow-headers": "authorization,content-type,accept,x-trace-id,idempotency-key",
     "access-control-expose-headers": "x-trace-id",
     "access-control-max-age": "600",
   };

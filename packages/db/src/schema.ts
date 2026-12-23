@@ -108,6 +108,8 @@ export const appUser = pgTable(
     email: text("email").notNull(),
     name: text("name").notNull(),
     passwordHash: text("password_hash").notNull(),
+    /** Hashed 6-digit manager approval PIN (never plaintext, never shared passwords). */
+    approvalPinHash: text("approval_pin_hash"),
     mfaEnabled: boolean("mfa_enabled").notNull().default(false),
     mfaSecret: text("mfa_secret"),
     locale: text("locale").$type<SupportedLocale>().notNull().default("fr-CA"),
@@ -974,6 +976,43 @@ export const order = pgTable(
 export type Order = typeof order.$inferSelect;
 export type NewOrder = typeof order.$inferInsert;
 
+/**
+ * One accepted ordering send batch (a cart fired to the kitchen). The unique
+ * `(venue_id, idempotency_key)` index plus the canonical request hash make
+ * retries return the original order without duplicating items and reject a
+ * different body reusing the same key (AT-ORD-04/05).
+ */
+export const orderSend = pgTable(
+  "order_send",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => order.id, { onDelete: "cascade" }),
+    tableSessionId: text("table_session_id")
+      .notNull()
+      .references(() => tableSession.id, { onDelete: "cascade" }),
+    actorId: text("actor_id").references(() => appUser.id, { onDelete: "set null" }),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("order_send_venue_idempotency_idx").on(t.venueId, t.idempotencyKey),
+    index("order_send_order_id_idx").on(t.orderId),
+    index("order_send_table_session_id_idx").on(t.tableSessionId),
+  ],
+);
+
+export type OrderSend = typeof orderSend.$inferSelect;
+export type NewOrderSend = typeof orderSend.$inferInsert;
+
 export const orderItem = pgTable(
   "order_item",
   {
@@ -987,6 +1026,7 @@ export const orderItem = pgTable(
     orderId: text("order_id")
       .notNull()
       .references(() => order.id, { onDelete: "cascade" }),
+    orderSendId: text("order_send_id").references(() => orderSend.id, { onDelete: "set null" }),
     menuItemId: text("menu_item_id")
       .notNull()
       .references(() => menuItem.id, { onDelete: "restrict" }),
@@ -1000,6 +1040,7 @@ export const orderItem = pgTable(
   },
   (t) => [
     index("order_item_order_id_idx").on(t.orderId),
+    index("order_item_order_send_id_idx").on(t.orderSendId),
     index("order_item_menu_item_id_idx").on(t.menuItemId),
     index("order_item_venue_id_idx").on(t.venueId),
     pgCheck("order_item_qty_positive", sql`qty > 0`),
@@ -1502,6 +1543,40 @@ export const notification = pgTable(
 
 export type Notification = typeof notification.$inferSelect;
 export type NewNotification = typeof notification.$inferInsert;
+
+/**
+ * Manager field approval issued after verifying a 6-digit manager PIN
+ * (DESIGN.md 8.3). Allergen overrides for severe allergies consume one
+ * approval on send; approvals expire and are single-use.
+ */
+export const approval = pgTable(
+  "approval",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    purpose: text("purpose").notNull(),
+    requestedBy: text("requested_by").references(() => appUser.id, { onDelete: "set null" }),
+    approvedBy: text("approved_by").references(() => appUser.id, { onDelete: "set null" }),
+    reason: text("reason"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("approval_venue_purpose_created_idx").on(t.venueId, t.purpose, t.createdAt),
+    index("approval_approved_by_idx").on(t.approvedBy),
+    index("approval_tenant_id_idx").on(t.tenantId),
+  ],
+);
+
+export type Approval = typeof approval.$inferSelect;
+export type NewApproval = typeof approval.$inferInsert;
 
 /**
  * Durable real-time event log for venue-scoped Socket.IO fan-out and

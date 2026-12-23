@@ -178,7 +178,7 @@ export async function recalculateCheckTotals(
         oi.price_cents * oi.qty + coalesce((
           select sum(oim.price_delta_cents) from order_item_modifier oim
           where oim.order_item_id = oi.id
-        ), 0)
+        ), 0) * oi.qty
       ), 0)::int as subtotal_cents
      from order_item oi
      where oi.order_id = $1 and oi.status <> 'voided'`,

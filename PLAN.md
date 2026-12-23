@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-014` complete (2026-12-22).
-> **Current milestone:** M1 - Core Domain.
-> **CURRENT STEP:** `STEP-015 - Server ordering app` (`TODO`).
+> **Status:** In progress - `STEP-001` through `STEP-015` complete (2026-12-22).
+> **Current milestone:** M2 - Service Flow.
+> **CURRENT STEP:** `STEP-016 - Check management and splits` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -74,9 +74,9 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | Field      | Value                               |
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
-| Milestone  | M1 — Core Domain                    |
-| Completed  | `STEP-001`-`STEP-014` (2026-12-22) |
-| Current    | `STEP-015`                          |
+| Milestone  | M2 - Service Flow                   |
+| Completed  | `STEP-001`-`STEP-015` (2026-12-22) |
+| Current    | `STEP-016`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1364,7 +1364,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 012 | Menu builder and allergens        | M1        |    5 |   3d | 007           | `DONE`        | 2026-12-21 |
 | 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `DONE`        | 2026-12-21 |
 | 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `DONE`        | 2026-12-22 |
-| 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `TODO`        | —          |
+| 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `DONE`        | 2026-12-22 |
 | 016 | Check management and splits       | M2        |    6 |   2d | 015           | `TODO`        | —          |
 | 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `TODO`        | —          |
 | 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `TODO`        | —          |
@@ -1810,9 +1810,9 @@ pnpm test:load -- sockets
 
 ---
 
-#### STEP-015 — Server ordering app
+#### STEP-015 - Server ordering app
 
-- **Milestone:** M2 · **Week:** 6 · **Estimate:** 3 days · **Depends on:** 007, 009, 014 · **Status:** `TODO`
+- **Milestone:** M2 · **Week:** 6 · **Estimate:** 3 days · **Depends on:** 007, 009, 014 · **Status:** `DONE` · **Started:** 2026-12-22 · **Completed:** 2026-12-22
 
 **Objective:** Let servers take accurate orders by seat and course, fast.
 
@@ -1820,11 +1820,11 @@ pnpm test:load -- sockets
 
 **Acceptance criteria:**
 
-- [ ] Common item added, seat-assigned, and sent in three taps.
-- [ ] Modifiers enforce min/max/required.
-- [ ] Allergen warning appears before send.
-- [ ] Send creates order/items and emits events.
-- [ ] Offline send queues with pending state.
+- [x] Common item added, seat-assigned, and sent in three taps.
+- [x] Modifiers enforce min/max/required.
+- [x] Allergen warning appears before send.
+- [x] Send creates order/items and emits events.
+- [x] Offline send queues with pending state.
 
 **Verification:**
 
@@ -1832,6 +1832,8 @@ pnpm test:load -- sockets
 pnpm --filter tablet test -- ordering
 pnpm test:e2e -- order-send
 ```
+
+**Completed (2026-12-22):** Migration `0008_fresh_polaris.sql` adds the forced-RLS `order_send` batch table (`idempotency_key` unique per venue with SHA-256 `request_hash`, order/table-session/actor links), `order_item.order_send_id`, the forced-RLS single-use `approval` table (`purpose`, `requested_by`, `approved_by`, `reason`, JSONB `metadata`, 10-minute `expires_at`, `consumed_at`), and nullable `app_user.approval_pin_hash`; both new tables grant SELECT/INSERT/UPDATE/DELETE to `vif_app` (52 tables total). `@vif/domain` owns `packages/domain/src/ordering.ts`: `ORDER_COURSES`, default course inference (metadata → kind/tax class → category), required/min/max modifier validation, canonical allergen aliases (FR/EN → Canada's 14 + varies), guest-allergen intersections sorted by severity with manager-approval detection, modifier price snapshots and allergen unions, and `stableStringify` for idempotency hashing. `OrderingModule` exposes `GET /v1/venues/:venueId/ordering` (open sessions with table label, covers, guest/allergies, server, order/check ids; latest published menus with categories, items, modifier groups/options, canonical allergens, default course, station names, 86 overlay; stations; RBAC `take_order_send_to_kitchen`, RLS) and `POST /v1/venues/:venueId/ordering/send` requiring an 8-200 char `Idempotency-Key` (CORS allow-list updated): retries with the same key and body return the same send/order/items with no duplicate event, a different body returns `409 idempotency_conflict`, and missing/invalid keys return `422 idempotency_key_required`. Send locks the open session, reuses or creates the session's open order/check, rejects 86/unavailable items (`409 item_86`/`item_unavailable`), validates modifier rules (`422 modifier_required`/`modifier_min`/`modifier_max`/`modifier_invalid`), checks guest-allergen conflicts against item plus selected modifier allergens (requires `allergenAcknowledged`; severe allergies require a matching, unexpired, unconsumed manager approval tied to the item/guest/allergens), snapshots item/modifier prices into `order_item`/`order_item_modifier`, consumes approvals, recalculates check totals (modifier deltas now multiply by qty), creates/appends one `kds_ticket` per station+course with `kds_ticket_item` rows, moves a seated table to `ordering` with a `table_state_event`, appends `order.sent` audit (actor, table, items, allergens, approvals, totals) and publishes the `order.sent` realtime envelope with items/stations/allergens/totals. `POST /v1/venues/:venueId/ordering/sends/:sendId/undo` implements the 5-second toast undo (15-second server grace) under `void_item_before_fire` own-order RBAC: marks the batch's `order_item` rows voided with `void_log` reasons, voids KDS items/tickets, recalculates check totals, audits `order.send.undone` and publishes `order.item.voided`. `ApprovalsModule` exposes `POST /v1/venues/:venueId/approvals` for `allergen_override`, verifying a 6-digit PIN with Argon2 against venue owner/manager `approval_pin_hash` candidates, throttling 5 failures per 5 minutes, issuing a 10-minute approval and auditing `approval.granted`/`approval.pin_rejected`. The tablet `/server` tab is now a complete Server ordering app: auth gate + HostSignIn/BootSkeleton, open-tables panel with covers/server/guest/allergy chip/live timer and empty state, ordering header with back/timer/allergy chip, seat strip (`Tous` shared + seat chips + add seat), accent-insensitive menu search, category/favorites/recents chips, 88 px item rows with allergen dots, favorite star, recent icon, `Épuisé`/unavailable disabled adds and a substitutes sheet, item sheet with qty stepper, course selector, modifier groups ordered required-first with radio/checkbox min/max/required validation and inline errors, selected-option allergens, 120-char notes with quick chips and sticky total, quick-add default configuration (opens the sheet when required modifiers exist), allergen warning sheet with guest-confirmation checkbox and manager-PIN flow for severe allergies, cart sheet grouped by course then seat with held/fire toggle, edit/remove, notes, flagged 86/allergen lines with substitutes or re-confirmation, queued pending cards with clock icon/cancel/retry, and sticky cart bar (`Voir la commande` plus direct `Envoyer en cuisine`). Send is optimistic (button shows `Envoyé` with check for 1.2 s, success toast 5 s with functional `Annuler` undo, 5-second timer preserved when held lines remain), and offline sends queue with the same idempotency key, persist carts per session, offline queue, favorites/recents and last open session in AsyncStorage, restore the cart across reloads/backgrounding, and flush on `online`/Socket.IO connect/interval; the Socket.IO client uses `surface: "server"`, refreshes snapshots on order/table/guest/menu/86 events, and publishes table/editing presence. FR/EN `ordering.*` catalog keys stay in parity and no user-facing copy is hard-coded in JSX. Tests: `packages/domain/src/ordering.test.ts` (5 unit tests), `apps/tablet/src/features/ordering/model.test.ts` (8 unit tests covering modifiers, line snapshots, seats/hold, allergen aliases/approvals/mid-order invalidation, issues/payload, search/favorites/recents/substitutes, and offline queue/storage recovery), `tests/integration/ordering.test.mjs` (8 API tests covering snapshot/RBAC, send persistence/price snapshot/totals/KDS/event/audit, idempotency/conflict/missing key, modifier rules/station routing/qty modifier totals, 86/unavailable block, allergen confirmation/manager approvals/single-use, mid-order allergy refresh, and undo), `tests/e2e/order-send.spec.ts` (4 Playwright tests: three-tap send, modifiers/seats/allergen mild+severe PIN/hold, 86 substitutes + stale cart block, reload cart persistence + offline queue flush), and STEP-015 smoke contracts.
 
 ---
 
@@ -2725,6 +2727,9 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-22 | Socket.IO handshakes accept session JWTs/cookies or 120 s `realtime` tickets; venue access is re-checked per handshake | Browser manager pages cannot read the HTTP-only cookie cross-origin, so `POST /v1/auth/realtime-token` mints a short `typ: "realtime"` JWT bound to the server-side session (revocation still invalidates both ticket and socket); tablet/CLI use the bearer token directly. Handshake rejects missing/invalid/revoked/cross-tenant/missing-venue sockets and records `rbac.denied`; rooms `venue:{id}`, `tenant:{id}`, `user:{id}` are joined only after authorization, and domain events emit only to the venue room | Agent |
 | 2026-12-22 | Redis outages fall back to the in-memory adapter and presence broadcasts are throttled | AT-CHAOS-07 needs sockets to keep working when Redis drops: `RealtimeService` waits for adapter subscriptions, swaps back to the captured in-memory adapter on close/end, refreshes each socket's cached adapter and rejoins rooms, guards adapter ioredis promises against unhandled rejections, and retries Redis every 5 s. Presence snapshots (`presence.update`/`presence.updated`, peer sync via `serverSideEmit`, 20 s heartbeat/TTL) are throttled to 100 ms per venue so 200 concurrent joins do not storm Redis (connect burst drops from ~4.5 s to ~1 s) | Agent |
 | 2026-12-22 | Tablet host board and manager floor preview replace SSE/polling with Socket.IO clients; `NEXT_PUBLIC_API_URL` + `VIF_CORS_ORIGINS` connect the browser | `socket.io-client` 4.8.4 uses broker auth (`token`/`venueId`/`surface`/`lastEventId`), 500 ms→10 s jittered reconnect, and replay/live refresh; the tablet topbar shows a `presence-pill` (count, names ≥1024 px, self/edit state) and emits viewing table/editing updates. Manager web mints tickets via same-origin `/api/realtime/token`, connects directly to the API (default `http://127.0.0.1:3001`; production must list the web origin in `VIF_CORS_ORIGINS`), and refreshes floor preview on `floor.published`/`host_board.updated` with a 10 s offline fallback; KDS connects in STEP-017 | Agent |
+| 2026-12-22 | Ordering sends use a dedicated idempotency batch (`order_send`) plus request-hash comparison; migration 0008 also adds manager approvals | Existing `order`/`order_item`/`order_item_modifier`/`check`/`kds_ticket` tables remain the source of truth; `order_send` unique `(venue_id, idempotency_key)` plus canonical request hash returns the original batch on retries and `409 idempotency_conflict` for a different body, while `order_item.order_send_id` groups items for the 5-second undo toast (15 s server grace). `kds_ticket`/`kds_ticket_item` rows are created grouped per station+course so STEP-017 can consume them and emit/append bumps | Agent |
+| 2026-12-22 | Manager approvals use a hashed 6-digit PIN on `app_user` and a single-use expiring `approval` row; never a shared password | `POST /v1/venues/:venueId/approvals` checks the PIN with Argon2 against venue owner/manager hashes, throttles 5 failures/5 min, records `approval.granted`/`approval.pin_rejected` audits, and issues a 10-minute approval consumed atomically by severe-allergen sends (metadata binds item/guest/allergens). Reused by STEP-016 for void/comp/discount approvals | Agent |
+| 2026-12-22 | Tablet ordering keeps cart/queue/favorites/recents locally in AsyncStorage and retries offline sends with the same `Idempotency-Key` | No new schema for cart drafts: per-session carts, venue offline queue, favorites/recents and last open session persist locally so reloads/backgrounding restore the cart; offline sends move lines to a pending queue with clock icons, restore on cancel, and flush on `online`/Socket.IO connect/6 s intervals. The server enforces 86 and allergen checks again at send time, and modifier deltas are multiplied by qty in check totals | Agent |
 
 **Open decisions**
 

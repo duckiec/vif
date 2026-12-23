@@ -3162,3 +3162,319 @@ describe("STEP-014 real-time layer", () => {
     }
   });
 });
+
+describe("STEP-015 server ordering app", () => {
+  it("ships ordering domain rules, API gateway/approvals, tablet model/UI, offline queue, and tests", () => {
+    for (const file of [
+      "packages/domain/src/ordering.ts",
+      "packages/domain/src/ordering.test.ts",
+      "packages/db/migrations/0008_fresh_polaris.sql",
+      "packages/db/migrations/meta/0008_snapshot.json",
+      "apps/api/src/ordering/ordering.ts",
+      "apps/api/src/ordering/ordering.service.ts",
+      "apps/api/src/ordering/ordering.controller.ts",
+      "apps/api/src/ordering/ordering.module.ts",
+      "apps/api/src/approvals/approvals.ts",
+      "apps/api/src/approvals/approval.service.ts",
+      "apps/api/src/approvals/approval.controller.ts",
+      "apps/api/src/approvals/approval.module.ts",
+      "apps/tablet/src/features/ordering/types.ts",
+      "apps/tablet/src/features/ordering/model.ts",
+      "apps/tablet/src/features/ordering/model.test.ts",
+      "apps/tablet/src/features/ordering/api.ts",
+      "apps/tablet/src/features/ordering/use-ordering.ts",
+      "apps/tablet/src/components/ordering/labels.ts",
+      "apps/tablet/src/components/ordering/ordering-parts.tsx",
+      "apps/tablet/src/components/ordering/ordering-sheets.tsx",
+      "apps/tablet/src/app/(tabs)/server.tsx",
+      "tests/integration/ordering.test.mjs",
+      "tests/e2e/order-send.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of [
+      'pgTable(\n  "order_send"',
+      "order_send_id",
+      "order_send_venue_idempotency_idx",
+      'pgTable(\n  "approval"',
+      "approval_pin_hash",
+      "approval_venue_purpose_created_idx",
+    ]) {
+      expect(schema, contract).toContain(contract);
+    }
+    const migration = read("packages/db/migrations/0008_fresh_polaris.sql");
+    for (const contract of [
+      'CREATE TABLE "order_send"',
+      'CREATE TABLE "approval"',
+      'ALTER TABLE "app_user" ADD COLUMN "approval_pin_hash" text',
+      'ALTER TABLE "order_item" ADD COLUMN "order_send_id" text',
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "order_send" TO vif_app',
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "approval" TO vif_app',
+      'ALTER TABLE "order_send" ENABLE ROW LEVEL SECURITY',
+      'ALTER TABLE "order_send" FORCE ROW LEVEL SECURITY',
+      'ALTER TABLE "approval" ENABLE ROW LEVEL SECURITY',
+      'ALTER TABLE "approval" FORCE ROW LEVEL SECURITY',
+      'CREATE POLICY "order_send_tenant_isolation" ON "order_send"',
+      'CREATE POLICY "approval_tenant_isolation" ON "approval"',
+      "current_setting('app.tenant_id', true)",
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/cors.ts")).toContain("idempotency-key");
+
+    const domain = read("packages/domain/src/ordering.ts");
+    for (const contract of [
+      "ORDER_COURSES",
+      "orderCourseSchema",
+      "canonicalAllergen",
+      "defaultCourseForMenuItem",
+      "validateOrderingModifiers",
+      "orderingAllergenConflicts",
+      "requiresManagerApproval",
+      "modifierPriceDeltaCents",
+      "orderLineUnitPriceCents",
+      "orderLineAllergens",
+      "stableStringify",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./ordering.js"');
+
+    const controller = read("apps/api/src/ordering/ordering.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues")',
+      '@Get(":venueId/ordering")',
+      '@Post(":venueId/ordering/send")',
+      '@Post(":venueId/ordering/sends/:sendId/undo")',
+      "Idempotency-Key",
+      "requireIdempotencyKey",
+      "idempotency_key_required",
+      "AuthGuard",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const service = read("apps/api/src/ordering/ordering.service.ts");
+    for (const contract of [
+      'policies.assert(actor, "take_order_send_to_kitchen"',
+      "idempotency_conflict",
+      "requestHash",
+      "item_86",
+      "item_unavailable",
+      "modifier_required",
+      "modifier_max",
+      "allergen_confirmation_required",
+      "manager_approval_required",
+      "consumed_at = now()",
+      "recalculateCheckTotals",
+      "kds_ticket",
+      "kds_ticket_item",
+      "table_state_event",
+      'type: "order.sent"',
+      'type: "order.item.voided"',
+      "undo_expired",
+      "item_already_fired",
+      'action: "order.sent"',
+      'action: "order.send.undone"',
+      "created_at >= now() - interval '15 seconds'",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const approvalService = read("apps/api/src/approvals/approval.service.ts");
+    for (const contract of [
+      "approval_pin_hash",
+      "verifyPassword",
+      "approval.granted",
+      "approval.pin_rejected",
+      "invalid_pin",
+      "pin_locked",
+      "recordFailure",
+      "APPROVAL_MAX_FAILURES",
+    ]) {
+      expect(approvalService, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/approvals/approvals.ts")).toContain("APPROVAL_TTL_MS");
+    expect(read("apps/api/src/approvals/approvals.ts")).toContain("allergen_override");
+    expect(read("apps/api/src/approvals/approval.controller.ts")).toContain(
+      '@Post(":venueId/approvals")',
+    );
+    expect(read("apps/api/src/app.module.ts")).toContain("OrderingModule");
+    expect(read("apps/api/src/app.module.ts")).toContain("ApprovalsModule");
+    expect(read("packages/db/src/repositories/checks.ts")).toContain("oi.qty");
+
+    const model = read("apps/tablet/src/features/ordering/model.ts");
+    for (const contract of [
+      "ORDER_COURSES",
+      "toggleModifierOption",
+      "validateModifierSelectionForItem",
+      "buildCartLine",
+      "patchCartLine",
+      "groupCartLines",
+      "allergenConflictsForAllergens",
+      "lineAllergenStatus",
+      "buildAllergenAcknowledgement",
+      "lineIssue",
+      "cartLineIssues",
+      "canSendCart",
+      "buildSendPayload",
+      "substitutesForItem",
+      "filteredMenuItems",
+      "toggleFavorite",
+      "recordRecent",
+      "createQueuedSend",
+      "enqueueQueuedSend",
+      "removeQueuedSend",
+      "queuedEntriesForSession",
+      "parseStoredCart",
+      "parseStoredQueue",
+      "createIdempotencyKey",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    const hook = read("apps/tablet/src/features/ordering/use-ordering.ts");
+    for (const contract of [
+      "useOrdering",
+      'connectVenueRealtime({ token, venueId, surface: "server" })',
+      "AsyncStorage",
+      "orderingStorageKeys",
+      "flushQueue",
+      "sendOrderRequest",
+      "undoOrderSendRequest",
+      "cancelQueued",
+      "isNetworkError",
+      "recordRecents",
+      'window.addEventListener("online"',
+      "orderingStorageKeys.queue",
+    ]) {
+      expect(hook, contract).toContain(contract);
+    }
+    const api = read("apps/tablet/src/features/ordering/api.ts");
+    for (const contract of [
+      "fetchOrdering",
+      "sendOrderRequest",
+      'headers: { "Idempotency-Key": idempotencyKey }',
+      "undoOrderSendRequest",
+      "verifyManagerApproval",
+      "/approvals",
+    ]) {
+      expect(api, contract).toContain(contract);
+    }
+
+    const sheets = read("apps/tablet/src/components/ordering/ordering-sheets.tsx");
+    for (const contract of [
+      "ModifierSheet",
+      "AllergenWarningSheet",
+      "SubstitutesSheet",
+      "CartSheet",
+      "ordering.allergenTitle",
+      "ordering.confirmWithGuest",
+      "ordering.managerPinLabel",
+      "ordering.addAnyway",
+      "ordering.chooseElse",
+      "ordering.holdLine",
+      "ordering.fireLine",
+      "ordering.pendingTitle",
+      "ordering.sendToKitchen",
+      "ordering.sent",
+      "ordering.saveLine",
+    ]) {
+      expect(sheets, contract).toContain(contract);
+    }
+    const server = read("apps/tablet/src/app/(tabs)/server.tsx");
+    for (const contract of [
+      "useOrdering",
+      "TablesPanel",
+      "OrderingHeader",
+      "SeatStrip",
+      "MenuToolbar",
+      "MenuItemRow",
+      "CartBar",
+      "verifyManagerApproval",
+      "sendErrorMessage",
+      "approvalErrorMessage",
+      't("tablet.serverEmptyTitle")',
+      't("tablet.seatStrip")',
+      "ordering.offlineBanner",
+      "ordering.pendingQueuedToast",
+      "ordering.sentToast",
+      "ordering.undo",
+    ]) {
+      expect(server, contract).toContain(contract);
+    }
+
+    const e2e = read("tests/e2e/order-send.spec.ts");
+    for (const contract of [
+      "sends a common item in three taps",
+      "enforces modifier rules",
+      "disables 86 items with substitutes",
+      "queues an offline send until reconnect without duplicates",
+      "Envoyer en cuisine",
+      "Confirmer avec l",
+      "PIN du gérant",
+      "pin du gérant non reconnu",
+      "Suggestion : Poulet rôti",
+      "Article épuisé",
+      "En attente de synchronisation",
+      "order.sent",
+    ]) {
+      expect(e2e.toLowerCase(), contract).toContain(contract.toLowerCase());
+    }
+    const integration = read("tests/integration/ordering.test.mjs");
+    for (const contract of [
+      "idempotency_conflict",
+      "idempotency_key_required",
+      "item_86",
+      "allergen_confirmation_required",
+      "manager_approval_required",
+      "order.sent",
+      "order.item.voided",
+      "order.send.undone",
+      "idempotencyKey",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "tablesTitle",
+      "seatAll",
+      "seatShared",
+      "searchPlaceholder",
+      "filterFavorites",
+      "filterRecents",
+      "soldOut",
+      "modifierRequiredSingle",
+      "modifierRequiredRange",
+      "modifierOptionalMax",
+      "allergenTitle",
+      "confirmWithGuest",
+      "managerPinLabel",
+      "pinInvalid",
+      "addAnyway",
+      "chooseElse",
+      "courseSelector",
+      "courseStarter",
+      "courseMain",
+      "courseDessert",
+      "courseDrink",
+      "cartTitle",
+      "sendToKitchen",
+      "sent",
+      "keep",
+      "holdLine",
+      "fireLine",
+      "pendingTitle",
+      "pendingQueuedToast",
+      "pendingFailed",
+      "offlineBanner",
+      "lineSoldOut",
+      "sentToast",
+      "undo",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}:`);
+      expect(en, `en ${key}`).toContain(`${key}:`);
+    }
+  });
+});
