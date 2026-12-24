@@ -50,6 +50,8 @@ export const orderingStorageKeys = {
 
 const ORDERING_REALTIME_EVENTS = [
   "order.sent",
+  "order.item.voided",
+  "check.opened",
   "table.session.opened",
   "table.session.closed",
   "table.state.changed",

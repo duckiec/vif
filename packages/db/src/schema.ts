@@ -1142,11 +1142,25 @@ export const checkSplit = pgTable(
     seat: integer("seat"),
     amountCents: integer("amount_cents").notNull(),
     status: text("status").notNull().default("open"),
+    kind: text("kind").notNull().default("amount"),
+    label: text("label"),
+    subtotalCents: integer("subtotal_cents").notNull().default(0),
+    discountCents: integer("discount_cents").notNull().default(0),
+    gstCents: integer("gst_cents").notNull().default(0),
+    qstCents: integer("qst_cents").notNull().default(0),
+    taxCents: integer("tax_cents").notNull().default(0),
+    serviceChargeCents: integer("service_charge_cents").notNull().default(0),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
   (t) => [
     index("check_split_check_id_idx").on(t.checkId),
+    index("check_split_check_status_idx").on(t.checkId, t.status),
     pgCheck("check_split_amount_non_negative", sql`amount_cents >= 0`),
+    pgCheck(
+      "check_split_breakdown_non_negative",
+      sql`subtotal_cents >= 0 AND discount_cents >= 0 AND gst_cents >= 0 AND qst_cents >= 0 AND tax_cents >= 0 AND service_charge_cents >= 0`,
+    ),
   ],
 );
 

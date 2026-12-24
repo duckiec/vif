@@ -206,9 +206,12 @@ export interface OrderingUndoResult {
   totals: OrderingSendResult["totals"];
 }
 
+export type ManagerApprovalPurpose =
+  "allergen_override" | "void_after_fire" | "apply_discount" | "apply_comp";
+
 export interface OrderingApprovalResult {
   approvalId: string;
-  purpose: "allergen_override";
+  purpose: ManagerApprovalPurpose;
   approverId: string;
   approverName: string;
   approverRole: string;

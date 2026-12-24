@@ -254,11 +254,15 @@ export function TablesPanel({
 export function OrderingHeader({
   table,
   nowMs,
+  checkId,
   onBack,
+  onOpenCheck,
 }: {
   table: OrderingTable;
   nowMs: number;
+  checkId?: string | null;
   onBack: () => void;
+  onOpenCheck?: () => void;
 }) {
   const { t } = useI18n();
   const { colors } = usePreferences();
@@ -304,6 +308,14 @@ export function OrderingHeader({
           {elapsed}
         </Text>
       </View>
+      {checkId && onOpenCheck ? (
+        <HostButton
+          label={t("checks.open")}
+          icon="receipt-outline"
+          variant="secondary"
+          onPress={onOpenCheck}
+        />
+      ) : null}
       {allergyText ? (
         <View
           accessibilityLabel={allergyText}

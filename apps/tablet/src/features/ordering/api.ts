@@ -1,5 +1,6 @@
 import { apiBaseUrl, HostApiError } from "../host/api";
 import type {
+  ManagerApprovalPurpose,
   OrderingApprovalResult,
   OrderingSendPayload,
   OrderingSendResult,
@@ -133,14 +134,14 @@ export async function verifyManagerApproval(
   token: string,
   venueId: string,
   input: {
-    purpose: "allergen_override";
+    purpose: ManagerApprovalPurpose;
     pin: string;
     reason?: string;
     metadata?: Record<string, unknown>;
   },
 ): Promise<OrderingApprovalResult> {
   const body: {
-    purpose: "allergen_override";
+    purpose: ManagerApprovalPurpose;
     pin: string;
     reason?: string;
     metadata?: Record<string, unknown>;

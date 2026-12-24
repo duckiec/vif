@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BootSkeleton } from "../../components/boot-skeleton";
+import { CheckSheet } from "../../components/check/check-sheet";
 import { HostSignIn } from "../../components/host/host-sign-in";
 import { HostButton, InlineNotice } from "../../components/host/primitives";
 import {
@@ -147,6 +148,7 @@ function ServerOrderingView({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MenuFilter>({ kind: "all" });
   const [sheet, setSheet] = useState<OrderingSheetState | null>(null);
+  const [checkId, setCheckId] = useState<string | null>(null);
   const [allergenPending, setAllergenPending] = useState<AllergenPendingState | null>(null);
   const [verifyingApproval, setVerifyingApproval] = useState(false);
   const [approvalError, setApprovalError] = useState<string | null>(null);
@@ -654,7 +656,17 @@ function ServerOrderingView({
         />
       ) : (
         <View style={styles.flex}>
-          <OrderingHeader table={selectedTable} nowMs={nowMs} onBack={handleBack} />
+          <OrderingHeader
+            table={selectedTable}
+            nowMs={nowMs}
+            checkId={selectedTable.checkId}
+            onBack={handleBack}
+            onOpenCheck={() => {
+              if (selectedTable.checkId) {
+                setCheckId(selectedTable.checkId);
+              }
+            }}
+          />
           <SeatStrip
             covers={selectedTable.covers}
             extraSeats={extraSeats}
@@ -774,6 +786,18 @@ function ServerOrderingView({
           table={selectedTable}
           onClose={() => setSheet(null)}
           onSelectSubstitute={handleSelectSubstitute}
+        />
+      ) : null}
+
+      {checkId && !allergenPending ? (
+        <CheckSheet
+          key={checkId}
+          token={session.token}
+          venueId={session.venue.id}
+          checkId={checkId}
+          roles={session.venue.roles}
+          onClose={() => setCheckId(null)}
+          onUnauthorized={onUnauthorized}
         />
       ) : null}
     </View>

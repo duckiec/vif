@@ -5,11 +5,16 @@ import { z } from "zod";
  * authorises a sensitive action and yields a short-lived, single-use approval
  * row tied to the venue and purpose.
  */
-export const APPROVAL_TTL_MS = 10 * 60_000;
+export const APPROVAL_TTL_MS = 5 * 60_000;
 export const APPROVAL_MAX_FAILURES = 5;
 export const APPROVAL_FAILURE_WINDOW_MS = 5 * 60_000;
 
-export const APPROVAL_PURPOSES = ["allergen_override"] as const;
+export const APPROVAL_PURPOSES = [
+  "allergen_override",
+  "void_after_fire",
+  "apply_comp",
+  "apply_discount",
+] as const;
 export type ApprovalPurpose = (typeof APPROVAL_PURPOSES)[number];
 
 export const createApprovalSchema = z

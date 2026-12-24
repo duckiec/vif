@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-015` complete (2026-12-22).
+> **Status:** In progress - `STEP-001` through `STEP-016` complete (2026-12-23).
 > **Current milestone:** M2 - Service Flow.
-> **CURRENT STEP:** `STEP-016 - Check management and splits` (`TODO`).
+> **CURRENT STEP:** `STEP-017 - Kitchen display system` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M2 - Service Flow                   |
-| Completed  | `STEP-001`-`STEP-015` (2026-12-22) |
-| Current    | `STEP-016`                          |
+| Completed  | `STEP-001`-`STEP-016` (2026-12-23) |
+| Current    | `STEP-017`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1365,7 +1365,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 013 | Manager dashboard v1              | M1        |    5 |   1d | 007, 009      | `DONE`        | 2026-12-21 |
 | 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `DONE`        | 2026-12-22 |
 | 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `DONE`        | 2026-12-22 |
-| 016 | Check management and splits       | M2        |    6 |   2d | 015           | `TODO`        | —          |
+| 016 | Check management and splits       | M2        |    6 |   2d | 015           | `DONE`        | 2026-12-23 |
 | 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `TODO`        | —          |
 | 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `TODO`        | —          |
 | 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `TODO`        | —          |
@@ -1838,9 +1838,9 @@ pnpm test:e2e -- order-send
 
 ---
 
-#### STEP-016 — Check management and splits
+#### STEP-016 - Check management and splits
 
-- **Milestone:** M2 · **Week:** 6 · **Estimate:** 2 days · **Depends on:** 015 · **Status:** `TODO`
+- **Milestone:** M2 · **Week:** 6 · **Estimate:** 2 days · **Depends on:** 015 · **Status:** `DONE` · **Started:** 2026-12-22 · **Completed:** 2026-12-23
 
 **Objective:** Handle real-world checks: transfer, merge, split, discount, comp, void, close.
 
@@ -1848,11 +1848,11 @@ pnpm test:e2e -- order-send
 
 **Acceptance criteria:**
 
-- [ ] Split totals equal check total.
-- [ ] Shared items allocate correctly.
-- [ ] Void/comp/discount require reason and role.
-- [ ] Re-open requires manager approval.
-- [ ] Audit trail complete.
+- [x] Split totals equal check total.
+- [x] Shared items allocate correctly.
+- [x] Void/comp/discount require reason and role.
+- [x] Re-open requires manager approval.
+- [x] Audit trail complete.
 
 **Verification:**
 
@@ -1860,6 +1860,8 @@ pnpm test:e2e -- order-send
 pnpm test -- checks
 pnpm test:e2e -- split-check
 ```
+
+**Completed (2026-12-23):** Migration `0009_fantastic_nico_minoru.sql` extends `check_split` with `kind` (default `amount`), `label`, `subtotal_cents`, `discount_cents`, `gst_cents`, `qst_cents`, `tax_cents`, `service_charge_cents`, JSONB `metadata` (split mode, item groups, shared items, weights, sort order), `check_split_check_status_idx`, and the `check_split_breakdown_non_negative` check (still 52 tables). `@vif/domain` owns `packages/domain/src/checks.ts`: largest-remainder allocation (`allocateProportional`, `allocateEqual`), `computeCheckSplits` for seat/item/amount/equal splits with shared-item weights and `seatOverrides` (subtotal, discount, GST, QST, service charge and total allocated so split totals sum to the check total to the cent), discount and comp limits, line totals, and tip presets calculated on the pre-tax subtotal. `ChecksModule` (`apps/api/src/checks/`) exposes authenticated, RLS-scoped, RBAC-checked `GET /v1/venues/:venueId/checks/:checkId` plus `POST .../checks/:checkId/items/:itemId/void`, `POST .../discounts`, `POST .../comps`, `POST .../splits/preview`, `PUT`/`DELETE .../splits`, `POST .../close`, and `POST .../reopen`. Splits validate seat/item/amount/equal inputs, shared weights, item groups and seat overrides, persist kind/label/breakdown/metadata rows, replace or clear open splits, clear open splits after adjustments, and return `409 paid_split_locked` once any split is paid. Manager/owner can apply discounts and comps directly; servers and bartenders obtain a single-use manager PIN approval (`apply_discount`/`apply_comp`, 5-minute approval TTL, purpose and check/order-item metadata binding, atomic consumption) and every action requires a 3-character-or-more reason. Voids after fire require manager approval (`void_after_fire`) while pre-fire (`pending`/`held`) voids use own-order `void_item_before_fire` RBAC; voids mark `void_log`, KDS items/tickets, recalculate totals, audit `order.item.voided`, and publish `order.item.voided`. Close rejects an unpaid balance with `409 balance_outstanding`, closes check/order/session via the repository helper, marks the table dirty, audits `check.closed` with payment references, and publishes `table.state.changed`; reopen is manager-only with a reason, rejects `check_open` or a re-seated table (`table_reseated`), restores check/order/session, returns the table to `bill` with a `check_reopened` state event, preserves payment references, audits `check.reopened`, and publishes `check.opened`. Discounts, comps, splits created/cleared, voids, close and reopen append audits with actor, approver, reason and before/after totals. The tablet `/server` tab adds an `Addition` header action and `CheckSheet`/`AdjustmentSheet`: check summary and items, void/comp actions, seat/item/amount/equal split modes with local <100 ms recomputation, shared-weight steppers, item group selection/creation, amount payer rows and remaining indicator, equal ways stepper, per-split breakdown cards, difference/balanced indicator, undo history, reset/save, close and manager reopen, plus reason presets and inline manager-PIN approval for non-managers; FR/EN `checks.*` keys stay in parity, copy is not hard-coded in JSX, and controls meet the 44 px touch target. Tests: `packages/domain/src/checks.test.ts` (8 unit tests), `apps/tablet/src/features/checks/model.test.ts` (6 unit tests), `tests/integration/checks.test.mjs` (8 API tests covering AT-ORD-07/08/10–14/17/18/20/21), `tests/e2e/split-check.spec.ts` (3 Playwright tests), and STEP-016 smoke contracts.
 
 ---
 
@@ -2731,6 +2733,9 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-22 | Ordering sends use a dedicated idempotency batch (`order_send`) plus request-hash comparison; migration 0008 also adds manager approvals | Existing `order`/`order_item`/`order_item_modifier`/`check`/`kds_ticket` tables remain the source of truth; `order_send` unique `(venue_id, idempotency_key)` plus canonical request hash returns the original batch on retries and `409 idempotency_conflict` for a different body, while `order_item.order_send_id` groups items for the 5-second undo toast (15 s server grace). `kds_ticket`/`kds_ticket_item` rows are created grouped per station+course so STEP-017 can consume them and emit/append bumps | Agent |
 | 2026-12-22 | Manager approvals use a hashed 6-digit PIN on `app_user` and a single-use expiring `approval` row; never a shared password | `POST /v1/venues/:venueId/approvals` checks the PIN with Argon2 against venue owner/manager hashes, throttles 5 failures/5 min, records `approval.granted`/`approval.pin_rejected` audits, and issues a 10-minute approval consumed atomically by severe-allergen sends (metadata binds item/guest/allergens). Reused by STEP-016 for void/comp/discount approvals | Agent |
 | 2026-12-22 | Tablet ordering keeps cart/queue/favorites/recents locally in AsyncStorage and retries offline sends with the same `Idempotency-Key` | No new schema for cart drafts: per-session carts, venue offline queue, favorites/recents and last open session persist locally so reloads/backgrounding restore the cart; offline sends move lines to a pending queue with clock icons, restore on cancel, and flush on `online`/Socket.IO connect/6 s intervals. The server enforces 86 and allergen checks again at send time, and modifier deltas are multiplied by qty in check totals | Agent |
+| 2026-12-23 | Check splits persist breakdowns on `check_split` via migration 0009; paid splits lock check mutations | `check_split` gains `kind`, `label`, per-component cents (`subtotal`, `discount`, `gst`, `qst`, `tax`, `service_charge`) and JSONB `metadata` (mode, item groups, shared items, weights, sort order) plus a status index and non-negative check, keeping 52 tables. `@vif/domain` and the tablet model share largest-remainder allocation so previews recompute locally in <100 ms and saved split totals always sum to the check total; any paid split blocks split/void/comp/discount mutations with `paid_split_locked`, while open splits clear on check adjustments | Agent |
+| 2026-12-23 | Manager approvals for checks use a 5-minute TTL and purpose/metadata binding; owners/managers act directly, servers/bartenders need a PIN | `APPROVAL_TTL_MS` tightens from 10 to 5 minutes and approval purposes add `void_after_fire`, `apply_comp`, and `apply_discount`. Issued approvals bind `checkId` (and `orderItemId` when applicable), must match the requesting actor and purpose, and are consumed atomically in the action transaction; manager/owner roles authorize directly while server/bartender calls require an approval, and pre-fire voids still use own-order `void_item_before_fire` RBAC | Agent |
+| 2026-12-23 | Check close stays gated on settled balance; reopen is manager-only and restores the table to `bill` while preserving payments | `POST .../close` reuses repository `closeCheck`, returns `409 balance_outstanding` until payments equal the total, marks order/session closed and table `dirty`, audits `check.closed` with payment references and publishes `table.state.changed`. `POST .../reopen` requires `reopen_closed_check` plus a ≥3-char reason, rejects `check_open` or a re-seated table (`table_reseated`), restores check/order/session to open, sets the table to `bill` with a `check_reopened` `table_state_event`, audits `check.reopened` with payment references, and publishes `check.opened` | Agent |
 
 **Open decisions**
 

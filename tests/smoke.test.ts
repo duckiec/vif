@@ -3478,3 +3478,334 @@ describe("STEP-015 server ordering app", () => {
     }
   });
 });
+
+describe("STEP-016 check management and splits", () => {
+  it("ships check domain rules, split migration, API lifecycle, approvals, tablet check UI, and tests", () => {
+    for (const file of [
+      "packages/domain/src/checks.ts",
+      "packages/domain/src/checks.test.ts",
+      "packages/db/migrations/0009_fantastic_nico_minoru.sql",
+      "packages/db/migrations/meta/0009_snapshot.json",
+      "apps/api/src/checks/checks.ts",
+      "apps/api/src/checks/checks.service.ts",
+      "apps/api/src/checks/checks.controller.ts",
+      "apps/api/src/checks/checks.module.ts",
+      "apps/tablet/src/features/checks/types.ts",
+      "apps/tablet/src/features/checks/model.ts",
+      "apps/tablet/src/features/checks/model.test.ts",
+      "apps/tablet/src/features/checks/api.ts",
+      "apps/tablet/src/features/checks/use-check.ts",
+      "apps/tablet/src/components/check/check-sheet.tsx",
+      "apps/tablet/src/components/check/adjustment-sheet.tsx",
+      "tests/integration/checks.test.mjs",
+      "tests/e2e/split-check.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of [
+      "check_split_check_status_idx",
+      "check_split_breakdown_non_negative",
+      'kind: text("kind").notNull().default("amount")',
+      'subtotalCents: integer("subtotal_cents").notNull().default(0)',
+      'discountCents: integer("discount_cents").notNull().default(0)',
+      'gstCents: integer("gst_cents").notNull().default(0)',
+      'qstCents: integer("qst_cents").notNull().default(0)',
+      'serviceChargeCents: integer("service_charge_cents").notNull().default(0)',
+      'metadata: jsonb("metadata")',
+    ]) {
+      expect(schema, contract).toContain(contract);
+    }
+    const migration = read("packages/db/migrations/0009_fantastic_nico_minoru.sql");
+    for (const contract of [
+      'ALTER TABLE "check_split" ADD COLUMN "kind"',
+      'ALTER TABLE "check_split" ADD COLUMN "subtotal_cents"',
+      'ALTER TABLE "check_split" ADD COLUMN "discount_cents"',
+      'ALTER TABLE "check_split" ADD COLUMN "gst_cents"',
+      'ALTER TABLE "check_split" ADD COLUMN "qst_cents"',
+      'ALTER TABLE "check_split" ADD COLUMN "service_charge_cents"',
+      'ALTER TABLE "check_split" ADD COLUMN "metadata" jsonb',
+      'CREATE INDEX "check_split_check_status_idx" ON "check_split"',
+      'ADD CONSTRAINT "check_split_breakdown_non_negative" CHECK',
+      "subtotal_cents >= 0 AND discount_cents >= 0",
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+
+    const domain = read("packages/domain/src/checks.ts");
+    for (const contract of [
+      "CHECK_SPLIT_MODES",
+      "MIN_EQUAL_WAYS",
+      "MAX_EQUAL_WAYS",
+      "DISCOUNT_APPROVAL_THRESHOLD_BPS",
+      "TIP_PRESET_BPS",
+      "allocateProportional",
+      "allocateEqual",
+      "computeCheckSplits",
+      "computeDiscountCents",
+      "computeCompCents",
+      "checkLineTotalCents",
+      "calculateTipCents",
+      "tipPresets",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./checks.js"');
+
+    const approvalContracts = read("apps/api/src/approvals/approvals.ts");
+    for (const contract of [
+      "APPROVAL_TTL_MS = 5 * 60_000",
+      "allergen_override",
+      "void_after_fire",
+      "apply_comp",
+      "apply_discount",
+    ]) {
+      expect(approvalContracts, contract).toContain(contract);
+    }
+
+    const controller = read("apps/api/src/checks/checks.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues/:venueId/checks")',
+      '@Get(":checkId")',
+      '@Post(":checkId/items/:itemId/void")',
+      '@Post(":checkId/discounts")',
+      '@Post(":checkId/comps")',
+      '@Post(":checkId/splits/preview")',
+      '@Put(":checkId/splits")',
+      '@Delete(":checkId/splits")',
+      '@Post(":checkId/close")',
+      '@Post(":checkId/reopen")',
+      "AuthGuard",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const checksSchemas = read("apps/api/src/checks/checks.ts");
+    for (const contract of [
+      "voidCheckItemSchema",
+      "applyDiscountSchema",
+      "applyCompSchema",
+      "splitConfigSchema",
+      "reopenCheckSchema",
+    ]) {
+      expect(checksSchemas, contract).toContain(contract);
+    }
+    const service = read("apps/api/src/checks/checks.service.ts");
+    for (const contract of [
+      'policies.assert(actor, "split_check"',
+      'policies.assert(actor, "void_item_before_fire"',
+      'policies.assert(actor, "close_check"',
+      'policies.assert(actor, "reopen_closed_check"',
+      "paid_split_locked",
+      "balance_outstanding",
+      "check_open",
+      "check_closed",
+      "table_reseated",
+      "void_after_fire",
+      "apply_discount",
+      "apply_comp",
+      "consumed_at = now()",
+      "recalculateCheckTotals",
+      "check.splits_created",
+      "check.splits_cleared",
+      "check.discount_applied",
+      "check.comp_applied",
+      "check.closed",
+      "check.reopened",
+      "order.item.voided",
+      "void_log",
+      "kds_ticket_item",
+      "table_state_event",
+      "table.state.changed",
+      'type: "check.opened"',
+      "check_reopened",
+      "paymentRefs",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("ChecksModule");
+
+    const model = read("apps/tablet/src/features/checks/model.ts");
+    for (const contract of [
+      "SPLIT_MODES",
+      "MIN_WAYS",
+      "MAX_WAYS",
+      "allocateProportional",
+      "allocateEqual",
+      "computeTabletSplits",
+      "computeDraftPlan",
+      "defaultSplitDraft",
+      "draftFromSavedSplits",
+      "draftFromDetail",
+      "buildSplitConfigFromDraft",
+      "parseAmountInputCents",
+      "parsePercentInputBps",
+      "isManagerRoles",
+      "pushUndo",
+      "popUndo",
+      "remainingToAllocateCents",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    const api = read("apps/tablet/src/features/checks/api.ts");
+    for (const contract of [
+      "fetchCheckDetail",
+      "voidCheckItemRequest",
+      "applyCheckDiscountRequest",
+      "applyCheckCompRequest",
+      "saveCheckSplitsRequest",
+      "clearCheckSplitsRequest",
+      "closeCheckRequest",
+      "reopenCheckRequest",
+      "/discounts",
+      "/comps",
+      "/splits",
+      "/close",
+      "/reopen",
+    ]) {
+      expect(api, contract).toContain(contract);
+    }
+    const hook = read("apps/tablet/src/features/checks/use-check.ts");
+    for (const contract of [
+      "useCheck",
+      "status === 401",
+      "voidItem",
+      "applyDiscount",
+      "applyComp",
+      "saveSplits",
+      "clearSplits",
+      "closeCheck",
+      "reopenCheck",
+    ]) {
+      expect(hook, contract).toContain(contract);
+    }
+    const sheet = read("apps/tablet/src/components/check/check-sheet.tsx");
+    for (const contract of [
+      "CheckSheet",
+      "AdjustmentSheet",
+      "checks.title",
+      "checks.splitTitle",
+      "splitModeSeat",
+      "splitModeItem",
+      "checks.sharedWeightsTitle",
+      "checks.moveSeatPrev",
+      "checks.createAddition",
+      "checks.amountPayer",
+      "checks.equalWays",
+      "checks.undoAction",
+      "checks.saveSplits",
+      "checks.closeCheck",
+      "checks.reopenCheck",
+      "checks.closeBlocked",
+      "checks.nonFiscalNotice",
+      "checks.reopenManagerOnly",
+    ]) {
+      expect(sheet, contract).toContain(contract);
+    }
+    const adjustment = read("apps/tablet/src/components/check/adjustment-sheet.tsx");
+    for (const contract of [
+      "AdjustmentSheet",
+      "adjustmentErrorText",
+      "verifyManagerApproval",
+      "void_after_fire",
+      "apply_discount",
+      "apply_comp",
+      "checks.voidTitle",
+      "checks.discountTitle",
+      "checks.compTitle",
+      "checks.reasonLabel",
+      "checks.managerPinLabel",
+      "checks.confirm",
+    ]) {
+      expect(adjustment, contract).toContain(contract);
+    }
+    const ordering = read("apps/tablet/src/features/ordering/api.ts");
+    expect(ordering).toContain("ManagerApprovalPurpose");
+    expect(ordering).toContain("metadata");
+    const parts = read("apps/tablet/src/components/ordering/ordering-parts.tsx");
+    expect(parts).toContain("checks.open");
+    const server = read("apps/tablet/src/app/(tabs)/server.tsx");
+    expect(server).toContain("CheckSheet");
+    expect(server).toContain("setCheckId(selectedTable.checkId)");
+    expect(read("apps/tablet/src/features/ordering/use-ordering.ts")).toContain(
+      '"order.item.voided"',
+    );
+
+    const integration = read("tests/integration/checks.test.mjs");
+    for (const contract of [
+      "check_open",
+      "paid_split_locked",
+      "invalid_weights",
+      "amounts_mismatch",
+      "discount_exceeds_subtotal",
+      "balance_outstanding",
+      "check.discount_applied",
+      "check.comp_applied",
+      "check.closed",
+      "check.reopened",
+      "apply_discount",
+      "apply_comp",
+      "void_after_fire",
+      "check_reopened",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/split-check.spec.ts");
+    for (const contract of [
+      "splits by seat, shared weights, moves items with undo",
+      "saves amount/equal splits",
+      "blocks close until settled",
+      "applies discount, void, and comp with reason + manager PIN approval",
+      "manager comps a check to zero, closes it, and reopens it",
+      "PIN du gérant",
+      "Reste à répartir",
+      "Créer les additions",
+      "Rouvrir l’addition",
+      "check.reopened",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "open",
+      "title",
+      "statusOpen",
+      "statusClosed",
+      "nonFiscalNotice",
+      "itemsTitle",
+      "voidItemAria",
+      "compItemAria",
+      "splitTitle",
+      "splitModeSeat",
+      "splitModeItem",
+      "splitModeAmount",
+      "splitModeEqual",
+      "sharedWeightsTitle",
+      "moveSeatPrev",
+      "createAddition",
+      "remaining",
+      "equalWays",
+      "balanced",
+      "undoAction",
+      "saveSplits",
+      "splitsSaved",
+      "discountTitle",
+      "compTitle",
+      "voidTitle",
+      "reasonLabel",
+      "managerPinLabel",
+      "pinInvalid",
+      "closeCheck",
+      "closeBlocked",
+      "reopenCheck",
+      "reopenReasonLabel",
+      "reopenManagerOnly",
+      "paidSplitLocked",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}:`);
+      expect(en, `en ${key}`).toContain(`${key}:`);
+    }
+  });
+});
