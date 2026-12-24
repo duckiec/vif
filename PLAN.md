@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-016` complete (2026-12-23).
+> **Status:** In progress - `STEP-001` through `STEP-017` complete (2026-12-23).
 > **Current milestone:** M2 - Service Flow.
-> **CURRENT STEP:** `STEP-017 - Kitchen display system` (`TODO`).
+> **CURRENT STEP:** `STEP-018 - 86 board and propagation` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M2 - Service Flow                   |
-| Completed  | `STEP-001`-`STEP-016` (2026-12-23) |
-| Current    | `STEP-017`                          |
+| Completed  | `STEP-001`-`STEP-017` (2026-12-23) |
+| Current    | `STEP-018`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1366,7 +1366,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 014 | Real-time layer                   | M1        |    5 |   1d | 004, 007      | `DONE`        | 2026-12-22 |
 | 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `DONE`        | 2026-12-22 |
 | 016 | Check management and splits       | M2        |    6 |   2d | 015           | `DONE`        | 2026-12-23 |
-| 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `TODO`        | —          |
+| 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `DONE`        | 2026-12-23 |
 | 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `TODO`        | —          |
 | 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `TODO`        | —          |
 | 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `TODO`        | —          |
@@ -1866,9 +1866,9 @@ pnpm test:e2e -- split-check
 
 ---
 
-#### STEP-017 — Kitchen display system
+#### STEP-017 - Kitchen display system
 
-- **Milestone:** M2 · **Week:** 7 · **Estimate:** 3 days · **Depends on:** 015 · **Status:** `TODO`
+- **Milestone:** M2 · **Week:** 7 · **Estimate:** 3 days · **Depends on:** 015 · **Status:** `DONE` · **Started:** 2026-12-23 · **Completed:** 2026-12-23
 
 **Objective:** Replace paper tickets with a fast, legible, station-based KDS.
 
@@ -1876,11 +1876,11 @@ pnpm test:e2e -- split-check
 
 **Acceptance criteria:**
 
-- [ ] New ticket appears under 1 second on LAN.
-- [ ] Bump/recall work and are audited.
-- [ ] Allergen flags persist.
-- [ ] Sound can be muted per device.
-- [ ] KDS continues offline via hub.
+- [x] New ticket appears under 1 second on LAN.
+- [x] Bump/recall work and are audited.
+- [x] Allergen flags persist.
+- [x] Sound can be muted per device.
+- [x] KDS continues offline via hub.
 
 **Verification:**
 
@@ -1888,6 +1888,8 @@ pnpm test:e2e -- split-check
 pnpm --filter kds test
 pnpm test:e2e -- kds
 ```
+
+**Completed (2026-12-23):** No migration was needed: the KDS reuses the existing forced-RLS `kds_ticket`, `kds_ticket_item`, `station`, `order_item`, `order_item_modifier`, `guest_allergy`, and `table_session` tables (52 tables, migrations `0000`-`0009` unchanged). `@vif/domain` owns `packages/domain/src/kds.ts` (plus browser-safe `./kds` and `./realtime` subpath exports so the KDS never imports the Node-only auth entry): canonical station resolution (`garde-manger`, `chaud`, `grill`, `patisserie`, `bar`, `pass`) with course/kind fallback, 8/15-minute warning/critical age thresholds and `mm:ss` labels, new/critical chime diffing (one chime per new ticket and one at critical), and all-day quantity/late/critical summaries. Ordering sends now route each line through `resolveKdsStation`, so one ticket is persisted per station + course across cold, hot/grill, bar, and pastry stations. The RBAC matrix adds `view_kds` and `bump_recall_kds` for owner/manager/kitchen_manager/kitchen (server/host/bartender/accountant denied). `KdsModule` (`apps/api/src/kds/`) exposes `GET /v1/venues/:venueId/kds/tickets` (active fired tickets, 30-minute bumped rail, station list, table/covers/guest/server/course, items with modifiers/notes/allergens, guest allergen flags, and all-day counts), `POST .../tickets/:ticketId/bump`, `POST .../tickets/:ticketId/recall`, and `POST .../courses/ready` for expo "Tout prêt"; bump/recall are idempotent, lock the ticket under RLS, audit `order.item.bumped`/`order.item.recalled` with actor/station/table/totals context, publish `order.item.bumped`/`order.item.fired` realtime events, and keep `fired_at` unchanged on recall so timers continue. The full-screen Vite/React KDS pass now ships a persisted kitchen sign-in, 56 px header with line/expo view toggle, station/course filters (station persisted per device), sound mute persisted per device, refresh/sign-out controls, live venue clock, server-time timers, and an all-day footer (quantities, late count, item counts, recall dialog). Line view renders one bold full-state-border ticket card per station/course (fresh/warning/critical borders, icon, age label, 32 px table numbers, 22 px items, modifiers, notes, non-dismissable amber guest-allergen banner, 56 px bump button plus tappable card), newest first at 3/2/1 columns with a 12-ticket cap and overflow count; bump is optimistic (<300 ms) with a 5 s undo toast, and bumped tickets can be reopened from the recall dialog. A Web Audio chime rings on new tickets and once when crossing critical, gated by the persisted device mute; new tickets animate 180 ms (reduced-motion safe). Expo view groups active tables under course columns, shows each station as cooking or ready (using the bumped rail), pins late tables first, and fires all remaining station tickets for a course with one `Tout prêt` action. The pass connects to the STEP-014 Socket.IO gateway with `surface: "kds"`, `lastEventId` replay, and a 5 s fallback refresh; localStorage caches the snapshot, persists queued bump/recall/course-ready ops, replays them on reconnect, and listens on the `vif.kds.hub` BroadcastChannel/`vif-kds-hub-ticket` event so local hub-delivered tickets still appear while the cloud is unreachable with a Hub badge and pending-sync count. FR/EN `kds.*` keys stay in parity, all copy is translated, and the pass uses Pass theme tokens throughout. Tests: `packages/domain/src/kds.test.ts` (4 unit tests), `apps/kds/src/features/kds/model.test.ts` (10 unit tests covering filtering, line/expo grouping, optimistic mutations, hub merge, cache/outbox), `apps/kds/src/lib/chime.test.ts` (2), `apps/kds/src/lib/preferences.test.ts` (4), `tests/integration/kds.test.mjs` (2 API tests covering AT-KDS-01/03/04/05/06/10/11), `tests/e2e/kds.spec.ts` (3 Playwright tests covering AT-KDS-01-12 including offline hub sync), and STEP-017 smoke contracts.
 
 ---
 
@@ -2737,6 +2739,8 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-23 | Check splits persist breakdowns on `check_split` via migration 0009; paid splits lock check mutations | `check_split` gains `kind`, `label`, per-component cents (`subtotal`, `discount`, `gst`, `qst`, `tax`, `service_charge`) and JSONB `metadata` (mode, item groups, shared items, weights, sort order) plus a status index and non-negative check, keeping 52 tables. `@vif/domain` and the tablet model share largest-remainder allocation so previews recompute locally in <100 ms and saved split totals always sum to the check total; any paid split blocks split/void/comp/discount mutations with `paid_split_locked`, while open splits clear on check adjustments | Agent |
 | 2026-12-23 | Manager approvals for checks use a 5-minute TTL and purpose/metadata binding; owners/managers act directly, servers/bartenders need a PIN | `APPROVAL_TTL_MS` tightens from 10 to 5 minutes and approval purposes add `void_after_fire`, `apply_comp`, and `apply_discount`. Issued approvals bind `checkId` (and `orderItemId` when applicable), must match the requesting actor and purpose, and are consumed atomically in the action transaction; manager/owner roles authorize directly while server/bartender calls require an approval, and pre-fire voids still use own-order `void_item_before_fire` RBAC | Agent |
 | 2026-12-23 | Check close stays gated on settled balance; reopen is manager-only and restores the table to `bill` while preserving payments | `POST .../close` reuses repository `closeCheck`, returns `409 balance_outstanding` until payments equal the total, marks order/session closed and table `dirty`, audits `check.closed` with payment references and publishes `table.state.changed`. `POST .../reopen` requires `reopen_closed_check` plus a ≥3-char reason, rejects `check_open` or a re-seated table (`table_reseated`), restores check/order/session to open, sets the table to `bill` with a `check_reopened` `table_state_event`, audits `check.reopened` with payment references, and publishes `check.opened` | Agent |
+| 2026-12-23 | KDS reuses existing `kds_ticket`/`kds_ticket_item` tables with no migration and adds `view_kds`/`bump_recall_kds` RBAC actions | `KdsModule` reads the core schema under RLS and exposes ticket snapshot, idempotent bump/recall, and expo course-ready endpoints; ordering sends route lines through domain `resolveKdsStation` so tickets group per station+course. Bump/recall audit `order.item.bumped`/`order.item.recalled` and publish `order.item.bumped`/`order.item.fired`; recall keeps `fired_at` so timers continue. Owner/manager/kitchen_manager/kitchen can operate the pass; front-of-house and accountant roles are denied | Agent |
+| 2026-12-23 | KDS browser remains offline-first through a cached snapshot, durable outbox, and a hub bridge channel while the full LAN hub appliance lands in STEP-020 | The KDS stores snapshots and queued bump/recall/course-ready ops in localStorage, reconciles with Socket.IO `lastEventId` replay/refresh, and shows Hub/pending badges while offline. Hub-delivered tickets enter over the `vif.kds.hub` BroadcastChannel or `vif-kds-hub-ticket` event and are deduped when cloud state returns; `@vif/domain` adds browser-safe `./kds` and `./realtime` subpaths so Vite never pulls Node-only auth crypto into the browser bundle | Agent |
 
 **Open decisions**
 

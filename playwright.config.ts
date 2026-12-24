@@ -40,5 +40,15 @@ export default defineConfig({
         EXPO_PUBLIC_API_URL: "http://127.0.0.1:3001",
       },
     },
+    {
+      command: "pnpm --filter kds dev",
+      url: "http://localhost:5174",
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+      env: {
+        CI: "1",
+        VITE_API_URL: "http://127.0.0.1:3001",
+      },
+    },
   ],
 });

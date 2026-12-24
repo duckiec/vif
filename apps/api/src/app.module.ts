@@ -9,6 +9,7 @@ import { FloorsModule } from "./floors/floors.module.js";
 import { GuestsModule } from "./guests/guests.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { HostBoardModule } from "./host-board/host-board.module.js";
+import { KdsModule } from "./kds/kds.module.js";
 import { MenusModule } from "./menus/menus.module.js";
 import { ObservabilityController } from "./observability/observability.controller.js";
 import { OrderingModule } from "./ordering/ordering.module.js";
@@ -34,6 +35,7 @@ import { ReservationsModule } from "./reservations/reservations.module.js";
     ApprovalsModule,
     OrderingModule,
     ChecksModule,
+    KdsModule,
     HealthModule,
   ],
   controllers: [ObservabilityController],

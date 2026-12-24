@@ -8,16 +8,19 @@
     "dev": "pnpm --filter @vif/i18n build && pnpm --filter @vif/ui build && vite --port 5174",
     "build": "pnpm --filter @vif/i18n build && pnpm --filter @vif/ui build && tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview --port 4174",
+    "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\""
   },
   "dependencies": {
+    "@vif/domain": "workspace:*",
     "@vif/i18n": "workspace:*",
     "@vif/ui": "workspace:*",
     "lucide-react": "1.92.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router-dom": "7.18.8"
+    "react-router-dom": "7.18.8",
+    "socket.io-client": "4.8.4"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
@@ -25,6 +28,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "tailwindcss": "4.3.5",
-    "vite": "8.4.4"
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   }
 }

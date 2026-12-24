@@ -3809,3 +3809,338 @@ describe("STEP-016 check management and splits", () => {
     }
   });
 });
+
+describe("STEP-017 kitchen display system", () => {
+  it("ships KDS rules, ticket API, hub/offline pass client, sound/station persistence, and tests", () => {
+    for (const file of [
+      "packages/domain/src/kds.ts",
+      "packages/domain/src/kds.test.ts",
+      "apps/api/src/kds/kds.ts",
+      "apps/api/src/kds/kds.service.ts",
+      "apps/api/src/kds/kds.controller.ts",
+      "apps/api/src/kds/kds.module.ts",
+      "apps/kds/vitest.config.ts",
+      "apps/kds/src/features/kds/types.ts",
+      "apps/kds/src/features/kds/api.ts",
+      "apps/kds/src/features/kds/model.ts",
+      "apps/kds/src/features/kds/model.test.ts",
+      "apps/kds/src/features/kds/offline.ts",
+      "apps/kds/src/features/kds/session.ts",
+      "apps/kds/src/features/kds/labels.ts",
+      "apps/kds/src/features/kds/use-kds.ts",
+      "apps/kds/src/features/kds/realtime.ts",
+      "apps/kds/src/components/kds/ticket-card.tsx",
+      "apps/kds/src/components/kds/expo-view.tsx",
+      "apps/kds/src/components/kds/kds-sign-in.tsx",
+      "apps/kds/src/components/pass-shell.tsx",
+      "apps/kds/src/lib/chime.ts",
+      "apps/kds/src/lib/chime.test.ts",
+      "tests/integration/kds.test.mjs",
+      "tests/e2e/kds.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const domain = read("packages/domain/src/kds.ts");
+    for (const contract of [
+      "KDS_STATIONS",
+      "KDS_WARNING_MINUTES = 8",
+      "KDS_CRITICAL_MINUTES = 15",
+      "KDS_MAX_VISIBLE_TICKETS = 12",
+      "canonicalKdsStation",
+      "fallbackKdsStation",
+      "resolveKdsStation",
+      "kdsTicketAge",
+      "formatKdsElapsed",
+      "kdsChimeEvents",
+      "summarizeKdsTickets",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./kds.js"');
+    expect(read("packages/domain/package.json")).toContain('"./kds":');
+    expect(read("packages/domain/package.json")).toContain('"./dist/kds.js"');
+
+    const rbac = read("packages/domain/src/rbac.ts");
+    for (const contract of ["view_kds", "bump_recall_kds", 'kitchen_manager: "allow"']) {
+      expect(rbac, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/ordering/ordering.service.ts")).toContain("resolveKdsStation");
+
+    expect(read("apps/api/src/app.module.ts")).toContain("KdsModule");
+    const controller = read("apps/api/src/kds/kds.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues/:venueId/kds")',
+      '@Get("tickets")',
+      '@Post("tickets/:ticketId/bump")',
+      '@Post("tickets/:ticketId/recall")',
+      '@Post("courses/ready")',
+      "AuthGuard",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/kds/kds.ts")).toContain("kdsCourseReadySchema");
+    const service = read("apps/api/src/kds/kds.service.ts");
+    for (const contract of [
+      'policies.assert(actor, "view_kds"',
+      'policies.assert(actor, "bump_recall_kds"',
+      "loadSnapshot",
+      "summarizeKdsTickets",
+      "canonicalKdsStation",
+      "canonicalAllergen",
+      "guest_allergies",
+      "kds_ticket_item",
+      "for update of kt",
+      "order.item.bumped",
+      "order.item.recalled",
+      "order.item.fired",
+      "ticket_not_fired",
+      "ticket_not_bumped",
+      "bumpLockedTicket",
+      "recallLockedTicket",
+      "bumpCourse",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+
+    const packageJson = read("apps/kds/package.json");
+    for (const contract of [
+      '"test": "vitest run --config vitest.config.ts"',
+      '"socket.io-client": "4.8.4"',
+      '"vitest": "5.1.2"',
+      '"@vif/domain": "workspace:*"',
+    ]) {
+      expect(packageJson, contract).toContain(contract);
+    }
+    const preferences = read("apps/kds/src/lib/preferences.ts");
+    for (const contract of [
+      "kdsStationStorageKey",
+      "kdsViewStorageKey",
+      "kdsSessionStorageKey",
+      "readStoredStation",
+      "stationStorageValue",
+      "readStoredSoundEnabled",
+      "soundStorageValue",
+    ]) {
+      expect(preferences, contract).toContain(contract);
+    }
+    const chime = read("apps/kds/src/lib/chime.ts");
+    for (const contract of [
+      "createKdsChime",
+      "AudioContext",
+      "exponentialRampToValueAtTime",
+      '"new"',
+      '"critical"',
+    ]) {
+      expect(chime, contract).toContain(contract);
+    }
+    const model = read("apps/kds/src/features/kds/model.ts");
+    for (const contract of [
+      "buildLineView",
+      "filterKdsTickets",
+      "sortLineTickets",
+      "recallTickets",
+      "buildExpoColumns",
+      "withBumpedTicket",
+      "withRecalledTicket",
+      "withBumpedCourse",
+      "withHubTicket",
+      "selectStationOptions",
+      "ticketsAllDay",
+      "KDS_MAX_VISIBLE_TICKETS",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    const offline = read("apps/kds/src/features/kds/offline.ts");
+    for (const contract of [
+      "parseStoredSnapshot",
+      "parseStoredOps",
+      "applyPendingOps",
+      "mergeHubSnapshot",
+      "kdsSnapshotCacheKey",
+      "kdsOutboxKey",
+    ]) {
+      expect(offline, contract).toContain(contract);
+    }
+    const api = read("apps/kds/src/features/kds/api.ts");
+    for (const contract of [
+      "signInKds",
+      "signOutKds",
+      "fetchKdsSnapshot",
+      "bumpKdsTicket",
+      "recallKdsTicket",
+      "fireKdsCourse",
+      "KdsApiError",
+      "KDS_ROLES",
+    ]) {
+      expect(api, contract).toContain(contract);
+    }
+    const hook = read("apps/kds/src/features/kds/use-kds.ts");
+    for (const contract of [
+      "useKds",
+      "KDS_HUB_CHANNEL",
+      "vif-kds-hub-ticket",
+      "BroadcastChannel",
+      "flushOutbox",
+      "queueOperation",
+      "withBumpedTicket",
+      "withRecalledTicket",
+      "withBumpedCourse",
+      "kdsChimeEvents",
+      "createKdsChime",
+      "realtime.ready",
+      "realtime.replay",
+      "lastEventId",
+      "order.item.bumped",
+      "order.item.fired",
+      "guest.updated",
+      "host_board.updated",
+      "syncState",
+      "pendingCount",
+    ]) {
+      expect(hook, contract).toContain(contract);
+    }
+    const realtime = read("apps/kds/src/features/kds/realtime.ts");
+    for (const contract of [
+      "connectKdsRealtime",
+      'surface: "kds"',
+      "RECONNECT_BASE_DELAY_MS",
+      "RECONNECT_MAX_DELAY_MS",
+      "reconnectionAttempts: Infinity",
+    ]) {
+      expect(realtime, contract).toContain(contract);
+    }
+    const session = read("apps/kds/src/features/kds/session.ts");
+    for (const contract of [
+      "parseStoredSession",
+      "readStoredSession",
+      "writeStoredSession",
+      "clearStoredSession",
+    ]) {
+      expect(session, contract).toContain(contract);
+    }
+    const card = read("apps/kds/src/components/kds/ticket-card.tsx");
+    for (const contract of [
+      "TicketCard",
+      "kdsTicketAge",
+      "kds-ticket-enter",
+      "kds.criticalLabel",
+      "kds.allergenBanner",
+      "kds.allergenSeverity",
+      "kds.bumpAria",
+      "kds.ticketAria",
+      "data-tone",
+      "Button",
+    ]) {
+      expect(card, contract).toContain(contract);
+    }
+    const expo = read("apps/kds/src/components/kds/expo-view.tsx");
+    for (const contract of [
+      "ExpoView",
+      "buildExpoColumns",
+      "kds.allReady",
+      "kds.allReadyAria",
+      "kds.stationStatusAria",
+      "kds.stationReady",
+      "kds.stationFired",
+      "kds.expoHeading",
+    ]) {
+      expect(expo, contract).toContain(contract);
+    }
+    const signIn = read("apps/kds/src/components/kds/kds-sign-in.tsx");
+    for (const contract of ["KdsSignIn", "signInKds", "auth.loginTitle", "kds.signInForbidden"]) {
+      expect(signIn, contract).toContain(contract);
+    }
+    const shell = read("apps/kds/src/components/pass-shell.tsx");
+    for (const contract of [
+      "PassShell",
+      "useKds",
+      "TicketCard",
+      "ExpoView",
+      "KdsSignIn",
+      "SegmentedControl",
+      "Select",
+      "LocaleSwitcher",
+      "StatusDot",
+      "PassSkeleton",
+      "ToastProvider",
+      "kds-hub-badge",
+      "kds-pending-sync",
+      "kds.hubBadge",
+      "kds.hubAria",
+      "kds.connection",
+      "kds.cloudOffline",
+      "kds.pendingSync",
+      "kds.allDay",
+      "kds.recall",
+      "kds.signOut",
+    ]) {
+      expect(shell, contract).toContain(contract);
+    }
+    const css = read("apps/kds/src/index.css");
+    expect(css).toContain("kds-ticket-in");
+    expect(css).toContain("prefers-reduced-motion");
+
+    const integration = read("tests/integration/kds.test.mjs");
+    for (const contract of [
+      "AT-KDS-01/05/06",
+      "AT-KDS-03/04/10/11",
+      "order.item.bumped",
+      "order.item.recalled",
+      "order.item.fired",
+      "guestAllergens",
+      "allDay",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/kds.spec.ts");
+    for (const contract of [
+      "AT-KDS-01/02/03/04/05/06/07/08/12",
+      "AT-KDS-09",
+      "AT-KDS-10",
+      "vif-kds-hub-ticket",
+      "kds-hub-badge",
+      "Bumper le billet",
+      "Tout prêt",
+      "Critique",
+      "en attente",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "stationPass",
+      "courseDrink",
+      "signOut",
+      "hubBadge",
+      "cloudOffline",
+      "pendingSync",
+      "allergenBanner",
+      "allergenCrustaceans",
+      "severitySevere",
+      "bump",
+      "bumpAria",
+      "bumpedToast",
+      "recall",
+      "recallTitle",
+      "recallBody",
+      "recallAria",
+      "expoHeading",
+      "allReady",
+      "allReadyAria",
+      "stationReady",
+      "stationFired",
+      "stationStatusAria",
+      "allDayAria",
+      "warningLabel",
+      "criticalLabel",
+      "hiddenTickets",
+      "notifications",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}:`);
+      expect(en, `en ${key}`).toContain(`${key}:`);
+    }
+  });
+});

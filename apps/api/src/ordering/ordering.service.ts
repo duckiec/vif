@@ -12,6 +12,7 @@ import {
   orderLineAllergens,
   orderLineUnitPriceCents,
   requiresManagerApproval,
+  resolveKdsStation,
   stableStringify,
   validateOrderingModifiers,
 } from "@vif/domain";
@@ -1324,9 +1325,17 @@ export class OrderingService {
               ],
             );
           }
+          const itemKind =
+            line.item.metadata && typeof line.item.metadata.kind === "string"
+              ? line.item.metadata.kind
+              : null;
           insertedItems.push({
             orderItemId,
-            station: line.item.station_name ?? "pass",
+            station: resolveKdsStation({
+              stationName: line.item.station_name,
+              course: line.input.course,
+              kind: itemKind,
+            }),
             stationId: line.item.station_id,
             course: line.input.course,
             notes: line.notes,

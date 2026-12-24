@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   kdsLocaleStorageKey,
   kdsSoundStorageKey,
+  kdsStationStorageKey,
+  kdsViewStorageKey,
   readStoredLocale,
   readStoredSoundEnabled,
+  readStoredStation,
+  readStoredView,
   type StorageLike,
   soundStorageValue,
+  stationStorageValue,
+  viewStorageValue,
 } from "./preferences.js";
 
 function storageWith(entries: Record<string, string>): StorageLike {
@@ -40,5 +46,20 @@ describe("KDS device preferences", () => {
     expect(readStoredSoundEnabled(null)).toBe(true);
     expect(soundStorageValue(true)).toBe("on");
     expect(soundStorageValue(false)).toBe("off");
+  });
+
+  it("persists station and view filters per device", () => {
+    expect(readStoredStation(storageWith({}))).toBe("all");
+    expect(readStoredStation(null)).toBe("all");
+    expect(readStoredStation(storageWith({ [kdsStationStorageKey]: "chaud" }))).toBe("chaud");
+    expect(readStoredStation(storageWith({ [kdsStationStorageKey]: "custom" }))).toBe("all");
+    expect(stationStorageValue("bar")).toBe("bar");
+    expect(stationStorageValue("unknown")).toBe("all");
+
+    expect(readStoredView(storageWith({}))).toBe("line");
+    expect(readStoredView(storageWith({ [kdsViewStorageKey]: "expo" }))).toBe("expo");
+    expect(readStoredView(storageWith({ [kdsViewStorageKey]: "other" }))).toBe("line");
+    expect(viewStorageValue("expo")).toBe("expo");
+    expect(viewStorageValue("line")).toBe("line");
   });
 });
