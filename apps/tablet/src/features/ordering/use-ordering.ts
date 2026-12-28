@@ -2,6 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HostApiError, isNetworkError } from "../host/api";
 import { connectVenueRealtime, type RealtimePresenceViewer } from "../realtime/client";
+import { fetchTabletSyncStatus } from "../sync/api";
+import { orderingSnapshotCacheKey, parseCachedOrderingSnapshot } from "../sync/model";
 import { fetchOrdering, sendOrderRequest, undoOrderSendRequest } from "./api";
 import {
   addCartLine,
@@ -46,6 +48,7 @@ export const orderingStorageKeys = {
   queue: (venueId: string) => `${ORDERING_STORAGE_PREFIX}.queue.${venueId}`,
   prefs: (venueId: string) => `${ORDERING_STORAGE_PREFIX}.prefs.${venueId}`,
   session: (venueId: string) => `${ORDERING_STORAGE_PREFIX}.session.${venueId}`,
+  snapshot: (venueId: string) => orderingSnapshotCacheKey(venueId),
 };
 
 const ORDERING_REALTIME_EVENTS = [
@@ -157,6 +160,8 @@ export interface UseOrderingResult {
   loading: boolean;
   loadError: HostApiError | null;
   syncState: OrderingSyncState;
+  conflictCount: number;
+  lastSyncAt: string | null;
   presence: RealtimePresenceViewer[];
   updatePresence: (patch: OrderingPresenceUpdate) => void;
   refresh: () => Promise<void>;
@@ -219,6 +224,8 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const [loadError, setLoadError] = useState<HostApiError | null>(null);
   const [syncState, setSyncState] = useState<OrderingSyncState>("syncing");
+  const [conflictCount, setConflictCount] = useState(0);
+  const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
   const [presence, setPresence] = useState<RealtimePresenceViewer[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [carts, setCarts] = useState<Record<string, OrderingCartLine[]>>({});
@@ -240,6 +247,7 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
   const unauthorizedRef = useRef(onUnauthorized);
   const lastUnauthorizedRef = useRef(false);
   const socketRef = useRef<ReturnType<typeof connectVenueRealtime> | null>(null);
+  const conflictCountRef = useRef(0);
   const presencePatchRef = useRef<OrderingPresenceUpdate>({});
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -252,13 +260,20 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
     };
   }, []);
 
-  const applySnapshot = useCallback((next: OrderingSnapshot): void => {
-    snapshotRef.current = next;
-    setSnapshot(next);
-    setLoadError(null);
-    setSnapshotLoading(false);
-    lastUnauthorizedRef.current = false;
-  }, []);
+  const applySnapshot = useCallback(
+    (next: OrderingSnapshot): void => {
+      snapshotRef.current = next;
+      setSnapshot(next);
+      setLoadError(null);
+      setSnapshotLoading(false);
+      setLastSyncAt(next.serverTime);
+      lastUnauthorizedRef.current = false;
+      void AsyncStorage.setItem(orderingStorageKeys.snapshot(venueId), JSON.stringify(next)).catch(
+        () => {},
+      );
+    },
+    [venueId],
+  );
 
   const refreshSnapshot = useCallback(async (): Promise<void> => {
     const seq = requestSeqRef.current + 1;
@@ -271,7 +286,7 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
       appliedSeqRef.current = seq;
       applySnapshot(next);
       if (!sendingRef.current && !flushingRef.current) {
-        setSyncState("online");
+        setSyncState(conflictCountRef.current > 0 ? "conflict" : "online");
       }
     } catch (error) {
       if (!mountedRef.current) {
@@ -295,6 +310,47 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
       setSnapshotLoading(false);
     }
   }, [applySnapshot, token, venueId]);
+
+  const refreshSyncStatus = useCallback(async (): Promise<void> => {
+    try {
+      const status = await fetchTabletSyncStatus(token, venueId);
+      if (!mountedRef.current) {
+        return;
+      }
+      conflictCountRef.current = status.openConflicts;
+      setConflictCount(status.openConflicts);
+      if (status.lastSyncAt) {
+        setLastSyncAt(status.lastSyncAt);
+      }
+      const online = typeof navigator === "undefined" || navigator.onLine !== false;
+      setSyncState((current) => {
+        if (current === "offline" && !online) {
+          return "offline";
+        }
+        if (conflictCountRef.current > 0) {
+          return "conflict";
+        }
+        if (current === "conflict" || current === "offline") {
+          return "online";
+        }
+        return current;
+      });
+    } catch (error) {
+      if (!mountedRef.current) {
+        return;
+      }
+      if (error instanceof HostApiError) {
+        if (error.status === 401) {
+          if (!lastUnauthorizedRef.current) {
+            lastUnauthorizedRef.current = true;
+            unauthorizedRef.current();
+          }
+        } else if (isNetworkError(error)) {
+          setSyncState("offline");
+        }
+      }
+    }
+  }, [token, venueId]);
 
   const scheduleRefresh = useCallback((): void => {
     if (refreshTimerRef.current) {
@@ -420,17 +476,22 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
           }
         }
       }
+      if (!networkFailed && mountedRef.current) {
+        await refreshSyncStatus();
+      }
     } finally {
       flushingRef.current = false;
       if (mountedRef.current) {
         if (networkFailed) {
           setSyncState("offline");
+        } else if (conflictCountRef.current > 0) {
+          setSyncState("conflict");
         } else if (!sendingRef.current) {
           setSyncState("online");
         }
       }
     }
-  }, [addRecents, setQueueState, token, venueId]);
+  }, [addRecents, refreshSyncStatus, setQueueState, token, venueId]);
 
   // Storage hydration for the venue: carts per session, offline queue, favorites/recents, last table.
   useEffect(() => {
@@ -501,14 +562,42 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
 
   // Initial snapshot + periodic refresh while the socket is down.
   useEffect(() => {
+    let active = true;
     snapshotRef.current = null;
     setSnapshot(null);
     setSnapshotLoading(true);
     setLoadError(null);
     setSyncState("syncing");
     setPresence([]);
-    void refreshSnapshot();
-  }, [refreshSnapshot]);
+    void (async () => {
+      const raw = await AsyncStorage.getItem(orderingStorageKeys.snapshot(venueId)).catch(
+        () => null,
+      );
+      if (!active) {
+        return;
+      }
+      const cached = parseCachedOrderingSnapshot(raw);
+      if (cached) {
+        snapshotRef.current = cached;
+        setSnapshot(cached);
+        setSnapshotLoading(false);
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          setSyncState("offline");
+        }
+      }
+      if (typeof navigator === "undefined" || navigator.onLine !== false) {
+        await refreshSnapshot();
+      } else if (!cached) {
+        setSnapshotLoading(false);
+      }
+      if (active) {
+        void refreshSyncStatus();
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [refreshSnapshot, refreshSyncStatus, venueId]);
 
   // Realtime socket: refresh on ordering/menu/guest/86 events and flush queued sends on reconnect.
   useEffect(() => {
@@ -530,13 +619,20 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
     };
     socket.on("connect", () => {
       if (mountedRef.current) {
-        setSyncState(sendingRef.current || flushingRef.current ? "syncing" : "online");
+        setSyncState(
+          sendingRef.current || flushingRef.current
+            ? "syncing"
+            : conflictCountRef.current > 0
+              ? "conflict"
+              : "online",
+        );
         if (Object.keys(presencePatchRef.current).length > 0) {
           socket.emit("presence.update", presencePatchRef.current);
         }
       }
       scheduleRefresh();
       void flushQueue();
+      void refreshSyncStatus();
     });
     socket.on("disconnect", () => {
       if (mountedRef.current) {
@@ -563,6 +659,7 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
       }
       scheduleRefresh();
       void flushQueue();
+      void refreshSyncStatus();
     });
     socket.on("presence.updated", (payload: unknown) => {
       if (isRecord(payload) && Array.isArray(payload.viewers)) {
@@ -576,13 +673,21 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
     const handleOnline = (): void => {
       scheduleRefresh();
       void flushQueue();
+      void refreshSyncStatus();
+    };
+    const handleOffline = (): void => {
+      if (mountedRef.current) {
+        setSyncState("offline");
+      }
     };
     if (typeof window !== "undefined") {
       window.addEventListener("online", handleOnline);
+      window.addEventListener("offline", handleOffline);
     }
     const fallbackTimer = setInterval(() => {
       if (!socket.connected) {
         void refreshSnapshot();
+        void refreshSyncStatus();
       }
     }, 10_000);
     const queueTimer = setInterval(() => {
@@ -590,16 +695,24 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
         void flushQueue();
       }
     }, 6_000);
+    const syncStatusTimer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
+      void refreshSyncStatus();
+    }, 15_000);
 
     return () => {
       clearInterval(fallbackTimer);
       clearInterval(queueTimer);
+      clearInterval(syncStatusTimer);
       if (refreshTimerRef.current) {
         clearTimeout(refreshTimerRef.current);
         refreshTimerRef.current = null;
       }
       if (typeof window !== "undefined") {
         window.removeEventListener("online", handleOnline);
+        window.removeEventListener("offline", handleOffline);
       }
       socket.removeAllListeners();
       socket.disconnect();
@@ -607,7 +720,7 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
         socketRef.current = null;
       }
     };
-  }, [flushQueue, refreshSnapshot, scheduleRefresh, token, venueId]);
+  }, [flushQueue, refreshSnapshot, refreshSyncStatus, scheduleRefresh, token, venueId]);
 
   // Drop a restored session if the table closed since the last visit.
   useEffect(() => {
@@ -803,7 +916,7 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
         return { status: "sent", result, lines: sendable, sessionId };
       }
       addRecents(result.items.map((item) => item.menuItemId));
-      setSyncState("online");
+      setSyncState(conflictCountRef.current > 0 ? "conflict" : "online");
       return { status: "sent", result, lines: sendable, sessionId };
     } catch (error) {
       if (!mountedRef.current) {
@@ -845,7 +958,7 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
       ) {
         void refreshSnapshot();
       }
-      setSyncState("online");
+      setSyncState(conflictCountRef.current > 0 ? "conflict" : "online");
       return { status: "error", error: apiError, lines: sendable, sessionId };
     } finally {
       sendingRef.current = false;
@@ -858,7 +971,8 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
   const retryQueued = useCallback(async (): Promise<void> => {
     setQueueState((current) => current.map((entry) => ({ ...entry, lastError: null })));
     await flushQueue();
-  }, [flushQueue, setQueueState]);
+    await refreshSyncStatus();
+  }, [flushQueue, refreshSyncStatus, setQueueState]);
 
   const undoLastSend = useCallback<UseOrderingResult["undoLastSend"]>(
     async (input) => {
@@ -890,10 +1004,14 @@ export function useOrdering(options: UseOrderingOptions): UseOrderingResult {
     loading: snapshotLoading || !hydrated,
     loadError,
     syncState,
+    conflictCount,
+    lastSyncAt,
     presence,
     updatePresence,
     refresh: async () => {
+      await flushQueue();
       await refreshSnapshot();
+      await refreshSyncStatus();
     },
     selectedSessionId,
     selectedTable,

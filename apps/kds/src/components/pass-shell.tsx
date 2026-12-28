@@ -355,12 +355,21 @@ function KdsWorkspace({
   const clockLabel = `${t("kds.clockLabel")} ${clockTime}`;
   const soldOutItems = snapshot?.items86 ?? [];
   const syncOffline = kds.syncState === "offline";
-  const syncTone = syncOffline ? "amber" : kds.syncState === "syncing" ? "stone" : "moss";
-  const syncLabel = syncOffline
-    ? t("kds.cloudOffline")
-    : kds.syncState === "syncing"
-      ? t("kds.syncing")
-      : t("kds.connection");
+  const syncConflict = kds.syncState === "conflict";
+  const syncTone = syncConflict
+    ? "red"
+    : syncOffline
+      ? "amber"
+      : kds.syncState === "syncing"
+        ? "stone"
+        : "moss";
+  const syncLabel = syncConflict
+    ? t("kds.conflict")
+    : syncOffline
+      ? t("kds.cloudOffline")
+      : kds.syncState === "syncing"
+        ? t("kds.syncing")
+        : t("kds.connection");
 
   return (
     <div className="flex h-dvh min-h-dvh flex-col overflow-hidden bg-canvas text-ink">
@@ -439,13 +448,24 @@ function KdsWorkspace({
           pulse={kds.syncState === "syncing"}
           className="shrink-0"
           icon={
-            syncOffline ? (
+            syncConflict ? (
+              <TriangleAlert className="size-icon-md" strokeWidth={1.75} aria-hidden="true" />
+            ) : syncOffline ? (
               <WifiOff className="size-icon-md" strokeWidth={1.75} aria-hidden="true" />
             ) : (
               <Wifi className="size-icon-md" strokeWidth={1.75} aria-hidden="true" />
             )
           }
         />
+
+        {kds.conflictCount > 0 ? (
+          <span
+            data-testid="kds-conflict-count"
+            className="vif-tabular shrink-0 text-xs font-semibold text-red"
+          >
+            {t("sync.conflictCount", { count: kds.conflictCount })}
+          </span>
+        ) : null}
 
         {kds.pendingCount > 0 ? (
           <span

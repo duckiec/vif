@@ -218,7 +218,7 @@ export interface OrderingApprovalResult {
   expiresAt: string;
 }
 
-export type OrderingSyncState = "online" | "syncing" | "offline";
+export type OrderingSyncState = "online" | "syncing" | "offline" | "conflict";
 
 export type MenuFilter =
   | { kind: "all" }

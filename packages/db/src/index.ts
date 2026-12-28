@@ -1,6 +1,7 @@
 export * from "./client.js";
 export * from "./env.js";
 export * from "./migrate.js";
+export * from "./powersync.js";
 export * from "./repositories/index.js";
 export * from "./rls.js";
 export * from "./schema.js";

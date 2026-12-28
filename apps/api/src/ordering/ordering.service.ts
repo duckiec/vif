@@ -1461,6 +1461,25 @@ export class OrderingService {
           },
           meta,
         });
+        await client.query(
+          `insert into sync_outbox
+             (id, tenant_id, venue_id, aggregate_type, aggregate_id, event_type, payload,
+              payload_hash, idempotency_key, status, attempts, max_attempts, origin, response,
+              next_attempt_at, synced_at, updated_at)
+           values ($1, $2, $3, 'order', $4, 'order.sent', $5::jsonb, $6, $7, 'synced', 1, 6,
+                   'server', $8::jsonb, now(), now(), now())
+           on conflict (venue_id, idempotency_key) do nothing`,
+          [
+            newId("sbo"),
+            actor.tenantId,
+            venueId,
+            orderRow.id,
+            JSON.stringify(input),
+            requestHash,
+            idempotencyKey,
+            JSON.stringify(loaded),
+          ],
+        );
         return loaded;
       },
     );

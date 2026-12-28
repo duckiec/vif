@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-018` complete (2026-12-28).
+> **Status:** In progress - `STEP-001` through `STEP-019` complete (2026-12-28).
 > **Current milestone:** M2 - Service Flow.
-> **CURRENT STEP:** `STEP-019 - Offline-first sync` (`TODO`).
+> **CURRENT STEP:** `STEP-020 - Venue Hub` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M2 - Service Flow                   |
-| Completed  | `STEP-001`-`STEP-018` (2026-12-28) |
-| Current    | `STEP-019`                          |
+| Completed  | `STEP-001`-`STEP-019` (2026-12-28) |
+| Current    | `STEP-020`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1368,7 +1368,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 016 | Check management and splits       | M2        |    6 |   2d | 015           | `DONE`        | 2026-12-23 |
 | 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `DONE`        | 2026-12-23 |
 | 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `DONE`        | 2026-12-28  |
-| 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `TODO`        | —          |
+| 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `DONE`        | 2026-12-28  |
 | 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `TODO`        | —          |
 | 021 | Printing                          | M3        |    9 |   2d | 020           | `TODO`        | —          |
 | 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `TODO`        | —          |
@@ -1924,7 +1924,7 @@ pnpm test:e2e -- 86-propagation
 
 #### STEP-019 — Offline-first sync
 
-- **Milestone:** M2 · **Week:** 8 · **Estimate:** 3 days · **Depends on:** 014, 015 · **Status:** `TODO`
+- **Milestone:** M2 · **Week:** 8 · **Estimate:** 3 days · **Depends on:** 014, 015 · **Status:** `DONE` · **Started:** 2026-12-28 · **Completed:** 2026-12-28
 
 **Objective:** Keep service running through WAN outages without duplicates or lost orders.
 
@@ -1932,11 +1932,11 @@ pnpm test:e2e -- 86-propagation
 
 **Acceptance criteria:**
 
-- [ ] 30-minute WAN outage: orders continue.
-- [ ] Sync restores without duplicates.
-- [ ] Conflicts are logged and visible.
-- [ ] UI shows online/syncing/offline/conflict.
-- [ ] Server-authoritative domains protected.
+- [x] 30-minute WAN outage: orders continue.
+- [x] Sync restores without duplicates.
+- [x] Conflicts are logged and visible.
+- [x] UI shows online/syncing/offline/conflict.
+- [x] Server-authoritative domains protected.
 
 **Verification:**
 
@@ -1944,6 +1944,8 @@ pnpm test:e2e -- 86-propagation
 pnpm test:sync
 pnpm test:chaos -- wan-outage
 ```
+
+**Completed (2026-12-28):** Migration `0011_offline_sync.sql` extends forced-RLS `sync_outbox` with `origin` (`server`/`client`/`worker`), `device_id`, `response` JSONB, `max_attempts` (positive check), `next_attempt_at`, `synced_at`, and `dead_lettered_at` plus a status/next-attempt index, and extends forced-RLS `sync_conflict` with `entity_id`, `aggregate_type`, `idempotency_key`, `details` JSONB, `resolution_note`, `resolved_by` FK, `resolved_at`, `updated_at`, and a venue/resolution index (still 55 tables). `@vif/domain` owns `packages/domain/src/sync.ts` (browser-safe `./sync` subpath export): online/syncing/offline/conflict state derivation, outbox status and conflict-resolution constants, accepted client events (`order.send`, `table.seat`, `table.field_update`, `item86.mark`, `item86.restore`), server-authoritative classification and offline policy for reservations/payments/fiscal documents, canonical payload stringification, payload-hash comparison, six-attempt exponential backoff (1 s base, 5 min cap) with DLQ outcome, per-field last-write-wins with future-clock clamping, and non-negative elapsed helpers; RBAC adds `resolve_sync_conflicts` for owner/manager only. `@vif/db` adds `powersync.ts` with the PowerSync-compatible local working-set schema (venue, tables/sessions, menu items, 86, orders/items, KDS tickets, and read-only reservation/payment/fiscal mirrors), the SQLite DDL (`local_sync_outbox`, `local_sync_conflict`, `local_sync_meta` via Node's built-in `node:sqlite`), and `LocalSyncStore`: canonical SHA-256 payload hashes, unique idempotency keys with idempotency-conflict errors, offline policy blocks, durable restarts, retry/backoff bookkeeping, DLQ, and status counts. `SyncModule` (`apps/api/src/sync/`) exposes `GET /v1/venues/:venueId/sync/status`, `GET .../conflicts?status=open|resolved|all`, `POST .../conflicts/:id/resolve`, `POST .../push`, `POST .../retry`, `POST .../process`, and `GET .../outbox` under auth, venue access, RLS, and RBAC. Push verifies payload hashes, dedupes and serializes idempotency keys with advisory locks and unique outbox rows, records `applied`/`duplicate`/`conflict`/`rejected`/`blocked`/`failed`/`dlq` results, blocks reservation/payment/fiscal writes offline with audited `sync.blocked` rows, dispatches order sends through `OrderingService`, seating through `HostBoardService` with `clientRequestId` replay returning the original session, table field updates with per-field LWW, and 86 mark/restore through `Board86Service`. Contested seat replays are first-write-wins, insert `sync_conflict` rows (with local/remote values and device/timestamp details), audit `sync.conflict.created`, update the outbox row, and publish realtime `sync.conflict`; same-key/different-body conflicts and idempotency conflicts are also logged. Managers resolve conflicts via `keep_remote`/`dismissed` (contested seats reject `keep_local` to preserve first-write-wins), appending `sync.conflict.resolved` audit and realtime updates; conflict lists and status counts drive the global SyncPill and manager review sheet. Worker jobs (`origin='worker'`, `aggregate_type='integration_job'`) and retryable push failures use exponential backoff, move to `dlq` after max attempts with `sync.outbox.dlq` audit and error logs, and can be retried manually with `POST .../retry`; `OrderingService` now mirrors `order.sent` and `HostBoardService` mirrors `table.seat` into `sync_outbox` with payload hashes and synced responses. Manager web adds `SyncProvider` (initial/status/conflict fetching, 10 s polling, Socket.IO `sync.conflict` refresh, browser online/offline tracking, local board outbox counting, retry and conflict resolution actions), global `SyncPill` with `En ligne` (text hidden below 1024), pulsing `Synchronisation`, `Hors ligne`, and red `Conflit` + count, a popover with last sync time, server time, pending count, `Réessayer`, and server-authoritative notes, a 40 px dismissible offline banner, and a right-side complementary (non-modal) conflict sheet showing local vs server values, optional resolution note, `Conserver le serveur`/`Ignorer`, and permission messaging; the manager shell hides the locale switch below `md` to keep 390 px within the viewport. Next.js proxies mirror sync status/conflicts/resolve/retry/push/outbox; `/86` dispatches local-change/retry events to the SyncPill; FR/EN `sync.*` keys stay in parity with no hard-coded JSX copy. Tablet host adds AsyncStorage snapshot caching and a durable seating outbox (`vif.tablet.sync.host-outbox.<venueId>`): optimistic offline seats immediately show on the board, enqueue, flush through `/sync/push` on reconnect with `clientRequestId`, count conflicts, and block reservation mutations offline with an explanation; ordering caches snapshots and tracks sync conflict state; the shared Topbar adds the `conflit` state with badge, pressable `sync-details` panel (last sync, pending, authoritative note, retry). KDS observes status conflicts and `sync.conflict` events, switches its connection dot to red `Conflit` with a count, and keeps offline hub behavior. `scripts/chaos.mjs wan-outage` simulates a 30-minute WAN outage against a temporary SQLite file: blocks payment/fiscal/reservation writes, queues 3 seats plus 10 orders with a duplicate retry and one contested seat, kills/reopens the hub store mid-outage, replays twice through the API, verifies zero duplicate sessions/orders/items, logs/resolves the conflict, and reports replay well under 60 s. Tests: `packages/domain/src/sync.test.ts` (5), `packages/db/src/powersync.test.ts` (3), `apps/web/src/features/sync/model.test.ts` (4), `apps/tablet/src/features/sync/model.test.ts` (3), `tests/integration/sync.test.mjs` (5 API tests covering AT-SYNC-02/03/04/05/08/09, AT-FLOOR-16, and AT-CHAOS-10), `tests/e2e/sync.spec.ts` (3 Playwright tests for SyncPill states/banner/popover, manager conflict resolution, and offline tablet seating replay), and STEP-019 smoke contracts.
 
 ---
 

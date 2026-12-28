@@ -95,6 +95,8 @@ export const seatPartySchema = z
     waitlistEntryId: entityId.optional(),
     guestId: entityId.optional(),
     serverId: entityId.optional(),
+    /** Stable offline idempotency key; replays return the original seating. */
+    clientRequestId: z.string().trim().min(8).max(200).optional(),
   })
   .strict()
   .refine((input) => !(input.reservationId && input.waitlistEntryId), {

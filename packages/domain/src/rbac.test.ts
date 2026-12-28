@@ -27,6 +27,8 @@ describe("RBAC matrix", () => {
     expect(permissionCell("accountant", "manage_billing")).toBe("read");
     expect(permissionCell("server", "void_item_after_fire")).toBe("approval");
     expect(permissionCell("bartender", "mark_restore_86")).toBe("bar");
+    expect(permissionCell("manager", "resolve_sync_conflicts")).toBe("allow");
+    expect(permissionCell("host", "resolve_sync_conflicts")).toBe("deny");
     expect(permissionCell("server", "void_item_before_fire")).toBe("own");
     expect(permissionCell("kitchen", "view_host_board")).toBe("deny");
   });

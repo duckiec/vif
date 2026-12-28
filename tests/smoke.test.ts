@@ -4457,3 +4457,295 @@ describe("STEP-018 86 board and propagation", () => {
     }
   });
 });
+
+describe("STEP-019 offline-first sync", () => {
+  it("ships PowerSync/SQLite schema, outbox, conflict log, idempotency, backoff, and DLQ", () => {
+    for (const file of [
+      "packages/domain/src/sync.ts",
+      "packages/domain/src/sync.test.ts",
+      "packages/db/src/powersync.ts",
+      "packages/db/src/powersync.test.ts",
+      "packages/db/migrations/0011_offline_sync.sql",
+      "apps/api/src/sync/sync.ts",
+      "apps/api/src/sync/sync.service.ts",
+      "apps/api/src/sync/sync.controller.ts",
+      "apps/api/src/sync/sync.module.ts",
+      "apps/web/src/features/sync/model.ts",
+      "apps/web/src/features/sync/model.test.ts",
+      "apps/web/src/features/sync/client.ts",
+      "apps/web/src/features/sync/context.tsx",
+      "apps/web/src/features/sync/components/sync-pill.tsx",
+      "apps/web/src/features/sync/components/sync-offline-banner.tsx",
+      "apps/web/src/features/sync/components/sync-conflict-panel.tsx",
+      "apps/tablet/src/features/sync/model.ts",
+      "apps/tablet/src/features/sync/model.test.ts",
+      "apps/tablet/src/features/sync/api.ts",
+      "scripts/chaos.mjs",
+      "tests/integration/sync.test.mjs",
+      "tests/e2e/sync.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const rootPackage = readJson<{ scripts: Record<string, string> }>("package.json");
+    expect(rootPackage.scripts["test:sync"]).toContain("tests/integration/sync.test.mjs");
+    expect(rootPackage.scripts["test:sync"]).toContain("packages/domain/src/sync.test.ts");
+    expect(rootPackage.scripts["test:chaos"]).toContain("scripts/chaos.mjs");
+
+    const domain = read("packages/domain/src/sync.ts");
+    for (const contract of [
+      "SERVER_AUTHORITATIVE_DOMAINS",
+      "CLIENT_SYNC_EVENT_TYPES",
+      "DEFAULT_SYNC_MAX_ATTEMPTS",
+      "classifyServerAuthoritativeDomain",
+      "syncOfflinePolicy",
+      "outboxFailureOutcome",
+      "deriveSyncUiState",
+      "resolveTableFieldLww",
+      "MAX_CLOCK_SKEW_MS",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    const domainPackage = read("packages/domain/package.json");
+    expect(domainPackage).toContain('"./sync"');
+    expect(read("packages/domain/src/rbac.ts")).toContain("resolve_sync_conflicts");
+
+    const powersync = read("packages/db/src/powersync.ts");
+    for (const contract of [
+      "POWERSYNC_SCHEMA",
+      "POWERSYNC_SQLITE_DDL",
+      "LocalSyncStore",
+      "node:sqlite",
+      "local_sync_outbox",
+      "local_sync_conflict",
+      "recordFailure",
+      "dead_lettered_at",
+      "server_authoritative",
+    ]) {
+      expect(powersync, contract).toContain(contract);
+    }
+    const migration = read("packages/db/migrations/0011_offline_sync.sql");
+    for (const contract of [
+      "sync_outbox",
+      "origin",
+      "max_attempts",
+      "next_attempt_at",
+      "dead_lettered_at",
+      "sync_conflict",
+      "resolution_note",
+      "resolved_by",
+      "resolved_at",
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of [
+      "maxAttempts",
+      "nextAttemptAt",
+      "deadLetteredAt",
+      "resolutionNote",
+      "resolvedBy",
+    ]) {
+      expect(schema, contract).toContain(contract);
+    }
+
+    const service = read("apps/api/src/sync/sync.service.ts");
+    for (const contract of [
+      "resolve_sync_conflicts",
+      "syncOfflinePolicy",
+      "payload_hash_mismatch",
+      "server_authoritative",
+      "pg_advisory_xact_lock",
+      "sync_conflict",
+      "sync.outbox.dlq",
+      "outboxFailureOutcome",
+      "resolveTableFieldLww",
+      "sync.conflict",
+      "first_write_wins",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/sync/sync.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues/:venueId/sync")',
+      '@Get("status")',
+      '@Get("conflicts")',
+      '@Post("conflicts/:id/resolve")',
+      '@Post("push")',
+      '@Post("retry")',
+      '@Post("process")',
+      '@Get("outbox")',
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("SyncModule");
+    expect(read("apps/api/src/ordering/ordering.service.ts")).toContain("order.sent");
+    expect(read("apps/api/src/host-board/host-board.service.ts")).toContain("clientRequestId");
+
+    const model = read("apps/web/src/features/sync/model.ts");
+    for (const contract of [
+      "deriveSyncUiState",
+      "parseSyncStatus",
+      "parseSyncConflictList",
+      "enqueueLocalSyncEntry",
+      "blockedOfflineExplanationKey",
+      "conflictTitleKey",
+      "countLocalPendingOps",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    const pill = read("apps/web/src/features/sync/components/sync-pill.tsx");
+    for (const contract of [
+      "SyncPill",
+      'data-testid="sync-pill"',
+      "data-sync-state",
+      "sync-popover",
+      "sync-retry",
+      "vif-sync-pulse",
+      "sync-conflict-count",
+    ]) {
+      expect(pill, contract).toContain(contract);
+    }
+    const shell = read("apps/web/src/components/manager-shell.tsx");
+    for (const contract of ["SyncProvider", "SyncPill", "SyncConflictPanel", "SyncOfflineBanner"]) {
+      expect(shell, contract).toContain(contract);
+    }
+    const conflictPanel = read("apps/web/src/features/sync/components/sync-conflict-panel.tsx");
+    for (const contract of [
+      "SyncConflictPanel",
+      "<aside",
+      "sync-conflict-panel",
+      "sync-resolve-keep_remote",
+      "sync-resolve-dismissed",
+      "conflictTitleKey",
+    ]) {
+      expect(conflictPanel, contract).toContain(contract);
+    }
+    const banner = read("apps/web/src/features/sync/components/sync-offline-banner.tsx");
+    for (const contract of ["SyncOfflineBanner", "sync-offline-banner", "offlineBannerDismiss"]) {
+      expect(banner, contract).toContain(contract);
+    }
+    for (const route of [
+      "apps/web/src/app/api/venues/[venueId]/sync/status/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/sync/conflicts/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/sync/conflicts/[id]/resolve/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/sync/push/route.ts",
+    ]) {
+      expect(read(route), route).toContain("proxyApiRequest");
+    }
+
+    const tabletModel = read("apps/tablet/src/features/sync/model.ts");
+    for (const contract of [
+      "deriveTabletSyncState",
+      "createHostOfflineSeatOp",
+      "parseStoredHostOutbox",
+      "seatSyncEntryFromOp",
+      "parseTabletSyncPushResponse",
+      "hostSeatOutboxKey",
+    ]) {
+      expect(tabletModel, contract).toContain(contract);
+    }
+    const tabletHook = read("apps/tablet/src/features/host/use-host-board.ts");
+    for (const contract of [
+      "AsyncStorage",
+      "pushTabletSync",
+      "clientRequestId",
+      "flushOutbox",
+      "conflictCount",
+      "deriveTabletSyncState",
+      "offlineBlocked",
+    ]) {
+      expect(tabletHook, contract).toContain(contract);
+    }
+    expect(read("apps/tablet/src/features/ordering/use-ordering.ts")).toContain(
+      "fetchTabletSyncStatus",
+    );
+    const topbar = read("apps/tablet/src/components/topbar.tsx");
+    for (const contract of [
+      "TopbarSyncState",
+      '"conflict"',
+      "sync-details",
+      "sync.pendingCount",
+      "sync.retry",
+    ]) {
+      expect(topbar, contract).toContain(contract);
+    }
+    const kdsHook = read("apps/kds/src/features/kds/use-kds.ts");
+    for (const contract of ['"conflict"', "fetchKdsSyncStatus", "conflictCount", "sync.conflict"]) {
+      expect(kdsHook, contract).toContain(contract);
+    }
+    expect(read("apps/kds/src/components/pass-shell.tsx")).toContain("kds.conflict");
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "sync: {",
+      "online:",
+      "syncing:",
+      "offline:",
+      "conflict:",
+      "conflictCount:",
+      "lastSync:",
+      "pendingCount:",
+      "retry:",
+      "offlineBanner:",
+      "conflictsTitle:",
+      "conflictsEmptyTitle:",
+      "conflictTableSeat:",
+      "conflictIdempotency:",
+      "conflictTableField:",
+      "conflictLocal:",
+      "conflictRemote:",
+      "resolveKeepRemote:",
+      "resolveDismiss:",
+      "authoritativeNote:",
+      "offlineBlockedNote:",
+      "reservationsOffline:",
+      "paymentsOffline:",
+      "fiscalOffline:",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}`);
+      expect(en, `en ${key}`).toContain(`${key}`);
+    }
+    expect(fr).toContain('conflict: "Conflit"');
+    expect(en).toContain('conflict: "Conflict"');
+
+    const integration = read("tests/integration/sync.test.mjs");
+    for (const contract of [
+      "AT-SYNC-02/03/08",
+      "AT-SYNC-04/AT-FLOOR-16/AT-CHAOS-10",
+      "AT-SYNC-05",
+      "AT-SYNC-09",
+      "payload_hash_mismatch",
+      "sync_conflict",
+      "keep_remote",
+      "sync.outbox.dlq",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/sync.spec.ts");
+    for (const contract of [
+      "sync-conflict-panel",
+      "sync-resolve-keep_remote",
+      "sync-offline-banner",
+      "AT-SYNC-04",
+      "AT-FLOOR-16",
+      "data-sync-state",
+      "sync-offline-block-note",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+    const chaos = read("scripts/chaos.mjs");
+    for (const contract of [
+      "OUTAGE_MINUTES = 30",
+      "LocalSyncStore",
+      "wan-outage",
+      "replayMs",
+      "order.send",
+      "table.seat",
+      "sync_conflict",
+    ]) {
+      expect(chaos, contract).toContain(contract);
+    }
+  });
+});

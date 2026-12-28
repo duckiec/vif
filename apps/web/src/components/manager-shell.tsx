@@ -1,6 +1,6 @@
 "use client";
 
-import { Avatar, CommandPalette, Drawer, IconButton, StatusDot } from "@vif/ui";
+import { Avatar, CommandPalette, Drawer, IconButton } from "@vif/ui";
 import {
   Ban,
   BarChart3,
@@ -21,6 +21,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
+import { SyncConflictPanel } from "@/features/sync/components/sync-conflict-panel";
+import { SyncOfflineBanner } from "@/features/sync/components/sync-offline-banner";
+import { SyncPill } from "@/features/sync/components/sync-pill";
+import { SyncProvider } from "@/features/sync/context";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -152,9 +156,18 @@ export interface ManagerShellProps {
   user: { name: string };
   roles: ReadonlyArray<string>;
   venueName: string;
+  venueId: string;
+  canResolveSync: boolean;
 }
 
-export function ManagerShell({ children, user, roles, venueName }: ManagerShellProps) {
+export function ManagerShell({
+  children,
+  user,
+  roles,
+  venueName,
+  venueId,
+  canResolveSync,
+}: ManagerShellProps) {
   const tWeb = useTranslations("web");
   const tCommon = useTranslations("common");
   const tNav = useTranslations("nav");
@@ -197,143 +210,151 @@ export function ManagerShell({ children, user, roles, venueName }: ManagerShellP
   const isFullScreenRoute = pathname === "/floor" || pathname.startsWith("/floor/");
   if (isFullScreenRoute) {
     return (
-      <main id="main-content" tabIndex={-1} className="min-h-dvh bg-canvas text-ink outline-none">
-        {children}
-      </main>
+      <SyncProvider venueId={venueId} canResolve={canResolveSync}>
+        <main id="main-content" tabIndex={-1} className="min-h-dvh bg-canvas text-ink outline-none">
+          {children}
+        </main>
+        <SyncConflictPanel />
+      </SyncProvider>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-canvas text-ink">
-      <a
-        href="#main-content"
-        className="vif-focus-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-command focus:rounded-md focus:bg-surface-raised focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-ink focus:shadow-3 print:hidden"
-      >
-        {tWeb("skipToContent")}
-      </a>
+    <SyncProvider venueId={venueId} canResolve={canResolveSync}>
+      <div className="min-h-dvh bg-canvas text-ink">
+        <a
+          href="#main-content"
+          className="vif-focus-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-command focus:rounded-md focus:bg-surface-raised focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-ink focus:shadow-3 print:hidden"
+        >
+          {tWeb("skipToContent")}
+        </a>
 
-      <div className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-sticky flex h-14 items-center gap-1.5 border-b border-line bg-surface px-3 sm:gap-2 sm:px-4 lg:gap-3 lg:px-6 print:hidden">
-          <IconButton
-            className="lg:hidden"
-            icon={MenuIcon}
-            label={tWeb("openNavigation")}
-            variant="ghost"
-            size="md"
-            onClick={() => setNavOpen(true)}
-          />
-
-          <Link
-            href="/dashboard"
-            className="vif-focus-ring flex h-11 shrink-0 items-center gap-1.5 rounded-md px-1 text-lg font-semibold tracking-tight text-ink sm:gap-2 sm:px-1.5"
-          >
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-accent" />
-            <span>{tCommon("appName")}</span>
-          </Link>
-
-          <div className="hidden min-w-0 items-center gap-1.5 text-sm text-ink-2 md:flex">
-            <span className="text-ink-2">{tWeb("breadcrumbHome")}</span>
-            <ChevronRight className="size-icon-sm shrink-0 text-ink-3" aria-hidden="true" />
-            <span className="truncate font-medium text-ink">{currentLabel}</span>
-          </div>
-
-          <div className="min-w-0 flex-1" />
-
-          <div
-            className="hidden items-center gap-1.5 text-sm font-medium text-ink-2 xl:flex"
-            title={tWeb("venueSwitcher")}
-          >
-            <MapPin
-              className="size-icon-md shrink-0 text-ink-2"
-              strokeWidth={1.75}
-              aria-hidden="true"
+        <div className="flex min-h-dvh flex-col">
+          <header className="sticky top-0 z-sticky flex h-14 items-center gap-1.5 border-b border-line bg-surface px-3 sm:gap-2 sm:px-4 lg:gap-3 lg:px-6 print:hidden">
+            <IconButton
+              className="lg:hidden"
+              icon={MenuIcon}
+              label={tWeb("openNavigation")}
+              variant="ghost"
+              size="md"
+              onClick={() => setNavOpen(true)}
             />
-            <span>{venueName}</span>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-label={tCommon("search")}
-            className="vif-focus-ring hidden h-11 min-w-48 items-center gap-2 rounded-md border border-line bg-surface-sunken px-3 text-sm text-ink-2 transition-colors duration-[var(--motion-fast)] hover:border-line-strong lg:flex xl:min-w-64"
-          >
-            <SearchIcon className="size-icon-md shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-left">{tCommon("searchHint")}</span>
-            <kbd className="rounded-xs border border-line bg-surface px-1.5 py-0.5 font-mono text-2xs text-ink-2">
-              {tCommon("searchShortcut")}
-            </kbd>
-          </button>
+            <Link
+              href="/dashboard"
+              className="vif-focus-ring flex h-11 shrink-0 items-center gap-1.5 rounded-md px-1 text-lg font-semibold tracking-tight text-ink sm:gap-2 sm:px-1.5"
+            >
+              <span aria-hidden="true" className="size-2.5 rounded-full bg-accent" />
+              <span>{tCommon("appName")}</span>
+            </Link>
 
-          <IconButton
-            className="lg:hidden"
-            icon={SearchIcon}
-            label={tCommon("search")}
-            variant="ghost"
-            size="md"
-            onClick={() => setSearchOpen(true)}
-          />
-
-          <span className="hidden md:inline-flex">
-            <StatusDot label={tCommon("online")} tone="moss" size="md" />
-          </span>
-
-          <LocaleSwitcher />
-          <span className="hidden md:inline-flex">
-            <ThemeToggle />
-          </span>
-
-          <div className="hidden items-center gap-2 md:flex">
-            <Avatar name={user.name} size="md" />
-            <div className="hidden flex-col leading-tight xl:flex">
-              <span className="text-sm font-medium text-ink">{user.name}</span>
-              <span className="text-2xs text-ink-2">{roleLabel}</span>
+            <div className="hidden min-w-0 items-center gap-1.5 text-sm text-ink-2 md:flex">
+              <span className="text-ink-2">{tWeb("breadcrumbHome")}</span>
+              <ChevronRight className="size-icon-sm shrink-0 text-ink-3" aria-hidden="true" />
+              <span className="truncate font-medium text-ink">{currentLabel}</span>
             </div>
+
+            <div className="min-w-0 flex-1" />
+
+            <div
+              className="hidden items-center gap-1.5 text-sm font-medium text-ink-2 xl:flex"
+              title={tWeb("venueSwitcher")}
+            >
+              <MapPin
+                className="size-icon-md shrink-0 text-ink-2"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{venueName}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label={tCommon("search")}
+              className="vif-focus-ring hidden h-11 min-w-48 items-center gap-2 rounded-md border border-line bg-surface-sunken px-3 text-sm text-ink-2 transition-colors duration-[var(--motion-fast)] hover:border-line-strong lg:flex xl:min-w-64"
+            >
+              <SearchIcon className="size-icon-md shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate text-left">{tCommon("searchHint")}</span>
+              <kbd className="rounded-xs border border-line bg-surface px-1.5 py-0.5 font-mono text-2xs text-ink-2">
+                {tCommon("searchShortcut")}
+              </kbd>
+            </button>
+
+            <IconButton
+              className="lg:hidden"
+              icon={SearchIcon}
+              label={tCommon("search")}
+              variant="ghost"
+              size="md"
+              onClick={() => setSearchOpen(true)}
+            />
+
+            <SyncPill />
+
+            <span className="hidden md:inline-flex">
+              <LocaleSwitcher />
+            </span>
+            <span className="hidden md:inline-flex">
+              <ThemeToggle />
+            </span>
+
+            <div className="hidden items-center gap-2 md:flex">
+              <Avatar name={user.name} size="md" />
+              <div className="hidden flex-col leading-tight xl:flex">
+                <span className="text-sm font-medium text-ink">{user.name}</span>
+                <span className="text-2xs text-ink-2">{roleLabel}</span>
+              </div>
+            </div>
+
+            <IconButton
+              icon={LogOut}
+              label={tAuth("logout")}
+              variant="ghost"
+              size="md"
+              loading={loggingOut}
+              onClick={handleLogout}
+            />
+          </header>
+
+          <SyncOfflineBanner />
+
+          <div className="flex flex-1">
+            <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 overflow-y-auto border-r border-line bg-surface lg:flex lg:w-16 lg:flex-col min-[1280px]:w-60 print:hidden">
+              <nav aria-label={tWeb("sidebarLabel")} className="flex-1">
+                <SidebarNav pathname={pathname} variant="desktop" />
+              </nav>
+            </aside>
+
+            <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+              {children}
+            </main>
           </div>
-
-          <IconButton
-            icon={LogOut}
-            label={tAuth("logout")}
-            variant="ghost"
-            size="md"
-            loading={loggingOut}
-            onClick={handleLogout}
-          />
-        </header>
-
-        <div className="flex flex-1">
-          <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 overflow-y-auto border-r border-line bg-surface lg:flex lg:w-16 lg:flex-col min-[1280px]:w-60 print:hidden">
-            <nav aria-label={tWeb("sidebarLabel")} className="flex-1">
-              <SidebarNav pathname={pathname} variant="desktop" />
-            </nav>
-          </aside>
-
-          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-            {children}
-          </main>
         </div>
+
+        <Drawer
+          open={navOpen}
+          onOpenChange={setNavOpen}
+          side="left"
+          title={tWeb("navigationTitle")}
+          closeLabel={tCommon("close")}
+        >
+          <nav aria-label={tWeb("sidebarLabel")}>
+            <SidebarNav pathname={pathname} variant="drawer" onNavigate={() => setNavOpen(false)} />
+          </nav>
+        </Drawer>
+
+        <CommandPalette
+          open={searchOpen}
+          onOpenChange={setSearchOpen}
+          items={commandItems}
+          title={tWeb("searchTitle")}
+          description={tWeb("searchBody")}
+          placeholder={tWeb("searchPlaceholder")}
+          emptyMessage={tWeb("searchEmpty")}
+        />
       </div>
-
-      <Drawer
-        open={navOpen}
-        onOpenChange={setNavOpen}
-        side="left"
-        title={tWeb("navigationTitle")}
-        closeLabel={tCommon("close")}
-      >
-        <nav aria-label={tWeb("sidebarLabel")}>
-          <SidebarNav pathname={pathname} variant="drawer" onNavigate={() => setNavOpen(false)} />
-        </nav>
-      </Drawer>
-
-      <CommandPalette
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        items={commandItems}
-        title={tWeb("searchTitle")}
-        description={tWeb("searchBody")}
-        placeholder={tWeb("searchPlaceholder")}
-        emptyMessage={tWeb("searchEmpty")}
-      />
-    </div>
+      <SyncConflictPanel />
+    </SyncProvider>
   );
 }

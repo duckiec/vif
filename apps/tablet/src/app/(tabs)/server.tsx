@@ -576,6 +576,12 @@ function ServerOrderingView({
           title={t("tablet.serverTitle")}
           venueName={session.venue.name}
           syncState="syncing"
+          pendingCount={ordering.queue.length}
+          conflictCount={ordering.conflictCount}
+          lastSyncAt={ordering.lastSyncAt}
+          onRetry={() => {
+            void ordering.retryQueued();
+          }}
           presence={ordering.presence}
           currentUserId={session.user.id}
         />
@@ -593,6 +599,12 @@ function ServerOrderingView({
           title={t("tablet.serverTitle")}
           venueName={session.venue.name}
           syncState={ordering.syncState}
+          pendingCount={ordering.queue.length}
+          conflictCount={ordering.conflictCount}
+          lastSyncAt={ordering.lastSyncAt}
+          onRetry={() => {
+            void ordering.retryQueued();
+          }}
           presence={ordering.presence}
           currentUserId={session.user.id}
         />
@@ -620,6 +632,12 @@ function ServerOrderingView({
         title={t("tablet.serverTitle")}
         venueName={venueName}
         syncState={ordering.syncState}
+        pendingCount={ordering.queue.length}
+        conflictCount={ordering.conflictCount}
+        lastSyncAt={ordering.lastSyncAt}
+        onRetry={() => {
+          void ordering.retryQueued();
+        }}
         presence={ordering.presence}
         currentUserId={session.user.id}
       />

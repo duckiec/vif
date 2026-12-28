@@ -88,6 +88,8 @@ function mapHostError(error: HostBoardError, t: Translate): string {
     case "consent_required":
     case "phone_required":
       return t("host.waitlistCallUnavailable");
+    case "offline_blocked":
+      return t("sync.reservationsOffline");
     default:
       return error.code === "network" || error.status === 0
         ? t("host.errorNetwork")

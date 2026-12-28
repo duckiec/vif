@@ -178,6 +178,7 @@ export async function seatHostParty(
     waitlistEntryId?: string;
     guestId?: string;
     serverId?: string;
+    clientRequestId?: string;
   },
 ): Promise<SeatPartyResult> {
   return requestJson<SeatPartyResult>(`/v1/venues/${encodeURIComponent(venueId)}/host-board/seat`, {

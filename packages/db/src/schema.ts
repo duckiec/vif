@@ -1570,12 +1570,24 @@ export const syncOutbox = pgTable(
     status: text("status").notNull().default("pending"),
     attempts: integer("attempts").notNull().default(0),
     lastError: text("last_error"),
+    /** `server` event rows, `client` offline device replay rows, or `worker` jobs. */
+    origin: text("origin").notNull().default("server"),
+    deviceId: text("device_id"),
+    response: jsonb("response").$type<Record<string, unknown> | null>(),
+    maxAttempts: integer("max_attempts").notNull().default(6),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    syncedAt: timestamp("synced_at", { withTimezone: true, mode: "date" }),
+    deadLetteredAt: timestamp("dead_lettered_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("sync_outbox_venue_idempotency_idx").on(t.venueId, t.idempotencyKey),
     index("sync_outbox_venue_status_idx").on(t.venueId, t.status),
+    index("sync_outbox_status_next_attempt_idx").on(t.status, t.nextAttemptAt),
+    pgCheck("sync_outbox_max_attempts_positive", sql`max_attempts > 0`),
   ],
 );
 
@@ -1593,13 +1605,22 @@ export const syncConflict = pgTable(
       .notNull()
       .references(() => venue.id, { onDelete: "cascade" }),
     entity: text("entity").notNull(),
+    entityId: text("entity_id"),
+    aggregateType: text("aggregate_type"),
+    idempotencyKey: text("idempotency_key"),
     localValue: jsonb("local_value").$type<Record<string, unknown>>().notNull().default({}),
     remoteValue: jsonb("remote_value").$type<Record<string, unknown>>().notNull().default({}),
+    details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
     resolution: text("resolution"),
+    resolutionNote: text("resolution_note"),
+    resolvedBy: text("resolved_by").references(() => appUser.id, { onDelete: "set null" }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
   (t) => [
     index("sync_conflict_venue_time_idx").on(t.venueId, t.createdAt),
+    index("sync_conflict_venue_resolution_idx").on(t.venueId, t.resolution),
     index("sync_conflict_tenant_id_idx").on(t.tenantId),
   ],
 );

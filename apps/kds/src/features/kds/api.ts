@@ -176,6 +176,24 @@ function sessionFromLoginResponse(value: unknown): KdsSession {
   };
 }
 
+export interface KdsSyncStatus {
+  openConflicts: number;
+  pendingCount: number;
+}
+
+export async function fetchKdsSyncStatus(token: string, venueId: string): Promise<KdsSyncStatus> {
+  const raw = await requestJson<unknown>(`/v1/venues/${encodeURIComponent(venueId)}/sync/status`, {
+    token,
+  });
+  if (!isRecord(raw)) {
+    return { openConflicts: 0, pendingCount: 0 };
+  }
+  return {
+    openConflicts: typeof raw.openConflicts === "number" ? raw.openConflicts : 0,
+    pendingCount: typeof raw.pendingCount === "number" ? raw.pendingCount : 0,
+  };
+}
+
 export async function signInKds(email: string, password: string): Promise<KdsSession> {
   const response = await requestJson<unknown>("/v1/auth/login", {
     method: "POST",

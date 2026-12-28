@@ -1,5 +1,14 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { type ColorValue, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  type ColorValue,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RealtimePresenceViewer } from "../features/realtime/client";
 import { useI18n } from "../providers/i18n-provider";
@@ -7,7 +16,7 @@ import { usePreferences } from "../providers/preferences-provider";
 import { radii, spacing, typeStyle } from "../theme/theme";
 import { LocaleSwitcher, ThemeButton } from "./controls";
 
-export type TopbarSyncState = "online" | "syncing" | "offline";
+export type TopbarSyncState = "online" | "syncing" | "offline" | "conflict";
 
 export interface TopbarProps {
   title: string;
@@ -16,28 +25,113 @@ export interface TopbarProps {
   /** Host topbar shows the service date and Aujourd'hui chip beside the service name. */
   showDate?: boolean;
   syncState?: TopbarSyncState;
+  pendingCount?: number;
+  conflictCount?: number;
+  lastSyncAt?: string | null;
+  onRetry?: () => void;
   /** Authenticated viewers/editors connected to this venue (Socket.IO presence). */
   presence?: ReadonlyArray<RealtimePresenceViewer>;
   /** Current device user, shown as "Vous" in the presence list. */
   currentUserId?: string;
 }
 
+function stateLabel(state: TopbarSyncState, t: ReturnType<typeof useI18n>["t"]): string {
+  if (state === "offline") {
+    return t("sync.offline");
+  }
+  if (state === "conflict") {
+    return t("sync.conflict");
+  }
+  if (state === "syncing") {
+    return t("sync.syncing");
+  }
+  return t("sync.online");
+}
+
 function SyncPill({
-  color,
+  state,
   label,
   showText,
+  pendingCount,
+  conflictCount,
+  onPress,
 }: {
-  color: ColorValue;
+  state: TopbarSyncState;
   label: string;
   showText: boolean;
+  pendingCount: number;
+  conflictCount: number;
+  onPress: () => void;
 }) {
+  const { colors } = usePreferences();
+  const color: ColorValue =
+    state === "offline"
+      ? colors.stone
+      : state === "conflict"
+        ? colors.red
+        : state === "syncing"
+          ? colors.amber
+          : colors.moss;
+  const icon =
+    state === "offline"
+      ? "cloud-offline-outline"
+      : state === "conflict"
+        ? "warning-outline"
+        : state === "syncing"
+          ? "sync-outline"
+          : null;
+  const count = state === "conflict" ? conflictCount : pendingCount;
+  const aria =
+    state === "conflict" && conflictCount > 0
+      ? `${label}, ${conflictCount}`
+      : pendingCount > 0
+        ? `${label}, ${pendingCount}`
+        : label;
+
   return (
-    <View accessible accessibilityLabel={label} style={styles.syncPill}>
-      <View style={[styles.syncDot, { backgroundColor: color }]} />
+    <Pressable
+      testID="sync-pill"
+      accessibilityRole="button"
+      accessibilityLabel={aria}
+      accessibilityHint={label}
+      hitSlop={4}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.syncPill,
+        {
+          backgroundColor: pressed ? colors.surfaceSunken : "transparent",
+          borderColor: pressed ? colors.line : "transparent",
+        },
+      ]}
+    >
+      {icon ? (
+        <Ionicons name={icon} size={16} color={color} />
+      ) : (
+        <View style={[styles.syncDot, { backgroundColor: color }]} />
+      )}
       {showText ? (
         <Text style={[typeStyle("xs", { weight: "600" }), { color }]}>{label}</Text>
       ) : null}
-    </View>
+      {count > 0 ? (
+        <View
+          style={[
+            styles.syncCount,
+            {
+              backgroundColor: state === "conflict" ? colors.redSoft : colors.amberSoft,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              typeStyle("2xs", { weight: "600", tabular: true }),
+              { color: state === "conflict" ? colors.red : colors.amber },
+            ]}
+          >
+            {count}
+          </Text>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -51,6 +145,10 @@ export function Topbar({
   venueName,
   showDate = false,
   syncState = "online",
+  pendingCount = 0,
+  conflictCount = 0,
+  lastSyncAt,
+  onRetry,
   presence,
   currentUserId,
 }: TopbarProps) {
@@ -59,6 +157,7 @@ export function Topbar({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [now, setNow] = useState(() => new Date());
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -84,14 +183,27 @@ export function Topbar({
   const presenceLabel = presenceEditing
     ? `${presenceAria} · ${t("realtime.editing", { name: presenceEditing.name })}`
     : presenceAria;
-  const syncLabel =
-    syncState === "offline"
-      ? t("common.offline")
-      : syncState === "syncing"
-        ? t("common.syncing")
-        : t("common.online");
+  const syncLabel = stateLabel(syncState, t);
   const syncColor =
-    syncState === "offline" ? colors.stone : syncState === "syncing" ? colors.amber : colors.moss;
+    syncState === "offline"
+      ? colors.stone
+      : syncState === "conflict"
+        ? colors.red
+        : syncState === "syncing"
+          ? colors.amber
+          : colors.moss;
+  const lastSyncDate = lastSyncAt ? new Date(lastSyncAt) : null;
+  const lastSyncText =
+    lastSyncDate && !Number.isNaN(lastSyncDate.getTime())
+      ? formatTime(lastSyncDate)
+      : t("sync.neverSynced");
+
+  const openDetails = (): void => {
+    setDetailsOpen(true);
+  };
+  const closeDetails = (): void => {
+    setDetailsOpen(false);
+  };
 
   return (
     <View
@@ -182,11 +294,130 @@ export function Topbar({
           </View>
         ) : null}
 
-        <SyncPill color={syncColor} label={syncLabel} showText={showSyncText} />
+        <SyncPill
+          state={syncState}
+          label={syncLabel}
+          showText={showSyncText}
+          pendingCount={pendingCount}
+          conflictCount={conflictCount}
+          onPress={openDetails}
+        />
 
         <LocaleSwitcher />
         <ThemeButton />
       </View>
+
+      <Modal transparent visible={detailsOpen} animationType="fade" onRequestClose={closeDetails}>
+        <View style={styles.modalRoot}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close")}
+            style={[styles.modalBackdrop, { backgroundColor: colors.scrim }]}
+            onPress={closeDetails}
+          />
+          <View
+            testID="sync-details"
+            style={[
+              styles.detailsPanel,
+              {
+                top: insets.top + spacing[8] + spacing[8],
+                backgroundColor: colors.surfaceRaised,
+                borderColor: colors.line,
+              },
+            ]}
+          >
+            <View style={styles.detailsHeader}>
+              <Text style={[typeStyle("md", { weight: "600" }), { color: colors.ink }]}>
+                {t("sync.detailsTitle")}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("common.close")}
+                onPress={closeDetails}
+                style={styles.detailsClose}
+              >
+                <Ionicons name="close-outline" size={20} color={colors.ink2} />
+              </Pressable>
+            </View>
+
+            <View style={styles.detailsRow}>
+              <View style={styles.detailsState}>
+                <View
+                  style={[
+                    styles.syncDot,
+                    {
+                      backgroundColor:
+                        syncState === "offline"
+                          ? colors.stone
+                          : syncState === "conflict"
+                            ? colors.red
+                            : syncState === "syncing"
+                              ? colors.amber
+                              : colors.moss,
+                    },
+                  ]}
+                />
+                <Text style={[typeStyle("sm", { weight: "600" }), { color: syncColor }]}>
+                  {syncLabel}
+                </Text>
+              </View>
+              {syncState === "conflict" && conflictCount > 0 ? (
+                <Text style={[typeStyle("xs", { weight: "600" }), { color: colors.red }]}>
+                  {t("sync.conflictCount", { count: conflictCount })}
+                </Text>
+              ) : null}
+            </View>
+
+            <View style={styles.detailsRow}>
+              <Text style={[typeStyle("xs"), { color: colors.ink2 }]}>{t("sync.lastSync")}</Text>
+              <Text
+                style={[typeStyle("xs", { weight: "600", tabular: true }), { color: colors.ink }]}
+              >
+                {lastSyncText}
+              </Text>
+            </View>
+
+            <View style={styles.detailsRow}>
+              <Text style={[typeStyle("xs"), { color: colors.ink2 }]}>
+                {t("sync.pendingCount", { count: pendingCount })}
+              </Text>
+            </View>
+
+            <Text
+              style={[
+                typeStyle("xs"),
+                styles.detailsNote,
+                { color: colors.ink2, backgroundColor: colors.surfaceSunken },
+              ]}
+            >
+              {t("sync.authoritativeNote")}
+            </Text>
+
+            {onRetry ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("sync.retry")}
+                onPress={() => {
+                  onRetry();
+                  closeDetails();
+                }}
+                style={({ pressed }) => [
+                  styles.retryButton,
+                  {
+                    backgroundColor: pressed ? colors.surfaceSunken : colors.surface,
+                    borderColor: colors.lineStrong,
+                  },
+                ]}
+              >
+                <Ionicons name="refresh-outline" size={16} color={colors.ink} />
+                <Text style={[typeStyle("sm", { weight: "600" }), { color: colors.ink }]}>
+                  {t("sync.retry")}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -243,14 +474,27 @@ const styles = StyleSheet.create({
   },
   syncPill: {
     minHeight: 44,
+    minWidth: 44,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing[3],
+    justifyContent: "center",
+    gap: spacing[2],
+    paddingHorizontal: spacing[2],
+    borderRadius: radii.md,
+    borderWidth: 1,
   },
   syncDot: {
     width: 8,
     height: 8,
     borderRadius: radii.full,
+  },
+  syncCount: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: radii.full,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing[1],
   },
   presencePill: {
     minHeight: 32,
@@ -271,5 +515,63 @@ const styles = StyleSheet.create({
   presenceNames: {
     flexShrink: 1,
     maxWidth: 110,
+  },
+  modalRoot: {
+    flex: 1,
+  },
+  modalBackdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  detailsPanel: {
+    position: "absolute",
+    right: spacing[4],
+    width: 320,
+    maxWidth: "92%",
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    padding: spacing[5],
+    gap: spacing[4],
+  },
+  detailsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing[4],
+  },
+  detailsClose: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.md,
+  },
+  detailsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing[3],
+  },
+  detailsState: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[2],
+  },
+  detailsNote: {
+    borderRadius: radii.md,
+    padding: spacing[3],
+  },
+  retryButton: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing[2],
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing[5],
   },
 });

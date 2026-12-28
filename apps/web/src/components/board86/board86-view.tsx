@@ -43,6 +43,7 @@ import type {
   Mark86Payload,
 } from "@/features/board86/types";
 import { useVenueRealtime } from "@/features/realtime/use-venue-realtime";
+import { SYNC_LOCAL_CHANGE_EVENT, SYNC_RETRY_EVENT } from "@/features/sync/model";
 import { Board86ItemCard } from "./item-card";
 import { Mark86Sheet } from "./mark-86-sheet";
 import { PropagationPanel } from "./propagation-panel";
@@ -135,6 +136,9 @@ export function Board86View({ venueId, accessMode, initialSnapshot }: Board86Vie
         setPendingOpsState(next);
       }
       writeStorage(board86OutboxKey(venueId), JSON.stringify(next));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(SYNC_LOCAL_CHANGE_EVENT));
+      }
     },
     [venueId],
   );
@@ -306,6 +310,7 @@ export function Board86View({ venueId, accessMode, initialSnapshot }: Board86Vie
     };
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    window.addEventListener(SYNC_RETRY_EVENT, refreshOrFlush);
 
     let channel: BroadcastChannel | null = null;
     try {
@@ -344,6 +349,7 @@ export function Board86View({ venueId, accessMode, initialSnapshot }: Board86Vie
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      window.removeEventListener(SYNC_RETRY_EVENT, refreshOrFlush);
       window.removeEventListener(BOARD86_HUB_EVENT, handleHubEvent);
       window.clearInterval(fallbackTimer);
       channel?.close();

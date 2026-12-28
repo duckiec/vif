@@ -18,6 +18,7 @@ import { RealtimeModule } from "./realtime/realtime.module.js";
 import { RedisModule } from "./redis/redis.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
 import { ReservationsModule } from "./reservations/reservations.module.js";
+import { SyncModule } from "./sync/sync.module.js";
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { ReservationsModule } from "./reservations/reservations.module.js";
     ChecksModule,
     KdsModule,
     Board86Module,
+    SyncModule,
     HealthModule,
   ],
   controllers: [ObservabilityController],

@@ -125,6 +125,7 @@ function HostBoardView({
   const [railTab, setRailTab] = useState<RailTab>("reservations");
   const [selection, setSelection] = useState<HostSelection>(null);
   const [sheet, setSheet] = useState<HostSheetState | null>(null);
+  const [offlineDismissed, setOfflineDismissed] = useState(false);
 
   const host = useHostBoard({
     token: session.token,
@@ -132,13 +133,31 @@ function HostBoardView({
     ...(serviceDate ? { serviceDate } : {}),
     onUnauthorized,
   });
-  const { board, loading, loadError, syncState, nowMs, pending, presence, updatePresence } = host;
+  const {
+    board,
+    loading,
+    loadError,
+    syncState,
+    nowMs,
+    pending,
+    pendingCount,
+    conflictCount,
+    lastSyncAt,
+    presence,
+    updatePresence,
+  } = host;
   const viewingTableId = selection?.kind === "table" ? selection.tableId : null;
   const editingSheet = sheet !== null;
 
   useEffect(() => {
     updatePresence({ tableId: viewingTableId, editing: editingSheet });
   }, [editingSheet, updatePresence, viewingTableId]);
+
+  useEffect(() => {
+    if (syncState !== "offline") {
+      setOfflineDismissed(false);
+    }
+  }, [syncState]);
 
   const isWide = width >= breakpoints.xl;
   const isTabletLandscape = width >= breakpoints.lg;
@@ -319,7 +338,18 @@ function HostBoardView({
   if (loading && !board) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.canvas }]}>
-        <Topbar title={topbarTitle} venueName={venueName} showDate syncState="syncing" />
+        <Topbar
+          title={topbarTitle}
+          venueName={venueName}
+          showDate
+          syncState="syncing"
+          pendingCount={pendingCount}
+          conflictCount={conflictCount}
+          lastSyncAt={lastSyncAt}
+          onRetry={() => {
+            void host.refresh();
+          }}
+        />
         <RoomRibbon board={null} />
         <View style={styles.skeletonWrap}>
           <HostSkeleton />
@@ -337,7 +367,18 @@ function HostBoardView({
           : t("host.loadError");
     return (
       <View style={[styles.screen, { backgroundColor: colors.canvas }]}>
-        <Topbar title={topbarTitle} venueName={venueName} showDate syncState={syncState} />
+        <Topbar
+          title={topbarTitle}
+          venueName={venueName}
+          showDate
+          syncState={syncState}
+          pendingCount={pendingCount}
+          conflictCount={conflictCount}
+          lastSyncAt={lastSyncAt}
+          onRetry={() => {
+            void host.refresh();
+          }}
+        />
         <RoomRibbon board={null} />
         <View style={styles.errorWrap}>
           <InlineNotice message={message} tone="error" />
@@ -457,6 +498,12 @@ function HostBoardView({
         venueName={venueName}
         showDate
         syncState={syncState}
+        pendingCount={pendingCount}
+        conflictCount={conflictCount}
+        lastSyncAt={lastSyncAt}
+        onRetry={() => {
+          void host.refresh();
+        }}
         presence={presence}
         currentUserId={session.user.id}
       />
@@ -466,18 +513,30 @@ function HostBoardView({
         selectedReservationId={selection?.kind === "reservation" ? selection.reservationId : null}
         onSelectReservation={handleSelectReservation}
       />
-      {syncState === "offline" ? (
+      {syncState === "offline" && !offlineDismissed ? (
         <View
           accessibilityRole="alert"
+          testID="host-offline-banner"
           style={[
             styles.offlineBanner,
             { backgroundColor: colors.stoneSoft, borderBottomColor: colors.stone },
           ]}
         >
           <Ionicons name="cloud-offline-outline" size={16} color={colors.ink2} />
-          <Text style={[typeStyle("sm", { weight: "500" }), { color: colors.ink }]}>
+          <Text
+            style={[typeStyle("sm", { weight: "500" }), styles.offlineText, { color: colors.ink }]}
+          >
             {t("host.offlineBanner")}
+            {pendingCount > 0 ? ` ${t("sync.pendingCount", { count: pendingCount })}` : ""}
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("sync.offlineBannerDismiss")}
+            onPress={() => setOfflineDismissed(true)}
+            style={styles.bannerClose}
+          >
+            <Ionicons name="close-outline" size={18} color={colors.ink2} />
+          </Pressable>
         </View>
       ) : null}
       <View style={styles.contentWrap}>
@@ -586,6 +645,15 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
     borderBottomWidth: 1,
     flexShrink: 0,
+  },
+  offlineText: {
+    flex: 1,
+  },
+  bannerClose: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   contentWrap: {
     flex: 1,

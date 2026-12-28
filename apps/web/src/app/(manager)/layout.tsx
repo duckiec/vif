@@ -14,7 +14,13 @@ export default async function ManagerLayout({ children }: { children: ReactNode 
   const venueName = venue?.name ?? me.tenant.name;
 
   return (
-    <ManagerShell user={{ name: me.user.name }} roles={me.roles} venueName={venueName}>
+    <ManagerShell
+      user={{ name: me.user.name }}
+      roles={me.roles}
+      venueName={venueName}
+      venueId={venue?.id ?? ""}
+      canResolveSync={me.permissions.includes("resolve_sync_conflicts")}
+    >
       {children}
     </ManagerShell>
   );

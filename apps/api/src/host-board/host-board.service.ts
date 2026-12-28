@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import {
   createOrderWithCheck,
@@ -6,7 +6,7 @@ import {
   recalculateCheckTotals,
   SessionAlreadyOpenError,
 } from "@vif/db";
-import { computeWaitlistSuggestions, tableHasConflict } from "@vif/domain";
+import { computeWaitlistSuggestions, stableStringify, tableHasConflict } from "@vif/domain";
 import type { PoolClient } from "pg";
 import { appendAudit } from "../audit/audit.js";
 import type { Actor } from "../auth/auth.types.js";
@@ -861,9 +861,23 @@ export class HostBoardService {
     await this.policies.assertVenueAccess(actor, venueId, meta);
     await this.policies.assert(actor, "seat_transfer_merge_tables", {}, meta, { venueId });
 
+    const requestId = input.clientRequestId?.trim() || null;
+    let duplicateReplay = false;
     const result = await this.database.withAppContext(
       { tenantId: actor.tenantId, userId: actor.userId },
       async (client) => {
+        if (requestId) {
+          const replay = await client.query<{ response: SeatPartyResult | null }>(
+            `select response from sync_outbox
+             where venue_id = $1 and idempotency_key = $2 and status in ('synced', 'sent')
+             limit 1`,
+            [venueId, requestId],
+          );
+          if (replay.rows[0]?.response) {
+            duplicateReplay = true;
+            return replay.rows[0].response;
+          }
+        }
         const table = await this.lockTable(client, venueId, input.tableId);
         const existingSession = await this.findOpenSession(client, table.id);
         if (existingSession) {
@@ -1116,7 +1130,7 @@ export class HostBoardService {
           });
         }
 
-        return {
+        const seated: SeatPartyResult = {
           tableId: table.id,
           sessionId: session.id,
           orderId,
@@ -1126,11 +1140,59 @@ export class HostBoardService {
           waitlistEntryId: waitlistEntry?.id ?? null,
           source: reservation?.source ?? null,
           actualWaitMin,
-        } satisfies SeatPartyResult;
+        };
+
+        if (requestId) {
+          const requestPayload: Record<string, unknown> = {
+            tableId: input.tableId,
+            covers: input.covers,
+            ...(input.reservationId ? { reservationId: input.reservationId } : {}),
+            ...(input.waitlistEntryId ? { waitlistEntryId: input.waitlistEntryId } : {}),
+            ...(input.guestId ? { guestId: input.guestId } : {}),
+            ...(input.serverId ? { serverId: input.serverId } : {}),
+          };
+          const payloadHash = createHash("sha256")
+            .update(stableStringify(requestPayload))
+            .digest("hex");
+          await client.query(
+            `insert into sync_outbox
+               (id, tenant_id, venue_id, aggregate_type, aggregate_id, event_type, payload,
+                payload_hash, idempotency_key, status, attempts, origin, device_id, response,
+                next_attempt_at, synced_at, updated_at)
+             values ($1, $2, $3, 'table', $4, 'table.seat', $5::jsonb, $6, $7, 'synced', 1,
+                     'client', $8, $9::jsonb, now(), now(), now())
+             on conflict (venue_id, idempotency_key) do update set
+               status = 'synced',
+               payload = excluded.payload,
+               payload_hash = excluded.payload_hash,
+               response = excluded.response,
+               last_error = null,
+               attempts = greatest(sync_outbox.attempts, 1),
+               next_attempt_at = now(),
+               dead_lettered_at = null,
+               synced_at = now(),
+               updated_at = now()`,
+            [
+              newId("sbo"),
+              actor.tenantId,
+              venueId,
+              table.id,
+              JSON.stringify(requestPayload),
+              payloadHash,
+              requestId,
+              meta.device,
+              JSON.stringify(seated),
+            ],
+          );
+        }
+
+        return seated;
       },
     );
 
-    this.publish(venueId, "seat", result.tableId);
+    if (!duplicateReplay) {
+      this.publish(venueId, "seat", result.tableId);
+    }
     return result;
   }
 

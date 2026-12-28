@@ -58,6 +58,7 @@ export const permissionActions = [
   "manage_integrations",
   "manage_billing",
   "reset_training_venue",
+  "resolve_sync_conflicts",
 ] as const;
 
 export type PermissionAction = (typeof permissionActions)[number];
@@ -449,6 +450,16 @@ export const rbacMatrix: Readonly<
     owner: "allow",
     manager: "allow",
     host: "allow",
+    server: "deny",
+    bartender: "deny",
+    kitchen_manager: "deny",
+    kitchen: "deny",
+    accountant: "deny",
+  },
+  resolve_sync_conflicts: {
+    owner: "allow",
+    manager: "allow",
+    host: "deny",
     server: "deny",
     bartender: "deny",
     kitchen_manager: "deny",

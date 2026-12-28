@@ -10,6 +10,7 @@ import { createKdsChime } from "../../lib/chime";
 import {
   bumpKdsTicket,
   fetchKdsSnapshot,
+  fetchKdsSyncStatus,
   fireKdsCourse,
   isKdsNetworkError,
   KdsApiError,
@@ -40,9 +41,10 @@ const KDS_REALTIME_EVENTS = [
   "menu.published",
   "item.86ed",
   "item.restored",
+  "sync.conflict",
 ] as const;
 
-export type KdsSyncState = "online" | "syncing" | "offline";
+export type KdsSyncState = "online" | "syncing" | "offline" | "conflict";
 
 export type KdsActionOutcome = { ok: true; queued: boolean } | { ok: false; error: KdsApiError };
 
@@ -60,6 +62,7 @@ export interface UseKdsResult {
   loadError: boolean;
   syncState: KdsSyncState;
   pendingCount: number;
+  conflictCount: number;
   nowMs: number;
   refresh: () => Promise<void>;
   bumpTicket: (ticket: KdsTicket) => Promise<KdsActionOutcome>;
@@ -140,6 +143,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
   const [loadError, setLoadError] = useState(false);
   const [syncState, setSyncState] = useState<KdsSyncState>("syncing");
   const [pendingCount, setPendingCount] = useState(0);
+  const [conflictCount, setConflictCount] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const mountedRef = useRef(true);
@@ -150,6 +154,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
   const appliedSeqRef = useRef(0);
   const mutationsRef = useRef(0);
   const outboxRef = useRef<KdsPendingOp[]>([]);
+  const conflictCountRef = useRef(0);
   const hubOverlayRef = useRef(new Map<string, KdsTicket>());
   const flushingRef = useRef(false);
   const unauthorizedRef = useRef(onUnauthorized);
@@ -250,7 +255,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
         appliedSeqRef.current = seq;
         applyServerSnapshot(next);
         if (mutationsRef.current === 0 && outboxRef.current.length === 0) {
-          setSyncState("online");
+          setSyncState(conflictCountRef.current > 0 ? "conflict" : "online");
         }
         return next;
       } catch (error) {
@@ -277,6 +282,39 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
     },
     [applyServerSnapshot, token, venueId],
   );
+
+  const refreshSyncStatus = useCallback(async (): Promise<void> => {
+    try {
+      const status = await fetchKdsSyncStatus(token, venueId);
+      if (!mountedRef.current) {
+        return;
+      }
+      conflictCountRef.current = status.openConflicts;
+      setConflictCount(status.openConflicts);
+      setSyncState((current) => {
+        if (
+          current === "offline" &&
+          typeof navigator !== "undefined" &&
+          navigator.onLine === false
+        ) {
+          return "offline";
+        }
+        if (conflictCountRef.current > 0) {
+          return "conflict";
+        }
+        if (current === "conflict" || current === "offline") {
+          return "online";
+        }
+        return current;
+      });
+    } catch (error) {
+      if (error instanceof KdsApiError && isKdsNetworkError(error) && mountedRef.current) {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          setSyncState("offline");
+        }
+      }
+    }
+  }, [token, venueId]);
 
   const flushOutbox = useCallback(async (): Promise<void> => {
     if (flushingRef.current || outboxRef.current.length === 0) {
@@ -314,12 +352,13 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
         persistOutbox(outboxRef.current.slice(1));
       }
       if (!encounteredNetworkError && mountedRef.current) {
-        setSyncState("syncing");
+        setSyncState(conflictCountRef.current > 0 ? "conflict" : "syncing");
+        await refreshSyncStatus();
       }
     } finally {
       flushingRef.current = false;
     }
-  }, [persistOutbox, token, venueId]);
+  }, [persistOutbox, refreshSyncStatus, token, venueId]);
 
   const queueOperation = useCallback(
     (op: KdsPendingOp): void => {
@@ -363,7 +402,10 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
             if (mutationsRef.current > 0 || outboxRef.current.length > 0) {
               return current;
             }
-            return current === "syncing" ? "online" : current;
+            if (current === "syncing" || current === "conflict") {
+              return conflictCountRef.current > 0 ? "conflict" : "online";
+            }
+            return current;
           });
         }
       }
@@ -440,7 +482,8 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
       await flushOutbox();
     }
     await refreshSnapshot(true);
-  }, [flushOutbox, refreshSnapshot]);
+    await refreshSyncStatus();
+  }, [flushOutbox, refreshSnapshot, refreshSyncStatus]);
 
   // Initial cache rehydration, outbox replay, socket, timers, and hub channel.
   useEffect(() => {
@@ -468,6 +511,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
       setSnapshot(replayed);
       setLoading(false);
     }
+    void refreshSyncStatus();
 
     const clockTimer = window.setInterval(() => {
       setNowMs(Date.now() + clockOffsetRef.current);
@@ -483,6 +527,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
           await flushOutbox();
         }
         await refreshSnapshot(true);
+        await refreshSyncStatus();
       })();
     };
     const handleOffline = (): void => {
@@ -554,6 +599,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
           await flushOutbox();
         }
         await refreshSnapshot(true);
+        await refreshSyncStatus();
       })();
     });
     socket.on("realtime.replay", (payload: unknown) => {
@@ -567,6 +613,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
         rememberCursor(payload.headEventId);
       }
       refreshOnEvent();
+      void refreshSyncStatus();
     });
     for (const eventName of KDS_REALTIME_EVENTS) {
       socket.on(eventName, handleDomainEvent);
@@ -599,8 +646,17 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
         void flushOutbox().then(() => refreshSnapshot(false));
       } else if (navigator.onLine !== false) {
         void refreshSnapshot(false);
+        void refreshSyncStatus();
       }
     }, 5000);
+    const statusTimer = window.setInterval(() => {
+      if (cancelled || document.visibilityState === "hidden") {
+        return;
+      }
+      if (navigator.onLine !== false) {
+        void refreshSyncStatus();
+      }
+    }, 15_000);
 
     if (navigator.onLine === false) {
       setSyncState("offline");
@@ -611,6 +667,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
           await flushOutbox();
         }
         await refreshSnapshot(true);
+        await refreshSyncStatus();
       })();
     }
 
@@ -618,6 +675,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
       cancelled = true;
       window.clearInterval(clockTimer);
       window.clearInterval(fallbackTimer);
+      window.clearInterval(statusTimer);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener(KDS_HUB_EVENT, handleHubEvent);
@@ -629,7 +687,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
       }
     };
     // token/venue changes remount via parent key; callbacks are stable per venue.
-  }, [applyLocalSnapshot, flushOutbox, refreshSnapshot, token, venueId]);
+  }, [applyLocalSnapshot, flushOutbox, refreshSnapshot, refreshSyncStatus, token, venueId]);
 
   // Chime on new tickets and once when a ticket crosses into critical age.
   useEffect(() => {
@@ -666,6 +724,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
       loadError,
       syncState,
       pendingCount,
+      conflictCount,
       nowMs,
       refresh,
       bumpTicket,
@@ -674,6 +733,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
     }),
     [
       bumpTicket,
+      conflictCount,
       fireCourse,
       loadError,
       loading,
