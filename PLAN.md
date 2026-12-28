@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-017` complete (2026-12-23).
+> **Status:** In progress - `STEP-001` through `STEP-018` complete (2026-12-28).
 > **Current milestone:** M2 - Service Flow.
-> **CURRENT STEP:** `STEP-018 - 86 board and propagation` (`TODO`).
+> **CURRENT STEP:** `STEP-019 - Offline-first sync` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M2 - Service Flow                   |
-| Completed  | `STEP-001`-`STEP-017` (2026-12-23) |
-| Current    | `STEP-018`                          |
+| Completed  | `STEP-001`-`STEP-018` (2026-12-28) |
+| Current    | `STEP-019`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1367,7 +1367,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 015 | Server ordering app               | M2        |    6 |   3d | 007, 009, 014 | `DONE`        | 2026-12-22 |
 | 016 | Check management and splits       | M2        |    6 |   2d | 015           | `DONE`        | 2026-12-23 |
 | 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `DONE`        | 2026-12-23 |
-| 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `TODO`        | —          |
+| 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `DONE`        | 2026-12-28  |
 | 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `TODO`        | —          |
 | 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `TODO`        | —          |
 | 021 | Printing                          | M3        |    9 |   2d | 020           | `TODO`        | —          |
@@ -1896,7 +1896,7 @@ pnpm test:e2e -- kds
 
 #### STEP-018 — 86 board and propagation
 
-- **Milestone:** M2 · **Week:** 7 · **Estimate:** 2 days · **Depends on:** 017 · **Status:** `TODO`
+- **Milestone:** M2 · **Week:** 7 · **Estimate:** 2 days · **Depends on:** 017 · **Status:** `DONE` · **Started:** 2026-12-28 · **Completed:** 2026-12-28
 
 **Objective:** Stop selling what the kitchen cannot produce, everywhere, within two minutes.
 
@@ -1904,11 +1904,11 @@ pnpm test:e2e -- kds
 
 **Acceptance criteria:**
 
-- [ ] 86 in two taps.
-- [ ] New orders blocked; existing unaffected.
-- [ ] Propagation to KDS/QR/POS under 2 minutes.
-- [ ] Restore audited.
-- [ ] Offline 86 syncs.
+- [x] 86 in two taps.
+- [x] New orders blocked; existing unaffected.
+- [x] Propagation to KDS/QR/POS under 2 minutes.
+- [x] Restore audited.
+- [x] Offline 86 syncs.
 
 **Verification:**
 
@@ -1916,6 +1916,8 @@ pnpm test:e2e -- kds
 pnpm test -- 86
 pnpm test:e2e -- 86-propagation
 ```
+
+**Completed (2026-12-28):** Migration `0010_board86.sql` extends forced-RLS `item_86` with `batch_id`, `scope` (`item`/`ingredient`), `ingredient_key`, `note`, `source`, `restore_note`, and `restored_by`, plus batch/active indexes and a scope check, and adds the forced-RLS `item_86_propagation` (unique batch/action/channel, status/attempts/last error/external ref/ack timestamp, channel/action/status checks), `ingredient`, and `menu_item_ingredient` tables with `vif_app` grants and tenant policies (55 tables, migrations `0000`-`0010`). The deterministic Maison Orme seed batch is bumped to v3 (`step-018-maison-orme-v3`) and adds 31 ingredients per venue plus recipe dependencies across live/training menus (e.g. Bœuf braisé → Bouf braisé and Pâtes fraîches, Fromage → several items). `@vif/domain` owns `packages/domain/src/board86.ts` (browser-safe `./board86` subpath export): scope/reason/channel constants, legacy reason normalization to the four presets, bar-item classification, ingredient dependency resolution and scope expansion, initial propagation plan (Vif channels immediate, POS pending, delivery V1), status tone/retry helpers, and the `vif.hub.86`/`vif-hub-86` hub bridge constants. `Board86Module` (`apps/api/src/board86/`) exposes `GET/POST /v1/venues/:venueId/86`, `DELETE .../86/:id`, and `POST .../86/:id/retry` with auth, venue access, RLS, and RBAC: reads require `view_menu`; marks/restores require `mark_restore_86` with the bartender cell limited to bar items, while servers/hosts/accountants receive audited 403s. Item marks create one `item_86` row; ingredient marks expand to every dependent item sharing a `batch_id` and reject empty/unknown ingredients; advisory locks and `clientRequestId` batch ids make offline/hub replays idempotent (one audit, one outbox row, no duplicate rows), while active duplicates return `409 already_86ed`. Each mark/restore writes `item.86ed`/`item.restored` audits (actor, reason, scope, note, affected items, channels), a `sync_outbox` row, realtime `item.86ed`/`item.restored` events, and per-channel propagation rows for Cuisine, Commandes, Menu QR, POS, and Livraison (V1). The POS sandbox hook pushes availability for the connected `lightspeed` integration connection, returns deterministic `ls_sbx_` acknowledgements, and tracks failures (`pos_disconnected`/`pos_rejected`) without rolling back Vif channels, leaving an explicit retry queue that `POST .../retry` acknowledges with attempt counts; restore ends the rows, stores the optional note/restored_by, re-enables Vif channels, and pushes the POS restore. Ordering send/QR overlays reuse the expanded active rows (new sends blocked with `item_86`, existing tickets untouched), and the KDS snapshot now carries active `items86` with a red Pass notice strip while existing tickets remain bumpable; KDS subscriptions refresh on `item.86ed`/`item.restored`. The manager `/86` board (sidebar Service entry) renders live published items grouped by menu category with search, Tous/Disponibles/Épuisés filter, cards with name/category/price/localized station/state, a two-tap mark flow (default Rupture preset, four reason presets, Article/Ingrédient segmented scope, ingredient selector, affected dependents list, optional note, confirm), a restore dialog with confirm and optional note, and an active-propagation panel with per-channel pending amber/done moss/failed red status and POS Réessayer. Access states show the serveur "Demandez à la cuisine" instruction with disabled actions and restrict bartenders to bar cards. The board connects to the STEP-014 realtime gateway with a 10 s fallback, caches snapshots/queues in localStorage, applies optimistic local state while offline, bridges local changes over `vif.hub.86`/`vif-hub-86` to other board tabs, and replays queued marks/restores with their client request ids on reconnect without duplicates. Next.js proxies mirror all 86 routes; FR/EN `board.*` keys stay in parity with no hard-coded JSX copy. Tests: `packages/domain/src/board86.test.ts` (5 unit tests), `apps/web/src/features/board86/model.test.ts` (5 unit tests covering filters/groups, access modes, offline marks/restores, hub overlay, persistence/key maps), `tests/integration/board86.test.mjs` (5 API tests covering AT-86-01/02/03/04/05/06/07/08/10/11, offline idempotency, POS failure/retry, RBAC/RLS/validation), `tests/e2e/86-propagation.spec.ts` (4 Playwright tests covering AT-86-01-11 including KDS bump, QR badge, POS red/retry queue, serveur/bartender UI, and offline hub sync), and STEP-018 smoke contracts.
 
 ---
 
@@ -2742,6 +2744,8 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-23 | Check close stays gated on settled balance; reopen is manager-only and restores the table to `bill` while preserving payments | `POST .../close` reuses repository `closeCheck`, returns `409 balance_outstanding` until payments equal the total, marks order/session closed and table `dirty`, audits `check.closed` with payment references and publishes `table.state.changed`. `POST .../reopen` requires `reopen_closed_check` plus a ≥3-char reason, rejects `check_open` or a re-seated table (`table_reseated`), restores check/order/session to open, sets the table to `bill` with a `check_reopened` `table_state_event`, audits `check.reopened` with payment references, and publishes `check.opened` | Agent |
 | 2026-12-23 | KDS reuses existing `kds_ticket`/`kds_ticket_item` tables with no migration and adds `view_kds`/`bump_recall_kds` RBAC actions | `KdsModule` reads the core schema under RLS and exposes ticket snapshot, idempotent bump/recall, and expo course-ready endpoints; ordering sends route lines through domain `resolveKdsStation` so tickets group per station+course. Bump/recall audit `order.item.bumped`/`order.item.recalled` and publish `order.item.bumped`/`order.item.fired`; recall keeps `fired_at` so timers continue. Owner/manager/kitchen_manager/kitchen can operate the pass; front-of-house and accountant roles are denied | Agent |
 | 2026-12-23 | KDS browser remains offline-first through a cached snapshot, durable outbox, and a hub bridge channel while the full LAN hub appliance lands in STEP-020 | The KDS stores snapshots and queued bump/recall/course-ready ops in localStorage, reconciles with Socket.IO `lastEventId` replay/refresh, and shows Hub/pending badges while offline. Hub-delivered tickets enter over the `vif.kds.hub` BroadcastChannel or `vif-kds-hub-ticket` event and are deduped when cloud state returns; `@vif/domain` adds browser-safe `./kds` and `./realtime` subpaths so Vite never pulls Node-only auth crypto into the browser bundle | Agent |
+| 2026-12-28 | 86 ingredient-level marks expand into per-item `item_86` rows sharing a batch, with explicit propagation status and a POS sandbox hook | Migration 0010 adds batch/scope/ingredient/restore fields to `item_86`, forced-RLS `item_86_propagation` (Cuisine/Commandes/Menu QR/POS/Livraison V1), `ingredient`, and `menu_item_ingredient` (55 tables); seed v3 adds ingredient recipes. Ingredient 86 creates rows for every live dependent item so ordering/QR/KDS overlay recycle existing `item_86` reads; Vif channels are done immediately, delivery flagged V1, and POS acknowledgements/failures are tracked per batch via a `lightspeed` sandbox adapter (`ls_sbx_` refs) with `sync_outbox` mirroring and a `POST .../retry` queue. Marks/restores audit `item.86ed`/`item.restored`, publish realtime events, and use advisory locks + client request ids for idempotent offline/hub replay | Agent |
+| 2026-12-28 | The 86 board ships on manager web `/86` with local hub BroadcastChannel offline bridge; full Venue Hub appliance remains STEP-020 | The grid follows DESIGN 9.11 (category groups, search, Tous/Disponibles/Épuisés, status cards, two-tap mark sheet with reason/scope/dependents, restore confirm + note, per-channel propagation panel with POS retry); `mark_restore_86` cells drive UI access (kitchen/manager full, bartender bar-only, server read-only with ask-kitchen copy). Offline snapshots/outbox persist in localStorage, optimistic ops apply locally, and `vif.hub.86`/`vif-hub-86` broadcasts changes to other tabs before idempotent reconnect sync. The KDS shows an `items86` strip without blocking existing tickets, and realtime events refresh both surfaces | Agent |
 
 **Open decisions**
 

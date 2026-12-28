@@ -2,6 +2,7 @@
 
 import { Avatar, CommandPalette, Drawer, IconButton, StatusDot } from "@vif/ui";
 import {
+  Ban,
   BarChart3,
   CalendarDays,
   ChevronRight,
@@ -23,7 +24,8 @@ import { type ReactNode, useState } from "react";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
 
-type NavKey = "dashboard" | "floor" | "reservations" | "guests" | "menu" | "reports" | "settings";
+type NavKey =
+  "dashboard" | "board" | "floor" | "reservations" | "guests" | "menu" | "reports" | "settings";
 
 type NavGroupKey = "service" | "room" | "management";
 
@@ -41,7 +43,10 @@ interface NavGroup {
 const navGroups: ReadonlyArray<NavGroup> = [
   {
     groupKey: "service",
-    items: [{ href: "/dashboard", navKey: "dashboard", icon: LayoutDashboard }],
+    items: [
+      { href: "/dashboard", navKey: "dashboard", icon: LayoutDashboard },
+      { href: "/86", navKey: "board", icon: Ban },
+    ],
   },
   {
     groupKey: "room",

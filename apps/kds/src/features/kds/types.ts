@@ -65,6 +65,16 @@ export interface KdsStation {
   name: string;
 }
 
+export interface KdsSoldOutItem {
+  menuItemId: string;
+  nameFr: string;
+  nameEn: string;
+  scope: "item" | "ingredient" | string;
+  ingredientKey: string | null;
+  reason: string;
+  startedAt: string;
+}
+
 export interface KdsSnapshot {
   serverTime: string;
   warningMinutes: number;
@@ -73,6 +83,8 @@ export interface KdsSnapshot {
   bumped: KdsTicket[];
   stations: KdsStation[];
   allDay: KdsAllDaySummary;
+  /** Active 86 items for the kitchen notice strip; existing tickets stay bumpable. */
+  items86?: KdsSoldOutItem[];
 }
 
 export interface KdsVenue {

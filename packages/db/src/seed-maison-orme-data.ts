@@ -677,6 +677,8 @@ export interface VenueConfig {
   menuItems: SeedRow[];
   modifierGroups: SeedRow[];
   modifierOptions: SeedRow[];
+  ingredients: SeedRow[];
+  menuItemIngredients: SeedRow[];
   stationIds: Record<StationKey, string>;
   sectionIdByFloorCode: Record<string, string>;
   publishedTables: FloorTableSeed[];
@@ -1425,6 +1427,94 @@ const FOOD_ITEMS: ReadonlyArray<FoodDef> = [
     pickWeight: 1.2,
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Ingredient catalog + recipe dependencies (STEP-018 ingredient-level 86)
+// ---------------------------------------------------------------------------
+
+export interface IngredientDef {
+  key: string;
+  nameFr: string;
+  nameEn: string;
+}
+
+export const INGREDIENT_DEFINITIONS: ReadonlyArray<IngredientDef> = [
+  { key: "boeuf_braise", nameFr: "Bœuf braisé", nameEn: "Braised beef" },
+  { key: "boeuf", nameFr: "Bœuf", nameEn: "Beef" },
+  { key: "fromage", nameFr: "Fromage", nameEn: "Cheese" },
+  { key: "creme", nameFr: "Crème", nameEn: "Cream" },
+  { key: "oeuf", nameFr: "Œuf", nameEn: "Egg" },
+  { key: "farine", nameFr: "Farine", nameEn: "Flour" },
+  { key: "pomme_de_terre", nameFr: "Pommes de terre", nameEn: "Potatoes" },
+  { key: "saumon", nameFr: "Saumon", nameEn: "Salmon" },
+  { key: "poulet", nameFr: "Poulet", nameEn: "Chicken" },
+  { key: "canard", nameFr: "Canard", nameEn: "Duck" },
+  { key: "agneau", nameFr: "Agneau", nameEn: "Lamb" },
+  { key: "poisson", nameFr: "Poisson blanc", nameEn: "White fish" },
+  { key: "fruits_de_mer", nameFr: "Fruits de mer", nameEn: "Seafood" },
+  { key: "porc", nameFr: "Porc", nameEn: "Pork" },
+  { key: "chocolat", nameFr: "Chocolat", nameEn: "Chocolate" },
+  { key: "vanille", nameFr: "Vanille", nameEn: "Vanilla" },
+  { key: "sucre", nameFr: "Sucre", nameEn: "Sugar" },
+  { key: "sirop_erable", nameFr: "Sirop d'érable", nameEn: "Maple syrup" },
+  { key: "pain", nameFr: "Pain", nameEn: "Bread" },
+  { key: "champignon", nameFr: "Champignons", nameEn: "Mushrooms" },
+  { key: "tomate", nameFr: "Tomate", nameEn: "Tomato" },
+  { key: "laitue", nameFr: "Laitue", nameEn: "Lettuce" },
+  { key: "avocat", nameFr: "Avocat", nameEn: "Avocado" },
+  { key: "betterave", nameFr: "Betterave", nameEn: "Beet" },
+  { key: "legumes", nameFr: "Légumes", nameEn: "Vegetables" },
+  { key: "fruits", nameFr: "Fruits", nameEn: "Fruit" },
+  { key: "riz", nameFr: "Riz", nameEn: "Rice" },
+  { key: "moutarde", nameFr: "Moutarde", nameEn: "Mustard" },
+  { key: "epices", nameFr: "Épices", nameEn: "Spices" },
+  { key: "olives", nameFr: "Olives", nameEn: "Olives" },
+  { key: "amandes", nameFr: "Amandes", nameEn: "Almonds" },
+];
+
+/** Recipe dependency map keyed by food item key (seed config item keys). */
+export const RECIPES_BY_ITEM: Readonly<Record<string, ReadonlyArray<string>>> = {
+  huitres: ["fruits_de_mer"],
+  tartare: ["boeuf", "oeuf", "moutarde"],
+  betterave: ["betterave", "fromage"],
+  croquettes: ["poisson", "pomme_de_terre", "oeuf", "farine"],
+  soupe: ["legumes"],
+  salade_saison: ["laitue", "legumes"],
+  pain: ["pain"],
+  terrine: ["porc", "pain", "moutarde"],
+  saumon: ["saumon", "legumes"],
+  poulet: ["poulet", "creme"],
+  boeuf: ["boeuf_braise", "legumes"],
+  burger: ["boeuf", "pain", "fromage", "oeuf", "laitue", "tomate"],
+  risotto: ["riz", "champignon", "fromage", "creme"],
+  pates: ["boeuf_braise", "farine", "oeuf", "creme", "fromage"],
+  canard: ["canard"],
+  truite: ["poisson", "farine", "creme"],
+  agneau: ["agneau", "legumes"],
+  curry: ["legumes", "epices", "riz"],
+  boudin: ["porc", "oeuf", "creme"],
+  flan: ["poisson", "creme"],
+  tarte_sucre: ["farine", "sucre", "oeuf", "creme"],
+  creme_brulee: ["creme", "oeuf", "vanille", "sucre"],
+  gateau_chocolat: ["chocolat", "farine", "oeuf", "sucre", "creme"],
+  sorbet: ["fruits", "sucre"],
+  pudding: ["pain", "creme", "sucre", "sirop_erable"],
+  fromages: ["fromage"],
+  oeufs_benedictine: ["oeuf", "pain", "porc", "creme"],
+  pancakes: ["farine", "oeuf", "creme", "sirop_erable"],
+  roties_avocat: ["pain", "avocat", "oeuf"],
+  omelette: ["oeuf", "fromage", "legumes"],
+  pain_perdu: ["pain", "oeuf", "creme", "sirop_erable"],
+  assiette_brunch: ["oeuf", "pain", "porc", "legumes"],
+  frites: ["pomme_de_terre"],
+  olives: ["olives"],
+  amandes: ["amandes"],
+  croustilles: ["betterave"],
+  charcuterie: ["porc", "pain"],
+  plateau_fromages: ["fromage"],
+  cesar: ["laitue", "fromage", "pain", "oeuf", "poisson"],
+  rillettes: ["canard", "pain"],
+};
 
 interface DrinkDef {
   key: string;
@@ -2450,6 +2540,41 @@ export function buildVenueConfig(
     publishedOrdering: true,
   });
 
+  // Ingredient catalog + recipe dependencies for ingredient-level 86.
+  const ingredients: SeedRow[] = INGREDIENT_DEFINITIONS.map((definition, index) => [
+    `ing_${prefix}_${definition.key}`,
+    tenantId,
+    venueId,
+    definition.key,
+    definition.nameFr,
+    definition.nameEn,
+    index + 1,
+  ]);
+  const ingredientIdByKey = new Map(
+    INGREDIENT_DEFINITIONS.map((definition) => [definition.key, `ing_${prefix}_${definition.key}`]),
+  );
+  const menuItemIngredients: SeedRow[] = [];
+  for (const [combo, itemId] of itemIdsByKeyAndMenu) {
+    const itemKey = combo.split(":")[1] ?? "";
+    const recipe = RECIPES_BY_ITEM[itemKey];
+    if (!recipe) {
+      continue;
+    }
+    for (const ingredientKey of recipe) {
+      const ingredientId = ingredientIdByKey.get(ingredientKey);
+      if (!ingredientId) {
+        throw new Error(`Recipe for ${itemKey} references unknown ingredient ${ingredientKey}`);
+      }
+      menuItemIngredients.push([
+        `mii_${prefix}_${combo.replace(":", "_")}_${ingredientKey}`,
+        tenantId,
+        venueId,
+        itemId,
+        ingredientId,
+      ]);
+    }
+  }
+
   // Rebuild orderingItems in a stable order: brunch/dinner/boissons food items were
   // pushed before drinks; sort by weight-independent insertion order is fine.
 
@@ -2464,6 +2589,8 @@ export function buildVenueConfig(
     menuItems,
     modifierGroups,
     modifierOptions,
+    ingredients,
+    menuItemIngredients,
     stationIds,
     sectionIdByFloorCode: floorPlan.sectionIdByFloorCode,
     publishedTables: floorPlan.publishedTables,

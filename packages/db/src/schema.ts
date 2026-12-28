@@ -1309,6 +1309,12 @@ export const kdsTicketItem = pgTable(
 export type KdsTicketItem = typeof kdsTicketItem.$inferSelect;
 export type NewKdsTicketItem = typeof kdsTicketItem.$inferInsert;
 
+/**
+ * 86 events (PLAN.md §6.7). Each mark action owns a `batch_id`: an item-level
+ * 86 has one row, while an ingredient-level 86 expands to one row per
+ * dependent menu item sharing the batch. `ended_at` is the restore timestamp;
+ * QR, ordering, and KDS read active rows (`ended_at is null`) directly.
+ */
 export const item86 = pgTable(
   "item_86",
   {
@@ -1326,15 +1332,124 @@ export const item86 = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     endedAt: timestamp("ended_at", { withTimezone: true, mode: "date" }),
     actorId: text("actor_id").references(() => appUser.id, { onDelete: "set null" }),
+    /** Groups all rows created by one mark action (client request id for offline runs). */
+    batchId: text("batch_id"),
+    scope: text("scope").$type<"item" | "ingredient">().notNull().default("item"),
+    ingredientKey: text("ingredient_key"),
+    note: text("note"),
+    source: text("source").notNull().default("cloud"),
+    restoreNote: text("restore_note"),
+    restoredBy: text("restored_by").references(() => appUser.id, { onDelete: "set null" }),
   },
   (t) => [
     index("item_86_venue_time_idx").on(t.venueId, t.startedAt),
     index("item_86_menu_item_id_idx").on(t.menuItemId),
+    index("item_86_batch_id_idx").on(t.batchId),
+    index("item_86_venue_active_idx").on(t.venueId, t.endedAt),
+    pgCheck("item_86_scope_valid", sql`scope in ('item', 'ingredient')`),
   ],
 );
 
 export type Item86 = typeof item86.$inferSelect;
 export type NewItem86 = typeof item86.$inferInsert;
+
+/**
+ * Per-channel propagation status for an 86 batch (DESIGN.md 9.11): Cuisine,
+ * Commandes, Menu QR, POS, Livraison (V1). Failed POS acknowledgements remain
+ * queryable as the retry queue until a retry succeeds.
+ */
+export const item86Propagation = pgTable(
+  "item_86_propagation",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    batchId: text("batch_id").notNull(),
+    channel: text("channel").notNull(),
+    action: text("action").notNull().default("mark"),
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    externalRef: text("external_ref"),
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("item_86_propagation_batch_action_channel_idx").on(t.batchId, t.action, t.channel),
+    index("item_86_propagation_venue_status_idx").on(t.venueId, t.status),
+    index("item_86_propagation_tenant_id_idx").on(t.tenantId),
+    pgCheck(
+      "item_86_propagation_channel_valid",
+      sql`channel in ('kitchen', 'ordering', 'qr', 'pos', 'delivery')`,
+    ),
+    pgCheck("item_86_propagation_action_valid", sql`action in ('mark', 'restore')`),
+    pgCheck("item_86_propagation_status_valid", sql`status in ('pending', 'done', 'failed')`),
+    pgCheck("item_86_propagation_attempts_non_negative", sql`attempts >= 0`),
+  ],
+);
+
+export type Item86Propagation = typeof item86Propagation.$inferSelect;
+export type NewItem86Propagation = typeof item86Propagation.$inferInsert;
+
+/** Ingredient catalog used for ingredient-level 86 (BR-86-05). */
+export const ingredient = pgTable(
+  "ingredient",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    nameFr: text("name_fr").notNull(),
+    nameEn: text("name_en").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("ingredient_venue_key_idx").on(t.venueId, t.key),
+    index("ingredient_tenant_id_idx").on(t.tenantId),
+  ],
+);
+
+export type Ingredient = typeof ingredient.$inferSelect;
+export type NewIngredient = typeof ingredient.$inferInsert;
+
+/** Recipe dependency: which ingredients a menu item depends on. */
+export const menuItemIngredient = pgTable(
+  "menu_item_ingredient",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    menuItemId: text("menu_item_id")
+      .notNull()
+      .references(() => menuItem.id, { onDelete: "cascade" }),
+    ingredientId: text("ingredient_id")
+      .notNull()
+      .references(() => ingredient.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("menu_item_ingredient_unique_idx").on(t.menuItemId, t.ingredientId),
+    index("menu_item_ingredient_ingredient_id_idx").on(t.ingredientId),
+    index("menu_item_ingredient_tenant_id_idx").on(t.tenantId),
+  ],
+);
+
+export type MenuItemIngredient = typeof menuItemIngredient.$inferSelect;
+export type NewMenuItemIngredient = typeof menuItemIngredient.$inferInsert;
 
 export const shift = pgTable(
   "shift",

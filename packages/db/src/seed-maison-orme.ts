@@ -164,6 +164,22 @@ const MODIFIER_OPTION_COLUMNS = [
   "allergens",
   "sort_order",
 ];
+const INGREDIENT_COLUMNS = [
+  "id",
+  "tenant_id",
+  "venue_id",
+  "key",
+  "name_fr",
+  "name_en",
+  "sort_order",
+];
+const MENU_ITEM_INGREDIENT_COLUMNS = [
+  "id",
+  "tenant_id",
+  "venue_id",
+  "menu_item_id",
+  "ingredient_id",
+];
 
 async function insertRows(
   client: PoolClient,
@@ -325,6 +341,13 @@ async function insertConfigRows(client: PoolClient, config: VenueConfig): Promis
   await insertRows(client, "menu_item", MENU_ITEM_COLUMNS, config.menuItems);
   await insertRows(client, "modifier_group", MODIFIER_GROUP_COLUMNS, config.modifierGroups);
   await insertRows(client, "modifier_option", MODIFIER_OPTION_COLUMNS, config.modifierOptions);
+  await insertRows(client, "ingredient", INGREDIENT_COLUMNS, config.ingredients);
+  await insertRows(
+    client,
+    "menu_item_ingredient",
+    MENU_ITEM_INGREDIENT_COLUMNS,
+    config.menuItemIngredients,
+  );
 }
 
 function createGuests(rng: SeededRandom): {
@@ -2083,10 +2106,10 @@ export async function seedMaisonOrmeDataset(pool: Pool): Promise<MaisonOrmeSeedS
 
 export const maisonOrmeBatch: SeedBatch = {
   key: MAISON_ORME_SEED_KEY,
-  version: 2,
-  checksum: "step-007-maison-orme-v2",
+  version: 3,
+  checksum: "step-018-maison-orme-v3",
   description:
-    "Deterministic Maison Orme dataset (floors, menus, guests, 6 weeks of service); v2 scopes floor section ids per room",
+    "Deterministic Maison Orme dataset (floors, menus, guests, 6 weeks of service); v3 adds ingredients and recipe dependencies for ingredient-level 86",
   async run({ pool }) {
     const summary = await seedMaisonOrmeDataset(pool);
     return {

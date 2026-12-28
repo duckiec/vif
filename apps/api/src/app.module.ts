@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ApprovalsModule } from "./approvals/approval.module.js";
 import { AuthModule } from "./auth/auth.module.js";
+import { Board86Module } from "./board86/board86.module.js";
 import { ChecksModule } from "./checks/checks.module.js";
 import { ConfigModule } from "./config/config.module.js";
 import { DatabaseModule } from "./database/database.module.js";
@@ -36,6 +37,7 @@ import { ReservationsModule } from "./reservations/reservations.module.js";
     OrderingModule,
     ChecksModule,
     KdsModule,
+    Board86Module,
     HealthModule,
   ],
   controllers: [ObservabilityController],

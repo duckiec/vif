@@ -141,6 +141,16 @@ export interface KdsAllDayDto {
   criticalTickets: number;
 }
 
+export interface KdsItem86Dto {
+  menuItemId: string;
+  nameFr: string;
+  nameEn: string;
+  scope: "item" | "ingredient";
+  ingredientKey: string | null;
+  reason: string;
+  startedAt: string;
+}
+
 export interface KdsSnapshotDto {
   serverTime: string;
   warningMinutes: number;
@@ -149,6 +159,7 @@ export interface KdsSnapshotDto {
   bumped: KdsTicketDto[];
   stations: Array<{ id: string; name: string }>;
   allDay: KdsAllDayDto;
+  items86: KdsItem86Dto[];
 }
 
 interface TicketPublishEvent {
@@ -409,6 +420,36 @@ export class KdsService {
       now.getTime(),
     );
 
+    const item86Result = await client.query<{
+      menu_item_id: string;
+      name_fr: string;
+      name_en: string;
+      scope: string;
+      ingredient_key: string | null;
+      reason: string;
+      started_at: Date;
+    }>(
+      `select distinct on (i.menu_item_id)
+              i.menu_item_id, mi.name_fr, mi.name_en, i.scope, i.ingredient_key, i.reason,
+              i.started_at
+       from item_86 i
+       join menu_item mi on mi.id = i.menu_item_id
+       where i.venue_id = $1 and i.ended_at is null
+       order by i.menu_item_id, i.started_at desc, i.id desc`,
+      [venueId],
+    );
+    const items86: KdsItem86Dto[] = item86Result.rows
+      .map((row) => ({
+        menuItemId: row.menu_item_id,
+        nameFr: row.name_fr,
+        nameEn: row.name_en,
+        scope: row.scope === "ingredient" ? ("ingredient" as const) : ("item" as const),
+        ingredientKey: row.ingredient_key,
+        reason: row.reason,
+        startedAt: new Date(row.started_at).toISOString(),
+      }))
+      .sort((a, b) => (a.nameFr < b.nameFr ? -1 : a.nameFr > b.nameFr ? 1 : 0));
+
     return {
       serverTime: nowIso,
       warningMinutes: KDS_WARNING_MINUTES,
@@ -426,6 +467,7 @@ export class KdsService {
         lateTickets: summary.lateTickets,
         criticalTickets: summary.criticalTickets,
       },
+      items86,
     };
   }
 
@@ -707,13 +749,17 @@ export class KdsService {
     return new Date(result.rows[0]?.now ?? Date.now());
   }
 
-  async getTickets(actor: Actor, venueId: string, meta: RequestMeta): Promise<KdsSnapshotDto> {
-    await this.assertAccess(actor, venueId, meta);
-    await this.policies.assert(actor, "view_kds", {}, meta, { venueId });
+  private async loadSnapshotFor(actor: Actor, venueId: string): Promise<KdsSnapshotDto> {
     return this.database.withAppContext(
       { tenantId: actor.tenantId, userId: actor.userId },
       (client) => this.loadSnapshot(client, venueId),
     );
+  }
+
+  async getTickets(actor: Actor, venueId: string, meta: RequestMeta): Promise<KdsSnapshotDto> {
+    await this.assertAccess(actor, venueId, meta);
+    await this.policies.assert(actor, "view_kds", {}, meta, { venueId });
+    return this.loadSnapshotFor(actor, venueId);
   }
 
   async bumpTicket(
@@ -724,32 +770,25 @@ export class KdsService {
   ): Promise<KdsSnapshotDto> {
     await this.assertAccess(actor, venueId, meta);
     await this.policies.assert(actor, "bump_recall_kds", {}, meta, { venueId, ticketId });
-    const result = await this.database.withAppContext(
+    // Commit the mutation before reloading the snapshot so optimistic clients
+    // never observe a read that raced the write transaction.
+    const events = await this.database.withAppContext(
       { tenantId: actor.tenantId, userId: actor.userId },
       async (client) => {
         const ticket = await this.loadMutationRow(client, venueId, ticketId);
         if (ticket.status === "bumped") {
-          return { snapshot: await this.loadSnapshot(client, venueId), events: [] };
+          return [];
         }
         if (ticket.status !== "fired") {
           throw ticketConflict("ticket_not_fired", "This ticket is not active on the pass.");
         }
         const stationIds = await this.stationIdsByName(client, venueId);
         const now = await this.dbNow(client);
-        const events = await this.bumpLockedTicket(
-          client,
-          actor,
-          venueId,
-          ticket,
-          stationIds,
-          now,
-          meta,
-        );
-        return { snapshot: await this.loadSnapshot(client, venueId), events };
+        return this.bumpLockedTicket(client, actor, venueId, ticket, stationIds, now, meta);
       },
     );
-    await this.publishEvents(actor, venueId, result.events, meta);
-    return result.snapshot;
+    await this.publishEvents(actor, venueId, events, meta);
+    return this.loadSnapshotFor(actor, venueId);
   }
 
   async recallTicket(
@@ -760,32 +799,23 @@ export class KdsService {
   ): Promise<KdsSnapshotDto> {
     await this.assertAccess(actor, venueId, meta);
     await this.policies.assert(actor, "bump_recall_kds", {}, meta, { venueId, ticketId });
-    const result = await this.database.withAppContext(
+    const events = await this.database.withAppContext(
       { tenantId: actor.tenantId, userId: actor.userId },
       async (client) => {
         const ticket = await this.loadMutationRow(client, venueId, ticketId);
         if (ticket.status === "fired") {
-          return { snapshot: await this.loadSnapshot(client, venueId), events: [] };
+          return [];
         }
         if (ticket.status !== "bumped") {
           throw ticketConflict("ticket_not_bumped", "This ticket has not been bumped.");
         }
         const stationIds = await this.stationIdsByName(client, venueId);
         const now = await this.dbNow(client);
-        const events = await this.recallLockedTicket(
-          client,
-          actor,
-          venueId,
-          ticket,
-          stationIds,
-          now,
-          meta,
-        );
-        return { snapshot: await this.loadSnapshot(client, venueId), events };
+        return this.recallLockedTicket(client, actor, venueId, ticket, stationIds, now, meta);
       },
     );
-    await this.publishEvents(actor, venueId, result.events, meta);
-    return result.snapshot;
+    await this.publishEvents(actor, venueId, events, meta);
+    return this.loadSnapshotFor(actor, venueId);
   }
 
   async bumpCourse(
@@ -800,7 +830,7 @@ export class KdsService {
       orderId: input.orderId,
       course: input.course,
     });
-    const result = await this.database.withAppContext(
+    const events = await this.database.withAppContext(
       { tenantId: actor.tenantId, userId: actor.userId },
       async (client) => {
         const orderResult = await client.query<{ id: string }>(
@@ -818,21 +848,21 @@ export class KdsService {
           [input.orderId, input.course, venueId],
         );
         if (ticketResult.rows.length === 0) {
-          return { snapshot: await this.loadSnapshot(client, venueId), events: [] };
+          return [];
         }
         const stationIds = await this.stationIdsByName(client, venueId);
         const now = await this.dbNow(client);
-        const events: TicketPublishEvent[] = [];
+        const bumped: TicketPublishEvent[] = [];
         for (const row of ticketResult.rows) {
           const ticket = await this.loadMutationRow(client, venueId, row.id);
-          events.push(
+          bumped.push(
             ...(await this.bumpLockedTicket(client, actor, venueId, ticket, stationIds, now, meta)),
           );
         }
-        return { snapshot: await this.loadSnapshot(client, venueId), events };
+        return bumped;
       },
     );
-    await this.publishEvents(actor, venueId, result.events, meta);
-    return result.snapshot;
+    await this.publishEvents(actor, venueId, events, meta);
+    return this.loadSnapshotFor(actor, venueId);
   }
 }

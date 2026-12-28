@@ -11,6 +11,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./board86": {
+      "types": "./dist/board86.d.ts",
+      "default": "./dist/board86.js"
+    },
     "./kds": {
       "types": "./dist/kds.d.ts",
       "default": "./dist/kds.js"

@@ -238,6 +238,9 @@ importers:
       '@sentry/nextjs':
         specifier: 11.28.0
         version: 11.28.0(next@15.5.31(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      '@vif/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@vif/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n

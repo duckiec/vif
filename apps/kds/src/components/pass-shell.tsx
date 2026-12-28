@@ -12,6 +12,7 @@ import {
   useToast,
 } from "@vif/ui";
 import {
+  Ban,
   History,
   ListOrdered,
   LogOut,
@@ -352,6 +353,7 @@ function KdsWorkspace({
 
   const clockTime = formatTime(new Date(kds.nowMs));
   const clockLabel = `${t("kds.clockLabel")} ${clockTime}`;
+  const soldOutItems = snapshot?.items86 ?? [];
   const syncOffline = kds.syncState === "offline";
   const syncTone = syncOffline ? "amber" : kds.syncState === "syncing" ? "stone" : "moss";
   const syncLabel = syncOffline
@@ -493,6 +495,27 @@ function KdsWorkspace({
           onClick={onSignOut}
         />
       </header>
+
+      {soldOutItems.length > 0 ? (
+        <div
+          data-testid="kds-86-strip"
+          role="status"
+          aria-label={t("kds.soldOutAria")}
+          className="flex min-h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-red bg-red-soft px-4 text-xs font-medium text-red"
+        >
+          <Ban className="size-icon-sm shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span className="shrink-0 font-semibold">{t("kds.soldOut")}</span>
+          {soldOutItems.map((item) => (
+            <span
+              key={item.menuItemId}
+              data-testid={`kds-86-${item.menuItemId}`}
+              className="shrink-0 rounded-full border border-red bg-surface px-2.5 py-0.5 font-semibold text-red"
+            >
+              {locale === "en-CA" ? item.nameEn : item.nameFr}
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       <main id="pass-grid" className="flex min-h-0 flex-1 flex-col p-4">
         {!snapshot && kds.loading ? (

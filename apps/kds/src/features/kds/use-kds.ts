@@ -38,6 +38,8 @@ const KDS_REALTIME_EVENTS = [
   "guest.updated",
   "host_board.updated",
   "menu.published",
+  "item.86ed",
+  "item.restored",
 ] as const;
 
 export type KdsSyncState = "online" | "syncing" | "offline";

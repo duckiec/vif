@@ -4144,3 +4144,316 @@ describe("STEP-017 kitchen display system", () => {
     }
   });
 });
+
+describe("STEP-018 86 board and propagation", () => {
+  it("ships 86 rules, migration 0010, propagation API, POS sandbox hook, and tests", () => {
+    for (const file of [
+      "packages/domain/src/board86.ts",
+      "packages/domain/src/board86.test.ts",
+      "packages/db/migrations/0010_board86.sql",
+      "packages/db/migrations/meta/0010_snapshot.json",
+      "apps/api/src/board86/board86.ts",
+      "apps/api/src/board86/board86.service.ts",
+      "apps/api/src/board86/board86.controller.ts",
+      "apps/api/src/board86/board86.module.ts",
+      "apps/api/src/board86/pos-sandbox.service.ts",
+      "apps/web/src/features/board86/types.ts",
+      "apps/web/src/features/board86/model.ts",
+      "apps/web/src/features/board86/model.test.ts",
+      "apps/web/src/features/board86/client.ts",
+      "apps/web/src/components/board86/board86-view.tsx",
+      "apps/web/src/components/board86/item-card.tsx",
+      "apps/web/src/components/board86/mark-86-sheet.tsx",
+      "apps/web/src/components/board86/restore-86-dialog.tsx",
+      "apps/web/src/components/board86/propagation-panel.tsx",
+      "apps/web/src/app/(manager)/86/page.tsx",
+      "apps/web/src/app/api/venues/[venueId]/86/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/86/[id]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/86/[id]/retry/route.ts",
+      "tests/integration/board86.test.mjs",
+      "tests/e2e/86-propagation.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const domain = read("packages/domain/src/board86.ts");
+    for (const contract of [
+      "ITEM_86_SCOPES",
+      "ITEM_86_REASONS",
+      "ITEM_86_PROPAGATION_CHANNELS",
+      "BOARD86_HUB_CHANNEL",
+      "normalizeItem86Reason",
+      "isBarMenuItem",
+      "dependentItemIds",
+      "affectedItemIdsFor86",
+      "create86PropagationPlan",
+      "propagationTone",
+      "hasRetryablePropagation",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./board86.js"');
+    expect(read("packages/domain/package.json")).toContain('"./board86":');
+    expect(read("packages/domain/package.json")).toContain('"./dist/board86.js"');
+    expect(read("apps/web/package.json")).toContain('"@vif/domain": "workspace:*"');
+
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of [
+      'batchId: text("batch_id")',
+      'ingredientKey: text("ingredient_key")',
+      'restoreNote: text("restore_note")',
+      "export const item86Propagation",
+      "export const ingredient = pgTable",
+      "export const menuItemIngredient",
+      "item_86_venue_active_idx",
+    ]) {
+      expect(schema, contract).toContain(contract);
+    }
+    const migration = read("packages/db/migrations/0010_board86.sql");
+    for (const contract of [
+      'ALTER TABLE "item_86" ADD COLUMN "batch_id"',
+      'ALTER TABLE "item_86" ADD COLUMN "scope"',
+      'ALTER TABLE "item_86" ADD COLUMN "ingredient_key"',
+      'CREATE TABLE "item_86_propagation"',
+      'CREATE TABLE "ingredient"',
+      'CREATE TABLE "menu_item_ingredient"',
+      "item_86_propagation_channel_valid",
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "item_86_propagation" TO vif_app',
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "ingredient" TO vif_app',
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "menu_item_ingredient" TO vif_app',
+      'ALTER TABLE "item_86_propagation" ENABLE ROW LEVEL SECURITY',
+      'ALTER TABLE "item_86_propagation" FORCE ROW LEVEL SECURITY',
+      'CREATE POLICY "item_86_propagation_tenant_isolation"',
+      'CREATE POLICY "ingredient_tenant_isolation"',
+      'CREATE POLICY "menu_item_ingredient_tenant_isolation"',
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+    const seedData = read("packages/db/src/seed-maison-orme-data.ts");
+    for (const contract of [
+      "boeuf_braise",
+      "INGREDIENT_DEFINITIONS",
+      "RECIPES_BY_ITEM",
+      "menuItemIngredients",
+    ]) {
+      expect(seedData, contract).toContain(contract);
+    }
+    const seed = read("packages/db/src/seed-maison-orme.ts");
+    for (const contract of ["version: 3", "step-018-maison-orme-v3", "menu_item_ingredient"]) {
+      expect(seed, contract).toContain(contract);
+    }
+
+    expect(read("apps/api/src/app.module.ts")).toContain("Board86Module");
+    const controller = read("apps/api/src/board86/board86.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues/:venueId/86")',
+      "@Get()",
+      "@Post()",
+      '@Delete(":id")',
+      '@Post(":id/retry")',
+      "AuthGuard",
+      "mark86Schema",
+      "restore86Schema",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const apiContract = read("apps/api/src/board86/board86.ts");
+    for (const contract of [
+      "mark86Schema",
+      "restore86Schema",
+      "ITEM_86_REASONS",
+      "clientRequestId",
+    ]) {
+      expect(apiContract, contract).toContain(contract);
+    }
+    const service = read("apps/api/src/board86/board86.service.ts");
+    for (const contract of [
+      'assert(actor, "view_menu"',
+      '"mark_restore_86"',
+      'action: "item.86ed"',
+      'action: "item.restored"',
+      "pg_advisory_xact_lock",
+      "item_86_propagation",
+      "sync_outbox",
+      "ingredient_key",
+      "restore_note",
+      "isBarMenuItem",
+      'type: "item.86ed"',
+      'type: "item.restored"',
+      "failedChannels",
+      "retry86",
+      "restore86",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const pos = read("apps/api/src/board86/pos-sandbox.service.ts");
+    for (const contract of [
+      "integration_connection",
+      "provider = 'lightspeed'",
+      "ls_sbx_",
+      "pos_not_connected",
+      "pos_rejected",
+    ]) {
+      expect(pos, contract).toContain(contract);
+    }
+    const kdsService = read("apps/api/src/kds/kds.service.ts");
+    expect(kdsService).toContain("items86");
+    expect(kdsService).toContain("item_86");
+    expect(read("apps/kds/src/features/kds/types.ts")).toContain("items86");
+    expect(read("apps/kds/src/components/pass-shell.tsx")).toContain("kds-86-strip");
+    expect(read("apps/kds/src/features/kds/use-kds.ts")).toContain('"item.86ed"');
+    expect(read("apps/kds/src/features/kds/use-kds.ts")).toContain('"item.restored"');
+    expect(read("apps/api/src/menus/menus.service.ts")).toContain("item_86");
+    expect(read("apps/api/src/ordering/ordering.service.ts")).toContain("item_86");
+
+    const model = read("apps/web/src/features/board86/model.ts");
+    for (const contract of [
+      "BOARD86_HUB_CHANNEL",
+      "boardAccessModeFromRoles",
+      "canManageItem",
+      "filterBoardItems",
+      "groupBoardItems",
+      "parseStoredBoardSnapshot",
+      "parseStoredBoardOps",
+      "applyOfflineOps",
+      "applyHubOverlayOps",
+      "parseHub86Message",
+      "hubMessageFromEntry",
+      "markPayloadFromOp",
+      "createOffline86RequestId",
+      "channelTone",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    const view = read("apps/web/src/components/board86/board86-view.tsx");
+    for (const contract of [
+      "Board86View",
+      "Board86ItemCard",
+      "Mark86Sheet",
+      "Restore86Dialog",
+      "PropagationPanel",
+      "useVenueRealtime",
+      "BOARD86_HUB_CHANNEL",
+      "BroadcastChannel",
+      "board-offline-banner",
+      "board-pending-sync",
+      "board-ask-kitchen",
+      "board-notice",
+      "flushPendingOps",
+      "applyOfflineOps",
+    ]) {
+      expect(view, contract).toContain(contract);
+    }
+    const panel = read("apps/web/src/components/board86/propagation-panel.tsx");
+    for (const contract of [
+      "PropagationPanel",
+      "board-propagation-",
+      "board-channel-",
+      "channelTone",
+      "StatusDot",
+      "retryAria",
+    ]) {
+      expect(panel, contract).toContain(contract);
+    }
+    const sheet = read("apps/web/src/components/board86/mark-86-sheet.tsx");
+    for (const contract of [
+      "Mark86Sheet",
+      "board-86-sheet",
+      "board-confirm-86",
+      "board-reason-",
+      "board-ingredient-select",
+      "board-affected-items",
+      "BOARD86_REASON_ORDER",
+      "SegmentedControl",
+    ]) {
+      expect(sheet, contract).toContain(contract);
+    }
+    const restore = read("apps/web/src/components/board86/restore-86-dialog.tsx");
+    for (const contract of ["Restore86Dialog", "board-restore-dialog", "board-restore-note"]) {
+      expect(restore, contract).toContain(contract);
+    }
+    const page = read("apps/web/src/app/(manager)/86/page.tsx");
+    for (const contract of [
+      "Board86View",
+      "boardAccessModeFromRoles",
+      "getTranslations",
+      "mark_restore_86",
+    ]) {
+      expect(page, contract).toContain(contract);
+    }
+    expect(page).not.toContain("PlaceholderPage");
+    const shell = read("apps/web/src/components/manager-shell.tsx");
+    for (const contract of ['"/86"', 'navKey: "board"']) {
+      expect(shell, contract).toContain(contract);
+    }
+    const proxy = read("apps/web/src/app/api/venues/[venueId]/86/route.ts");
+    expect(proxy).toContain("proxyApiRequest");
+    expect(proxy).toContain("forwardCookie: true");
+    const restoreProxy = read("apps/web/src/app/api/venues/[venueId]/86/[id]/route.ts");
+    expect(restoreProxy).toContain("DELETE");
+    const retryProxy = read("apps/web/src/app/api/venues/[venueId]/86/[id]/retry/route.ts");
+    expect(retryProxy).toContain("retry");
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "board: {",
+      "markSoldOut",
+      "sheetTitle",
+      "reasonIngredientMissing",
+      "reasonStockOut",
+      "reasonQuality",
+      "reasonOther",
+      "scopeIngredient",
+      "affectedTitle",
+      "channelKitchen",
+      "channelOrdering",
+      "channelQr",
+      "channelPos",
+      "channelDelivery",
+      "channelPending",
+      "channelDone",
+      "channelFailed",
+      "retry",
+      "offlineBanner",
+      "pendingSync",
+      "askingKitchen",
+      "barOnlyHint",
+      "stationPastry",
+      "soldOutAria",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(`${key}`);
+      expect(en, `en ${key}`).toContain(`${key}`);
+    }
+
+    const integration = read("tests/integration/board86.test.mjs");
+    for (const contract of [
+      "AT-86-01/02/03/04/05/08",
+      "AT-86-06",
+      "AT-86-07",
+      "AT-86-10/11",
+      "item.86ed",
+      "item.restored",
+      "item_86_propagation",
+      "boeuf_braise",
+      "off86_",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/86-propagation.spec.ts");
+    for (const contract of [
+      "AT-86-01/02/03/04/05/08",
+      "AT-86-06/07",
+      "AT-86-10/11",
+      "AT-86-09",
+      "board-ask-kitchen",
+      "board-restore-confirm",
+      "vif.board86.outbox",
+      "kds-86-strip",
+      "Réessayer la propagation POS",
+      "Demandez à la cuisine",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+  });
+});
