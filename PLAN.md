@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-019` complete (2026-12-28).
+> **Status:** In progress - `STEP-001` through `STEP-020` complete (2026-12-28).
 > **Current milestone:** M2 - Service Flow.
-> **CURRENT STEP:** `STEP-020 - Venue Hub` (`TODO`).
+> **CURRENT STEP:** `STEP-021 - Printing` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M2 - Service Flow                   |
-| Completed  | `STEP-001`-`STEP-019` (2026-12-28) |
-| Current    | `STEP-020`                          |
+| Completed  | `STEP-001`-`STEP-020` (2026-12-28) |
+| Current    | `STEP-021`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1369,7 +1369,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 017 | Kitchen display system            | M2        |    7 |   3d | 015           | `DONE`        | 2026-12-23 |
 | 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `DONE`        | 2026-12-28  |
 | 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `DONE`        | 2026-12-28  |
-| 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `TODO`        | —          |
+| 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `DONE`        | 2026-12-28  |
 | 021 | Printing                          | M3        |    9 |   2d | 020           | `TODO`        | —          |
 | 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `TODO`        | —          |
 | 023 | Moneris integration               | M3        |   10 |   3d | 020           | `TODO`        | —          |
@@ -1952,7 +1952,7 @@ pnpm test:chaos -- wan-outage
 
 #### STEP-020 — Venue Hub
 
-- **Milestone:** M2 · **Week:** 8 · **Estimate:** 2 days · **Depends on:** 019 · **Status:** `TODO`
+- **Milestone:** M2 · **Week:** 8 · **Estimate:** 2 days · **Depends on:** 019 · **Status:** `DONE` · **Started:** 2026-12-28 · **Completed:** 2026-12-28
 
 **Objective:** Run a local appliance that keeps tablets, KDS, printers, and sync alive on LAN.
 
@@ -1960,11 +1960,11 @@ pnpm test:chaos -- wan-outage
 
 **Acceptance criteria:**
 
-- [ ] Hub starts on a Mac mini and survives reboot.
-- [ ] Tablets discover it on LAN.
-- [ ] Health endpoint and logs.
-- [ ] Sync continues through WAN outage.
-- [ ] Installer documented.
+- [x] Hub starts on a Mac mini and survives reboot.
+- [x] Tablets discover it on LAN.
+- [x] Health endpoint and logs.
+- [x] Sync continues through WAN outage.
+- [x] Installer documented.
 
 **Verification:**
 
@@ -1973,6 +1973,8 @@ pnpm --filter hub build
 pnpm --filter hub start
 curl http://hub.local:4000/health
 ```
+
+**Completed (2026-12-28):** No Postgres migration was needed (still 55 tables, migrations `0000`-`0011`); the hub owns a local SQLite database via Node's built-in `node:sqlite` in `apps/hub/src/db.ts` (`HubStore`, WAL mode), reusing `@vif/db`'s `LocalSyncStore` outbox/conflict tables and adding idempotent `HUB_SQLITE_DDL` tables `hub_meta`, `hub_event` (persisted LAN event log + payload-hash idempotency keys + replay index), `print_printer`, and `print_job` (durable spool queue/retry/DLQ fields). `LocalSyncStore` gains `markBlocked`, `markDeadLetter`, `resetForRetry`, and `statusCounts`, plus `resolution_note` on `local_sync_conflict`. `apps/hub` is now a Fastify 5 appliance (`createHub` in `server.ts`, `main.ts` CLI) listening on `HUB_HOST:4000`, serving single-venue `HUB_VENUE_ID` with CORS for LAN browser clients, RFC 7807-style problem errors, request IDs, and pino JSON logs (`logger.ts`) with sensitive-key redaction (`token`, `syncToken`, `authorization`, cookies, passwords, card fields), per-request method/status/duration logs, and optional `HUB_LOG_FILE` JSON-lines output. `GET /health` reports `status`, `service`, `version`, `release`, `uptimeSeconds`, `venueId`, `instanceName`, `port`, `syncLagMs`, and `checks.database` (SQLite status/latency/schema size), `checks.disk` (free/total/used %, min-free threshold), `checks.printer` (mode, online, queue/printed/failed/DLQ, last error, last printed), `checks.sync` (configured, WAN online, pending/failed/DLQ/conflicts, last attempt/success/error, next attempt, lag, cloud URL, local authority), `checks.discovery`, and `checks.realtime`; health degrades on DB/disk/printer/sync-lag/auth/DLQ/discovery errors while staying reachable on LAN. `HubDiscovery` (`discovery.ts`) advertises Bonjour/mDNS `_vif-hub._tcp.local` via `bonjour-service` 1.4.4 with SRV target `hub.local`, port, and TXT records (`venueId`, `venueName`, `version`, `release`, `protocol=1`, `health`, `discovery`, `ws`) and serves `GET /.well-known/vif-hub` / `GET /discover` discovery JSON (service, protocol version, HTTP/WS/health URLs, mDNS metadata, capabilities, endpoints); the tablet sync package adds `apps/tablet/src/features/sync/hub-discovery.ts` (`discoverHub`, `parseHubDiscovery`, `hubDiscoveryCandidates`) probing an explicit URL, `EXPO_PUBLIC_HUB_URL`, then `http://hub.local:4000/.well-known/vif-hub`. `HubRealtime` (`realtime.ts`, `ws` 8.23.4) attaches `/ws` with `welcome`, JSON `ping`/`pong`, `subscribe` (venue validation, channel filters, optional `lastEventId` replay from SQLite with bounded retention), `unsubscribe`, `presence`, structured errors, and heartbeat ping/pong; `POST /v1/venues/:venueId/events` persists and broadcasts LAN events with idempotency keys (`409 idempotency_conflict` on reuse with different payload). Local sync routes mirror the cloud contract: `POST .../sync/push` accepts batches (max 100), verifies canonical SHA-256 payload hashes, enqueues into `local_sync_outbox` with per-entry `applied`/`duplicate`/`conflict`/`rejected`/`blocked` results, blocks server-authoritative `payment`/`fiscal`/`reservation` entries before queueing, logs same-key/different-body idempotency conflicts locally, and emits `sync.entry.queued`/`sync.conflict` events; `GET .../sync/status|outbox|conflicts`, `POST .../sync/conflicts/:id/resolve` (`keep_remote`/`dismissed`, 409 when already resolved), `POST .../sync/retry`, and `POST .../sync/flush` are implemented. `HubSyncAgent` (`sync-agent.ts`) drains due outbox rows in batches to `${HUB_CLOUD_API_URL}/v1/venues/{venueId}/sync/push` with bearer `HUB_SYNC_TOKEN`, maps cloud results (`applied`/`duplicate`→synced, `conflict`→conflict + local conflict row + `sync.conflict`, `blocked`→blocked, `rejected`→rejected, `failed`→exponential backoff/DLQ, `dlq`→DLQ), emits `sync.entry.*`/`sync.status` events, treats network/timeout/5xx as WAN loss without burning entry attempts (zero-attempt queue retained, global 1 s→60 s backoff, idle `/health` probe for restoration), marks `cloud_auth_failed` on 401/403, and rejects batches on 400/422. `PrintSpooler` (`print-spooler.ts`) provides a durable SQLite spool with default `sandbox` file transport (`<HUB_DATA_DIR>/spool/<jobId>.txt` atomic write), `disabled` offline mode, idempotent job enqueue/dedupe and 409 body conflicts, `processDue` with shared exponential retry/DLQ, interrupted `printing` job recovery after restart, `POST/GET` job routes, printer status, and `print.job.queued|printed|failed|dlq` events ready for STEP-021 ESC/POS/station work. `installer.ts` + `install-cli.ts` render/write macOS launchd (`com.vif.hub`, `RunAtLoad`, `KeepAlive`, `UserName`/`GroupName`, stdout/stderr log paths) and Linux systemd (`vif-hub.service`, `Restart=always`, `RestartSec=5`, `WantedBy=multi-user.target`, `ProtectSystem=full`, `ReadWritePaths`) units plus a token-free `0600` env template (`--print`/`--write`/`--apply`, package scripts `install:mac`/`install:linux`/`install:dry-run`, unit/uninstall commands); `docs/venue-hub.md` documents the Mac mini launchd and Linux systemd installers, reboot verification (AT-SYNC-07), LAN discovery, config, local API/WS protocol, WAN/LTE behavior, print spooler, logs, SQLite backup/restore, security constraints, and troubleshooting. Tests: `apps/hub/src/*.test.ts` (27 unit tests across 8 files: config, discovery, installer, logger, print spooler, sync agent with fake cloud + persistence, HTTP routes, real WebSocket filtering/replay/restart), `apps/tablet/src/features/sync/hub-discovery.test.ts` (4), `packages/db/src/powersync.test.ts` (+1 hub block/DLQ/retry), `tests/integration/hub.test.mjs` (real API: WAN outage → local queue + LAN print → hub restart persistence → duplicate-free replay → cloud conflict + local resolve → health), and STEP-020 smoke contracts.
 
 ---
 
@@ -2750,6 +2752,9 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-23 | KDS browser remains offline-first through a cached snapshot, durable outbox, and a hub bridge channel while the full LAN hub appliance lands in STEP-020 | The KDS stores snapshots and queued bump/recall/course-ready ops in localStorage, reconciles with Socket.IO `lastEventId` replay/refresh, and shows Hub/pending badges while offline. Hub-delivered tickets enter over the `vif.kds.hub` BroadcastChannel or `vif-kds-hub-ticket` event and are deduped when cloud state returns; `@vif/domain` adds browser-safe `./kds` and `./realtime` subpaths so Vite never pulls Node-only auth crypto into the browser bundle | Agent |
 | 2026-12-28 | 86 ingredient-level marks expand into per-item `item_86` rows sharing a batch, with explicit propagation status and a POS sandbox hook | Migration 0010 adds batch/scope/ingredient/restore fields to `item_86`, forced-RLS `item_86_propagation` (Cuisine/Commandes/Menu QR/POS/Livraison V1), `ingredient`, and `menu_item_ingredient` (55 tables); seed v3 adds ingredient recipes. Ingredient 86 creates rows for every live dependent item so ordering/QR/KDS overlay recycle existing `item_86` reads; Vif channels are done immediately, delivery flagged V1, and POS acknowledgements/failures are tracked per batch via a `lightspeed` sandbox adapter (`ls_sbx_` refs) with `sync_outbox` mirroring and a `POST .../retry` queue. Marks/restores audit `item.86ed`/`item.restored`, publish realtime events, and use advisory locks + client request ids for idempotent offline/hub replay | Agent |
 | 2026-12-28 | The 86 board ships on manager web `/86` with local hub BroadcastChannel offline bridge; full Venue Hub appliance remains STEP-020 | The grid follows DESIGN 9.11 (category groups, search, Tous/Disponibles/Épuisés, status cards, two-tap mark sheet with reason/scope/dependents, restore confirm + note, per-channel propagation panel with POS retry); `mark_restore_86` cells drive UI access (kitchen/manager full, bartender bar-only, server read-only with ask-kitchen copy). Offline snapshots/outbox persist in localStorage, optimistic ops apply locally, and `vif.hub.86`/`vif-hub-86` broadcasts changes to other tabs before idempotent reconnect sync. The KDS shows an `items86` strip without blocking existing tickets, and realtime events refresh both surfaces | Agent |
+| 2026-12-28 | Venue Hub runs as a single-venue Fastify 5 appliance on local SQLite (`node:sqlite` WAL), reusing `LocalSyncStore` and adding hub tables without a Postgres migration | `apps/hub` keeps the 55-table Postgres schema at `0011`; `HubStore` runs idempotent `HUB_SQLITE_DDL` for `hub_meta`, `hub_event`, `print_printer`, and `print_job` and exposes local sync/conflict/event/print operations. Fastify serves `:4000`, CORS, health/discovery, local sync push/status/outbox/retry/flush/conflicts/resolve, events, print routes, and `/ws`; LAN endpoints trust the isolated venue LAN while cloud uploads use `HUB_SYNC_TOKEN` only from the `0600` service env file and pino logs redact secrets | Agent |
+| 2026-12-28 | LAN discovery uses Bonjour/mDNS `_vif-hub._tcp.local` with SRV target `hub.local`, TXT metadata, and HTTP `/.well-known/vif-hub` + tablet `discoverHub()` fallback | `bonjour-service` 1.4.4 advertises the hub and the discovery document gives clients HTTP/WS URLs, venue, version, and capabilities; tablets probe an explicit URL, `EXPO_PUBLIC_HUB_URL`, then `http://hub.local:4000/.well-known/vif-hub` so iPadOS Bonjour works natively while networks blocking multicast still resolve over HTTP | Agent |
+| 2026-12-28 | Hub sync agent treats WAN/network loss as global backoff without burning entry attempts; per-entry cloud failures use exponential retry then DLQ | Network/timeout/5xx during outages keeps outbox rows pending at zero attempts with a 1 s→60 s global backoff and an idle `/health` probe on restore; cloud per-entry `failed` results apply 1 s/2 s/4 s/8 s/16 s backoff and move to `dlq` after `HUB_SYNC_MAX_ATTEMPTS` with manual retry via `POST .../sync/retry`. Conflicts create a local conflict row for resolution and emit `sync.conflict`; cloud 401/403 records `cloud_auth_failed` and 400/422 rejects the batch | Agent |
 
 **Open decisions**
 

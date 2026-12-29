@@ -24,6 +24,7 @@ blob-report/
 *.key
 
 # Local
+.hub-data/
 .DS_Store
 Thumbs.db
 *.log

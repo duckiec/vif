@@ -174,4 +174,45 @@ describe("PowerSync local SQLite schema and outbox", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("supports hub blocked/DLQ marks and manual retries", () => {
+    const store = new LocalSyncStore();
+    for (const key of ["hub_blocked_0001", "hub_dlq_00000001", "hub_rejected_0001"]) {
+      store.enqueue({
+        idempotencyKey: key,
+        aggregateType: "order",
+        aggregateId: "tses_1",
+        eventType: "order.send",
+        payload: { key },
+      });
+    }
+    const now = new Date("2026-12-28T16:00:00.000Z");
+    store.markBlocked("hub_blocked_0001", "server_authoritative", { domain: "payment" }, now);
+    store.markDeadLetter("hub_dlq_00000001", "dead", {}, now);
+    store.markRejected("hub_rejected_0001", "invalid", {}, now);
+    expect(store.statusCounts()).toEqual({ blocked: 1, dlq: 1, rejected: 1 });
+    expect(store.getByIdempotencyKey("hub_blocked_0001")).toMatchObject({
+      status: "blocked",
+      lastError: "server_authoritative",
+    });
+    expect(store.getByIdempotencyKey("hub_dlq_00000001")).toMatchObject({
+      status: "dlq",
+      deadLetteredAt: now.toISOString(),
+    });
+
+    expect(store.resetForRetry({ idempotencyKey: "hub_rejected_0001", now })).toBe(1);
+    expect(store.getByIdempotencyKey("hub_rejected_0001")).toMatchObject({
+      status: "pending",
+      attempts: 0,
+      lastError: null,
+      nextAttemptAt: now.toISOString(),
+    });
+    expect(store.resetForRetry({ now: new Date(now.getTime() + 1000) })).toBe(1);
+    expect(store.getByIdempotencyKey("hub_dlq_00000001")).toMatchObject({
+      status: "pending",
+      deadLetteredAt: null,
+    });
+    expect(store.getByIdempotencyKey("hub_blocked_0001")?.status).toBe("blocked");
+    store.close();
+  });
 });

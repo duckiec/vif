@@ -160,8 +160,7 @@ interface WorkspaceManifest {
 }
 
 const allApps = ["web", "tablet", "kds", "hub", "api"] as const;
-const implementedApps = ["web", "tablet", "kds"] as const;
-const placeholderApps = ["hub"] as const;
+const implementedApps = ["web", "tablet", "kds", "hub"] as const;
 const nodeApps = ["hub", "api"] as const;
 const allPackages = [
   "db",
@@ -254,13 +253,6 @@ describe("monorepo invariants", () => {
     expect(source).toContain("APP_ID");
     expect(source).not.toContain("PLACEHOLDER");
     expect(source).not.toContain("no business logic");
-  });
-
-  it.each(placeholderApps)("app placeholder has no business logic: apps/%s", (app) => {
-    const source = read(`apps/${app}/src/index.ts`);
-
-    expect(source).toContain("no business logic");
-    expect(source).toContain("APP_ID");
   });
 
   it.each(allPackages)("package workspace is wired: packages/%s", (pkg) => {
@@ -4747,5 +4739,320 @@ describe("STEP-019 offline-first sync", () => {
     ]) {
       expect(chaos, contract).toContain(contract);
     }
+  });
+});
+
+describe("STEP-020 Venue Hub", () => {
+  it("ships the Fastify hub with SQLite, WebSocket, mDNS discovery, health, spooler, sync agent, and logs", () => {
+    for (const file of [
+      "apps/hub/src/index.ts",
+      "apps/hub/src/main.ts",
+      "apps/hub/src/config.ts",
+      "apps/hub/src/logger.ts",
+      "apps/hub/src/logger.test.ts",
+      "apps/hub/src/db.ts",
+      "apps/hub/src/discovery.ts",
+      "apps/hub/src/realtime.ts",
+      "apps/hub/src/print-spooler.ts",
+      "apps/hub/src/sync-agent.ts",
+      "apps/hub/src/server.ts",
+      "apps/hub/src/schemas.ts",
+      "apps/hub/src/installer.ts",
+      "apps/hub/src/install-cli.ts",
+      "apps/hub/vitest.config.ts",
+      "apps/hub/src/config.test.ts",
+      "apps/hub/src/installer.test.ts",
+      "apps/hub/src/discovery.test.ts",
+      "apps/hub/src/sync-agent.test.ts",
+      "apps/hub/src/print-spooler.test.ts",
+      "apps/hub/src/server.test.ts",
+      "apps/hub/src/realtime.test.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const hubPackage = readJson<{
+      scripts: Record<string, string>;
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+    }>("apps/hub/package.json");
+    expect(hubPackage.scripts.start).toBe("node dist/main.js");
+    expect(hubPackage.scripts.test).toContain("vitest run");
+    expect(hubPackage.scripts["install:mac"]).toContain("--platform launchd");
+    expect(hubPackage.scripts["install:linux"]).toContain("--platform systemd");
+    for (const dependency of [
+      "fastify",
+      "pino",
+      "ws",
+      "bonjour-service",
+      "zod",
+      "@vif/db",
+      "@vif/domain",
+    ]) {
+      expect(hubPackage.dependencies[dependency], dependency).toBeTruthy();
+    }
+    expect(hubPackage.dependencies.fastify).toBe("5.12.8");
+    expect(hubPackage.dependencies.ws).toBe("8.23.4");
+    expect(hubPackage.dependencies["bonjour-service"]).toBe("1.4.4");
+    expect(hubPackage.dependencies["@vif/db"]).toBe("workspace:*");
+    expect(hubPackage.devDependencies.vitest).toBe("5.1.2");
+
+    const config = read("apps/hub/src/config.ts");
+    for (const contract of [
+      'HUB_MDNS_SERVICE = "vif-hub"',
+      'HUB_MDNS_SERVICE_TYPE = "_vif-hub._tcp.local"',
+      'HUB_DEFAULT_HOSTNAME = "hub.local"',
+      "HUB_DEFAULT_PORT = 4000",
+      "HUB_DEFAULT_VENUE_ID",
+      "HUB_SYNC_TOKEN",
+      "HUB_PRINTER_MODE",
+      "HUB_LOG_FILE",
+      "loadHubEnv",
+      "resolveHubConfig",
+    ]) {
+      expect(config, contract).toContain(contract);
+    }
+    const index = read("apps/hub/src/index.ts");
+    for (const contract of [
+      "APP_ID",
+      "createHub",
+      "HubStore",
+      "HubDiscovery",
+      "HubRealtime",
+      "PrintSpooler",
+      "HubSyncAgent",
+      "createInstallPlan",
+      "renderLaunchdPlist",
+      "renderSystemdUnit",
+      "writeInstallPlan",
+    ]) {
+      expect(index, contract).toContain(contract);
+    }
+    const server = read("apps/hub/src/server.ts");
+    for (const contract of [
+      "createHub",
+      'app.get("/health"',
+      '"/.well-known/vif-hub"',
+      '"/discover"',
+      '"/v1/venues/:venueId/sync/push"',
+      '"/v1/venues/:venueId/sync/status"',
+      '"/v1/venues/:venueId/sync/outbox"',
+      '"/v1/venues/:venueId/sync/retry"',
+      '"/v1/venues/:venueId/sync/flush"',
+      '"/v1/venues/:venueId/sync/conflicts"',
+      '"/v1/venues/:venueId/events"',
+      '"/v1/venues/:venueId/print/jobs"',
+      "checks: {",
+      "database,",
+      "disk,",
+      "printer,",
+      "syncLagMs",
+      "server_authoritative",
+      "access-control-allow-origin",
+      "payload_hash_mismatch",
+      'authority: "local"',
+    ]) {
+      expect(server, contract).toContain(contract);
+    }
+    const db = read("apps/hub/src/db.ts");
+    for (const contract of [
+      "HUB_SQLITE_DDL",
+      "hub_meta",
+      "hub_event",
+      "print_printer",
+      "print_job",
+      "LocalSyncStore",
+      "recordConflict",
+      "resolveConflict",
+      "appendEvent",
+      "listEvents",
+      "enqueuePrintJob",
+      "recoverInterruptedPrintJobs",
+      "outboxFailureOutcome",
+      "printCounts",
+      "checkDatabase",
+    ]) {
+      expect(db, contract).toContain(contract);
+    }
+    const discovery = read("apps/hub/src/discovery.ts");
+    for (const contract of [
+      "BonjourDiscoveryAdvertiser",
+      "HubDiscovery",
+      "createDiscoveryDocument",
+      "mdnsTxtRecord",
+      "publish",
+      "unpublish",
+      "mDNS",
+      "wsUrl",
+    ]) {
+      expect(discovery, contract).toContain(contract);
+    }
+    const realtime = read("apps/hub/src/realtime.ts");
+    for (const contract of [
+      "WebSocketServer",
+      'pathname !== "/ws"',
+      "lastEventId",
+      "handleSubscribe",
+      "welcome",
+      "subscribed",
+      "presence",
+      "ping",
+      "pong",
+      "listEvents",
+      "EventIdempotencyConflictError",
+    ]) {
+      expect(realtime, contract).toContain(contract);
+    }
+    const syncAgent = read("apps/hub/src/sync-agent.ts");
+    for (const contract of [
+      "HubSyncAgent",
+      "wan_unreachable",
+      "cloud_auth_failed",
+      "cloud_rejected_",
+      "/sync/push",
+      "/health",
+      "markSynced",
+      "markConflict",
+      "markRejected",
+      "markBlocked",
+      "markDeadLetter",
+      "recordFailure",
+      "recordConflict",
+      "sync.entry.synced",
+      "sync.conflict",
+      "sync.entry.dlq",
+      "sync.status",
+      "recordFailure",
+    ]) {
+      expect(syncAgent, contract).toContain(contract);
+    }
+    const spooler = read("apps/hub/src/print-spooler.ts");
+    for (const contract of [
+      "PrintSpooler",
+      "SandboxFilePrinterTransport",
+      "DisabledPrinterTransport",
+      "processDue",
+      "recoverInterruptedPrintJobs",
+      "print.job.queued",
+      "print.job.printed",
+      "print.job.failed",
+      "print.job.dlq",
+      "printer_offline",
+    ]) {
+      expect(spooler, contract).toContain(contract);
+    }
+    const logger = read("apps/hub/src/logger.ts");
+    for (const contract of [
+      "pino",
+      "HUB_LOG_REDACT_PATHS",
+      "HUB_SYNC_TOKEN",
+      "[redacted]",
+      "HUB_LOG_FILE",
+      "multistream",
+    ]) {
+      expect(logger, contract).toContain(contract);
+    }
+  });
+
+  it("documents launchd/systemd installer, LAN discovery, tablet resolver, and WAN-outage integration", () => {
+    const installer = read("apps/hub/src/installer.ts");
+    for (const contract of [
+      "RunAtLoad",
+      "KeepAlive",
+      "Restart=always",
+      "RestartSec=5",
+      "WantedBy=multi-user.target",
+      "launchctl bootstrap",
+      "systemctl enable --now",
+      "StandardOutPath",
+      "StandardErrorPath",
+      "renderLaunchdPlist",
+      "renderSystemdUnit",
+      "writeInstallPlan",
+    ]) {
+      expect(installer, contract).toContain(contract);
+    }
+    const cli = read("apps/hub/src/install-cli.ts");
+    for (const contract of [
+      "--platform",
+      "--print",
+      "--write",
+      "--apply",
+      "launchd",
+      "systemd",
+      "spawnSync",
+    ]) {
+      expect(cli, contract).toContain(contract);
+    }
+    const docs = read("docs/venue-hub.md");
+    for (const contract of [
+      "STEP-020",
+      "Mac mini",
+      "launchd",
+      "launchctl bootstrap",
+      "RunAtLoad",
+      "KeepAlive",
+      "systemd",
+      "Restart=always",
+      "WantedBy=multi-user.target",
+      "hub.local",
+      "_vif-hub._tcp.local",
+      "/.well-known/vif-hub",
+      "/health",
+      "HUB_SYNC_TOKEN",
+      "curl --resolve hub.local:4000:127.0.0.1 http://hub.local:4000/health",
+      "print spooler",
+      "Print spooler",
+      "WAN",
+      "LTE",
+      "sqlite3",
+      "Backup and recovery",
+      "AT-SYNC-07",
+      "AT-SYNC-11",
+    ]) {
+      expect(docs, contract).toContain(contract);
+    }
+
+    const hubDiscovery = read("apps/tablet/src/features/sync/hub-discovery.ts");
+    for (const contract of [
+      "discoverHub",
+      "parseHubDiscovery",
+      "hubDiscoveryCandidates",
+      "/.well-known/vif-hub",
+      "http://hub.local:4000",
+      "wsUrl",
+      "EXPO_PUBLIC_HUB_URL",
+      '"vif-hub"',
+    ]) {
+      expect(hubDiscovery, contract).toContain(contract);
+    }
+    expect(existsSync(join(root, "apps/tablet/src/features/sync/hub-discovery.test.ts"))).toBe(
+      true,
+    );
+    const integration = read("tests/integration/hub.test.mjs");
+    for (const contract of [
+      "AT-SYNC-01/02/04/06/07/10",
+      "createHub",
+      "sync/flush",
+      "print/jobs",
+      "cloud_sync_conflict",
+      "wan_unreachable",
+      "checks.sync",
+      "syncLagMs",
+      "table_session",
+      "order_send",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const envExample = read(".env.example");
+    for (const contract of [
+      "HUB_PORT=4000",
+      "HUB_SYNC_TOKEN=",
+      "HUB_MDNS_HOST=hub.local",
+      "HUB_PRINTER_MODE=sandbox",
+    ]) {
+      expect(envExample, contract).toContain(contract);
+    }
+    expect(read(".gitignore")).toContain(".hub-data/");
   });
 });

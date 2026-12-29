@@ -225,6 +225,7 @@ export const POWERSYNC_SQLITE_DDL: string = [
   local_value TEXT NOT NULL,
   remote_value TEXT NOT NULL,
   resolution TEXT,
+  resolution_note TEXT,
   created_at TEXT NOT NULL,
   resolved_at TEXT
 );`,
@@ -505,6 +506,64 @@ export class LocalSyncStore {
       .run(JSON.stringify(response), error, timestamp, key);
   }
 
+  markBlocked(
+    key: string,
+    error: string,
+    response: Record<string, unknown> = {},
+    now: Date = new Date(),
+  ): void {
+    const timestamp = now.toISOString();
+    this.db
+      .prepare(
+        `update local_sync_outbox
+         set status = 'blocked', response = ?, last_error = ?, next_attempt_at = null,
+             updated_at = ?
+         where idempotency_key = ?`,
+      )
+      .run(JSON.stringify(response), error, timestamp, key);
+  }
+
+  markDeadLetter(
+    key: string,
+    error: string,
+    response: Record<string, unknown> = {},
+    now: Date = new Date(),
+  ): void {
+    const timestamp = now.toISOString();
+    this.db
+      .prepare(
+        `update local_sync_outbox
+         set status = 'dlq', response = ?, last_error = ?, next_attempt_at = null,
+             dead_lettered_at = ?, updated_at = ?
+         where idempotency_key = ?`,
+      )
+      .run(JSON.stringify(response), error, timestamp, timestamp, key);
+  }
+
+  /** Resets failed, rejected, or DLQ rows for a manual retry. */
+  resetForRetry(options: { idempotencyKey?: string; now?: Date } = {}): number {
+    const now = options.now ?? new Date();
+    const timestamp = now.toISOString();
+    const result = options.idempotencyKey
+      ? this.db
+          .prepare(
+            `update local_sync_outbox
+             set status = 'pending', attempts = 0, last_error = null, next_attempt_at = ?,
+                 dead_lettered_at = null, updated_at = ?
+             where idempotency_key = ? and status in ('failed', 'rejected', 'dlq')`,
+          )
+          .run(timestamp, timestamp, options.idempotencyKey)
+      : this.db
+          .prepare(
+            `update local_sync_outbox
+             set status = 'pending', attempts = 0, last_error = null, next_attempt_at = ?,
+                 dead_lettered_at = null, updated_at = ?
+             where status in ('failed', 'rejected', 'dlq')`,
+          )
+          .run(timestamp, timestamp);
+    return Number(result.changes);
+  }
+
   /** Increments attempts and applies exponential backoff or DLQ. */
   recordFailure(key: string, error: string, now: Date = new Date()): LocalOutboxRecord | null {
     const current = this.getByIdempotencyKey(key);
@@ -536,21 +595,29 @@ export class LocalSyncStore {
     return this.getByIdempotencyKey(key);
   }
 
-  counts(): LocalSyncCounts {
+  statusCounts(): Record<string, number> {
     const rows = this.db
       .prepare("select status, count(*) as count from local_sync_outbox group by status")
       .all() as Array<{ status: string; count: number }>;
-    const counts: LocalSyncCounts = { total: 0, pending: 0, failed: 0, synced: 0, dlq: 0 };
+    const counts: Record<string, number> = {};
     for (const row of rows) {
-      const count = Number(row.count);
+      counts[row.status] = Number(row.count);
+    }
+    return counts;
+  }
+
+  counts(): LocalSyncCounts {
+    const rows = this.statusCounts();
+    const counts: LocalSyncCounts = { total: 0, pending: 0, failed: 0, synced: 0, dlq: 0 };
+    for (const [status, count] of Object.entries(rows)) {
       counts.total += count;
-      if (row.status === "pending") {
+      if (status === "pending") {
         counts.pending += count;
-      } else if (row.status === "failed" || row.status === "sending") {
+      } else if (status === "failed" || status === "sending") {
         counts.failed += count;
-      } else if (row.status === "synced") {
+      } else if (status === "synced") {
         counts.synced += count;
-      } else if (row.status === "dlq") {
+      } else if (status === "dlq") {
         counts.dlq += count;
       }
     }

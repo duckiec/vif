@@ -2,7 +2,7 @@
   "name": "hub",
   "version": "0.0.0",
   "private": true,
-  "description": "Venue hub appliance: Fastify, local DB, LAN realtime, print spooler. Built in STEP-020.",
+  "description": "Venue hub appliance: Fastify, local SQLite, LAN WebSocket, mDNS discovery, print spooler, sync agent, and installer.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -15,6 +15,26 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "dev": "pnpm --filter @vif/domain build && pnpm --filter @vif/db build && tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "install:dry-run": "node dist/install-cli.js --print",
+    "install:mac": "node dist/install-cli.js --platform launchd --apply",
+    "install:linux": "node dist/install-cli.js --platform systemd --apply",
     "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\""
+  },
+  "dependencies": {
+    "@vif/db": "workspace:*",
+    "@vif/domain": "workspace:*",
+    "bonjour-service": "1.4.4",
+    "fastify": "5.12.8",
+    "pino": "10.4.0",
+    "ws": "8.23.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "8.18.2",
+    "tsx": "4.23.16",
+    "vitest": "5.1.2"
   }
 }
