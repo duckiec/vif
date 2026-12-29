@@ -1,4 +1,5 @@
-import type { KdsSession, KdsSnapshot, KdsVenue } from "./types";
+import { kdsHubBaseUrl, parseHubPrintStatus } from "./printers";
+import type { KdsPrinterSummary, KdsSession, KdsSnapshot, KdsVenue } from "./types";
 
 const FALLBACK_API_URL = "http://127.0.0.1:3001";
 const KDS_ROLES = new Set(["owner", "manager", "kitchen_manager", "kitchen"]);
@@ -207,6 +208,31 @@ export async function signOutKds(token: string): Promise<void> {
     await requestJson<{ ok: boolean }>("/v1/auth/logout", { method: "POST", token });
   } catch {
     // Signing out locally still clears the device session when offline.
+  }
+}
+
+/**
+ * Reads the LAN Venue Hub printer status for KDS fallback alerts. Returns
+ * null when the hub is not reachable (e.g. cloud-only development or offline).
+ */
+export async function fetchHubPrintStatus(
+  venueId: string,
+  options: { baseUrl?: string; signal?: AbortSignal } = {},
+): Promise<KdsPrinterSummary | null> {
+  const base = (options.baseUrl ?? kdsHubBaseUrl()).replace(/\/+$/, "");
+  try {
+    const response = await fetch(`${base}/v1/venues/${encodeURIComponent(venueId)}/print/status`, {
+      method: "GET",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+      ...(options.signal ? { signal: options.signal } : {}),
+    });
+    if (!response.ok) {
+      return null;
+    }
+    return parseHubPrintStatus(await response.json());
+  } catch {
+    return null;
   }
 }
 

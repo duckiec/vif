@@ -75,6 +75,43 @@ export interface KdsSoldOutItem {
   startedAt: string;
 }
 
+export interface KdsPrinterInfo {
+  id: string;
+  name: string;
+  vendor: string;
+  mode: string;
+  station: string | null;
+  online: boolean;
+  status: "ok" | "degraded" | "offline";
+  queueDepth: number;
+  printed: number;
+  failed: number;
+  dlq: number;
+  lastError: string | null;
+}
+
+export interface KdsPrinterAlert {
+  id: string;
+  severity: "warning" | "critical";
+  code: string;
+  printerId: string | null;
+  printerName: string | null;
+  station: string | null;
+  jobId: string | null;
+  attempts: number | null;
+  nextAttemptAt: string | null;
+  error: string | null;
+}
+
+export interface KdsPrinterSummary {
+  available: boolean;
+  overall: "ok" | "degraded" | "offline";
+  printers: KdsPrinterInfo[];
+  alerts: KdsPrinterAlert[];
+  fallbackActive: boolean;
+  updatedAt: string | null;
+}
+
 export interface KdsSnapshot {
   serverTime: string;
   warningMinutes: number;

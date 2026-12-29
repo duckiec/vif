@@ -9,6 +9,7 @@ import type { Socket } from "socket.io-client";
 import { createKdsChime } from "../../lib/chime";
 import {
   bumpKdsTicket,
+  fetchHubPrintStatus,
   fetchKdsSnapshot,
   fetchKdsSyncStatus,
   fireKdsCourse,
@@ -26,7 +27,7 @@ import {
   parseStoredSnapshot,
 } from "./offline";
 import { connectKdsRealtime } from "./realtime";
-import type { KdsPendingOp, KdsSnapshot, KdsTicket } from "./types";
+import type { KdsPendingOp, KdsPrinterSummary, KdsSnapshot, KdsTicket } from "./types";
 
 export const KDS_HUB_CHANNEL = "vif.kds.hub";
 export const KDS_HUB_EVENT = "vif-kds-hub-ticket";
@@ -63,6 +64,7 @@ export interface UseKdsResult {
   syncState: KdsSyncState;
   pendingCount: number;
   conflictCount: number;
+  printerState: KdsPrinterSummary | null;
   nowMs: number;
   refresh: () => Promise<void>;
   bumpTicket: (ticket: KdsTicket) => Promise<KdsActionOutcome>;
@@ -144,6 +146,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
   const [syncState, setSyncState] = useState<KdsSyncState>("syncing");
   const [pendingCount, setPendingCount] = useState(0);
   const [conflictCount, setConflictCount] = useState(0);
+  const [printerState, setPrinterState] = useState<KdsPrinterSummary | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const mountedRef = useRef(true);
@@ -316,6 +319,27 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
     }
   }, [token, venueId]);
 
+  const refreshPrinterStatus = useCallback(async (): Promise<void> => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return;
+    }
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller !== null ? window.setTimeout(() => controller.abort(), 2_000) : null;
+    try {
+      const summary = await fetchHubPrintStatus(
+        venueId,
+        controller ? { signal: controller.signal } : {},
+      );
+      if (mountedRef.current) {
+        setPrinterState(summary);
+      }
+    } finally {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
+    }
+  }, [venueId]);
+
   const flushOutbox = useCallback(async (): Promise<void> => {
     if (flushingRef.current || outboxRef.current.length === 0) {
       return;
@@ -483,7 +507,8 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
     }
     await refreshSnapshot(true);
     await refreshSyncStatus();
-  }, [flushOutbox, refreshSnapshot, refreshSyncStatus]);
+    await refreshPrinterStatus();
+  }, [flushOutbox, refreshPrinterStatus, refreshSnapshot, refreshSyncStatus]);
 
   // Initial cache rehydration, outbox replay, socket, timers, and hub channel.
   useEffect(() => {
@@ -512,6 +537,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
       setLoading(false);
     }
     void refreshSyncStatus();
+    void refreshPrinterStatus();
 
     const clockTimer = window.setInterval(() => {
       setNowMs(Date.now() + clockOffsetRef.current);
@@ -528,6 +554,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
         }
         await refreshSnapshot(true);
         await refreshSyncStatus();
+        await refreshPrinterStatus();
       })();
     };
     const handleOffline = (): void => {
@@ -657,6 +684,12 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
         void refreshSyncStatus();
       }
     }, 15_000);
+    const printerTimer = window.setInterval(() => {
+      if (cancelled || document.visibilityState === "hidden") {
+        return;
+      }
+      void refreshPrinterStatus();
+    }, 10_000);
 
     if (navigator.onLine === false) {
       setSyncState("offline");
@@ -668,6 +701,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
         }
         await refreshSnapshot(true);
         await refreshSyncStatus();
+        await refreshPrinterStatus();
       })();
     }
 
@@ -676,6 +710,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
       window.clearInterval(clockTimer);
       window.clearInterval(fallbackTimer);
       window.clearInterval(statusTimer);
+      window.clearInterval(printerTimer);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener(KDS_HUB_EVENT, handleHubEvent);
@@ -687,7 +722,15 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
       }
     };
     // token/venue changes remount via parent key; callbacks are stable per venue.
-  }, [applyLocalSnapshot, flushOutbox, refreshSnapshot, refreshSyncStatus, token, venueId]);
+  }, [
+    applyLocalSnapshot,
+    flushOutbox,
+    refreshPrinterStatus,
+    refreshSnapshot,
+    refreshSyncStatus,
+    token,
+    venueId,
+  ]);
 
   // Chime on new tickets and once when a ticket crosses into critical age.
   useEffect(() => {
@@ -725,6 +768,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
       syncState,
       pendingCount,
       conflictCount,
+      printerState,
       nowMs,
       refresh,
       bumpTicket,
@@ -738,6 +782,7 @@ export function useKds(options: UseKdsOptions): UseKdsResult {
       loadError,
       loading,
       nowMs,
+      printerState,
       pendingCount,
       recallTicket,
       refresh,

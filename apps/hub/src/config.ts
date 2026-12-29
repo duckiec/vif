@@ -1,6 +1,17 @@
 import { existsSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  DEFAULT_PAPER_WIDTH_MM,
+  DEFAULT_PRINTER_PORT,
+  defaultPrinterColumns,
+  PRINT_LOCALES,
+  PRINTER_CONNECTIONS,
+  PRINTER_VENDORS,
+  type PrinterDefinition,
+  type PrintLocale,
+} from "@vif/domain/printing";
+import { z } from "zod";
 
 /**
  * Venue Hub runtime configuration (STEP-020).
@@ -54,6 +65,10 @@ export interface HubConfig {
   printerMode: HubPrinterMode;
   printerId: string;
   printerName: string;
+  printers: PrinterDefinition[];
+  printerRoutes: Record<string, string>;
+  printLocale: PrintLocale;
+  printTimeZone: string;
   printIntervalMs: number;
   eventRetentionLimit: number;
   heartbeatMs: number;
@@ -141,6 +156,125 @@ function resolvePath(raw: string | undefined, fallback: string, cwd: string): st
   return isAbsolute(raw) ? raw : resolve(cwd, raw);
 }
 
+const hubPrinterDefinitionSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    name: z.string().trim().min(1).max(80).optional(),
+    vendor: z.enum(PRINTER_VENDORS).optional(),
+    connection: z.enum(PRINTER_CONNECTIONS).optional(),
+    model: z.string().trim().min(1).max(80).optional(),
+    host: z.string().trim().min(1).max(255).optional(),
+    port: z.coerce.number().int().min(1).max(65_535).optional(),
+    station: z.string().trim().min(1).max(64).optional(),
+    stationPrinterId: z.string().trim().min(1).max(64).optional(),
+    paperWidthMm: z.union([z.literal(58), z.literal(80)]).optional(),
+    columns: z.coerce.number().int().min(20).max(96).optional(),
+    online: z.boolean().optional(),
+  })
+  .strict();
+
+function parsePrinters(env: NodeJS.ProcessEnv): PrinterDefinition[] {
+  const raw = env.HUB_PRINTERS?.trim();
+  if (!raw) {
+    const legacyMode = parsePrinterMode(env.HUB_PRINTER_MODE);
+    return [
+      {
+        id: env.HUB_PRINTER_ID?.trim() || "default",
+        name: env.HUB_PRINTER_NAME?.trim() || "Pass",
+        vendor: "epson",
+        connection: legacyMode === "disabled" ? "disabled" : "sandbox",
+        model: null,
+        host: null,
+        port: DEFAULT_PRINTER_PORT,
+        station: null,
+        stationPrinterId: null,
+        paperWidthMm: DEFAULT_PAPER_WIDTH_MM,
+        columns: defaultPrinterColumns(DEFAULT_PAPER_WIDTH_MM, "epson"),
+        online: legacyMode !== "disabled",
+      },
+    ];
+  }
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(raw);
+  } catch {
+    throw new Error("HUB_PRINTERS must be a valid JSON array of printer definitions");
+  }
+  if (!Array.isArray(parsedJson)) {
+    throw new Error("HUB_PRINTERS must be a JSON array of printer definitions");
+  }
+  const printers: PrinterDefinition[] = [];
+  const seen = new Set<string>();
+  for (const [index, entry] of parsedJson.entries()) {
+    const parsed = hubPrinterDefinitionSchema.safeParse(entry);
+    if (!parsed.success) {
+      throw new Error(
+        `HUB_PRINTERS[${index}] is invalid: ${parsed.error.issues
+          .map((issue) => `${issue.path.join(".") || "entry"} ${issue.message}`)
+          .join("; ")}`,
+      );
+    }
+    const data = parsed.data;
+    if (seen.has(data.id)) {
+      throw new Error(`HUB_PRINTERS contains duplicate printer id "${data.id}"`);
+    }
+    seen.add(data.id);
+    const vendor = data.vendor ?? "epson";
+    const connection = data.connection ?? "emulator";
+    if (connection === "tcp" && !data.host) {
+      throw new Error(`HUB_PRINTERS[${index}] (${data.id}) requires host for tcp connection`);
+    }
+    const paperWidthMm = data.paperWidthMm ?? DEFAULT_PAPER_WIDTH_MM;
+    printers.push({
+      id: data.id,
+      name: data.name ?? data.id,
+      vendor,
+      connection,
+      model: data.model ?? null,
+      host: data.host ?? null,
+      port: data.port ?? DEFAULT_PRINTER_PORT,
+      station: data.station ?? null,
+      stationPrinterId: data.stationPrinterId ?? null,
+      paperWidthMm,
+      columns: data.columns ?? defaultPrinterColumns(paperWidthMm, vendor),
+      online: data.online ?? connection !== "disabled",
+    });
+  }
+  return printers;
+}
+
+function parsePrinterRoutes(env: NodeJS.ProcessEnv): Record<string, string> {
+  const raw = env.HUB_PRINTER_ROUTES?.trim();
+  if (!raw) {
+    return {};
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("HUB_PRINTER_ROUTES must be a valid JSON object of station -> printerId");
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("HUB_PRINTER_ROUTES must be a valid JSON object of station -> printerId");
+  }
+  const routes: Record<string, string> = {};
+  for (const [key, value] of Object.entries(parsed)) {
+    if (typeof value !== "string" || value.trim().length === 0) {
+      throw new Error(`HUB_PRINTER_ROUTES["${key}"] must be a non-empty printer id`);
+    }
+    routes[key.trim()] = value.trim();
+  }
+  return routes;
+}
+
+function parsePrintLocale(raw: string | undefined): PrintLocale {
+  const value = raw?.trim() || "fr-CA";
+  if (!(PRINT_LOCALES as ReadonlyArray<string>).includes(value)) {
+    throw new Error(`HUB_PRINT_LOCALE must be one of: ${PRINT_LOCALES.join(", ")}`);
+  }
+  return value as PrintLocale;
+}
+
 function normalizeBaseUrl(raw: string | undefined): string {
   const value = raw?.trim() ? raw.trim() : HUB_DEFAULT_CLOUD_API_URL;
   let url: URL;
@@ -221,6 +355,10 @@ export function resolveHubConfig(
     printerMode: parsePrinterMode(env.HUB_PRINTER_MODE),
     printerId: env.HUB_PRINTER_ID?.trim() || "default",
     printerName: env.HUB_PRINTER_NAME?.trim() || "Pass",
+    printers: parsePrinters(env),
+    printerRoutes: parsePrinterRoutes(env),
+    printLocale: parsePrintLocale(env.HUB_PRINT_LOCALE),
+    printTimeZone: env.HUB_PRINT_TIMEZONE?.trim() || "America/Toronto",
     printIntervalMs: parsePositiveInt(env.HUB_PRINT_INTERVAL_MS, 2_000, "HUB_PRINT_INTERVAL_MS"),
     eventRetentionLimit: parsePositiveInt(env.HUB_EVENT_RETENTION, 5_000, "HUB_EVENT_RETENTION"),
     heartbeatMs: parsePositiveInt(env.HUB_WS_HEARTBEAT_MS, 15_000, "HUB_WS_HEARTBEAT_MS"),

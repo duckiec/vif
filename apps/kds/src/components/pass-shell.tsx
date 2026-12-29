@@ -16,6 +16,7 @@ import {
   History,
   ListOrdered,
   LogOut,
+  Printer,
   RefreshCw,
   Router,
   TriangleAlert,
@@ -36,6 +37,7 @@ import {
   selectStationOptions,
   ticketsAllDay,
 } from "../features/kds/model";
+import { printerSummaryLabelKey } from "../features/kds/printers";
 import { clearStoredSession, readStoredSession, writeStoredSession } from "../features/kds/session";
 import type { KdsSession, KdsTicket, KdsView } from "../features/kds/types";
 import { useKds } from "../features/kds/use-kds";
@@ -370,6 +372,14 @@ function KdsWorkspace({
       : kds.syncState === "syncing"
         ? t("kds.syncing")
         : t("kds.connection");
+  const printerState = kds.printerState;
+  const printerAlerts = printerState?.alerts ?? [];
+  const printerOverall = printerState?.overall ?? "ok";
+  const printerTone: "moss" | "amber" | "red" =
+    printerOverall === "offline" ? "red" : printerOverall === "degraded" ? "amber" : "moss";
+  const printerLabel = printerState ? t(printerSummaryLabelKey(printerState)) : t("kds.printers");
+  const showPrinterStrip =
+    printerState !== null && (printerState.overall !== "ok" || printerAlerts.length > 0);
 
   return (
     <div className="flex h-dvh min-h-dvh flex-col overflow-hidden bg-canvas text-ink">
@@ -424,6 +434,31 @@ function KdsWorkspace({
         />
 
         <div className="min-w-0 flex-1" />
+
+        {printerState !== null ? (
+          <span
+            role="status"
+            data-testid="kds-printer-status"
+            data-printer-state={printerOverall}
+            aria-label={t("kds.printerStatusAria")}
+            className="inline-flex h-11 shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2"
+          >
+            <StatusDot
+              label={printerLabel}
+              tone={printerTone}
+              size="md"
+              icon={<Printer className="size-icon-md" strokeWidth={1.75} aria-hidden="true" />}
+            />
+            {printerAlerts.length > 0 ? (
+              <span
+                data-testid="kds-printer-alert-count"
+                className="vif-tabular text-xs font-semibold text-amber"
+              >
+                {printerAlerts.length}
+              </span>
+            ) : null}
+          </span>
+        ) : null}
 
         {syncOffline ? (
           <span
@@ -515,6 +550,46 @@ function KdsWorkspace({
           onClick={onSignOut}
         />
       </header>
+
+      {showPrinterStrip && printerState ? (
+        <div
+          data-testid="kds-printer-strip"
+          role="status"
+          aria-live="polite"
+          aria-label={t("kds.printerAlert")}
+          className="flex min-h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-amber bg-amber-soft px-4 text-xs font-medium text-ink"
+        >
+          <Printer
+            className="size-icon-sm shrink-0 text-amber"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span className="shrink-0 font-semibold">{printerLabel}</span>
+          <span className="shrink-0 text-ink-2">{t("kds.printerFallback")}</span>
+          {printerAlerts.slice(0, 6).map((alert) => {
+            const printerName = alert.printerName ?? alert.printerId ?? t("kds.printers");
+            const label = alert.station
+              ? t("kds.printerAlertLabel", {
+                  printer: printerName,
+                  station: stationText(alert.station),
+                })
+              : printerName;
+            return (
+              <span
+                key={alert.id}
+                data-testid={`kds-printer-alert-${alert.id}`}
+                data-alert-severity={alert.severity}
+                className="shrink-0 rounded-full border border-amber bg-surface px-2.5 py-0.5 font-semibold text-amber"
+              >
+                {label}
+              </span>
+            );
+          })}
+          {printerAlerts.length > 6 ? (
+            <span className="vif-tabular shrink-0 text-ink-2">+{printerAlerts.length - 6}</span>
+          ) : null}
+        </div>
+      ) : null}
 
       {soldOutItems.length > 0 ? (
         <div

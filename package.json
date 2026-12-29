@@ -29,6 +29,7 @@
     "test:observability": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/observability.test.mjs",
     "test:realtime": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/realtime.test.mjs",
     "test:sync": "pnpm build && vitest run packages/domain/src/sync.test.ts packages/db/src/powersync.test.ts apps/web/src/features/sync/model.test.ts apps/tablet/src/features/sync/model.test.ts && vitest run --config vitest.db.config.ts tests/integration/sync.test.mjs",
+    "test:print": "pnpm build && vitest run packages/domain/src/printing.test.ts packages/i18n/src/i18n.test.ts apps/hub/src/printer.test.ts apps/hub/src/print-spooler.test.ts apps/kds/src/features/kds/printers.test.ts",
     "test:chaos": "pnpm build && node scripts/chaos.mjs",
     "test:load": "pnpm build && node scripts/load.mjs",
     "test:e2e": "playwright test",

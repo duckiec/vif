@@ -67,7 +67,9 @@ Set these in `.env` for local development or in the installer-managed env file (
 | `HUB_SYNC_MAX_ATTEMPTS` | `6` | Per-entry failures before DLQ |
 | `HUB_SYNC_LAG_WARN_MS` | `60000` | Pending age that marks health degraded |
 | `HUB_MDNS_ENABLED` / `HUB_MDNS_HOST` | `1` / `hub.local` | mDNS advertisement and discovery hostname |
-| `HUB_PRINTER_MODE` / `HUB_PRINTER_ID` / `HUB_PRINTER_NAME` | `sandbox` / `default` / `Pass` | Spooler transport (`sandbox` writes files, `disabled` simulates an offline printer) |
+| `HUB_PRINTER_MODE` / `HUB_PRINTER_ID` / `HUB_PRINTER_NAME` | `sandbox` / `default` / `Pass` | Single-printer default when `HUB_PRINTERS` is unset (`sandbox` writes files, `disabled` simulates an offline printer) |
+| `HUB_PRINTERS` / `HUB_PRINTER_ROUTES` | blank / `{}` | JSON array of Epson/Star TCP, emulator, sandbox, or disabled printers and optional station → printer route overrides (see [`docs/printing.md`](./printing.md)) |
+| `HUB_PRINT_LOCALE` / `HUB_PRINT_TIMEZONE` | `fr-CA` / `America/Toronto` | Default kitchen ticket/receipt language and timezone formatting |
 | `HUB_PRINT_INTERVAL_MS` | `2000` | Print spooler poll interval |
 | `HUB_LOG_LEVEL` / `HUB_LOG_FILE` | `info` / blank | Pino level and optional JSON-lines log file (stdout is always structured JSON) |
 | `HUB_EVENT_RETENTION` | `5000` | Per-venue WebSocket replay events retained in SQLite |
@@ -195,8 +197,10 @@ JSON with `code`, `detail`, and optional field `errors`; venue-scoped routes ret
 | `POST /v1/venues/:venueId/sync/conflicts/:id/resolve` | Resolve with `keep_remote` or `dismissed` and optional note |
 | `POST /v1/venues/:venueId/events` | Persist + broadcast a LAN event (`{ channel, event, data?, idempotencyKey? }`) |
 | `GET /v1/venues/:venueId/print/printers`, `GET .../print/status` | Registered printers and spooler health |
-| `POST /v1/venues/:venueId/print/jobs` | Enqueue a durable print job (`idempotencyKey?`, `printerId?`, `station?`, `title`, `lines[]`, `metadata?`); duplicate key + body returns the same job (`duplicate: true`), different body returns 409 |
-| `GET /v1/venues/:venueId/print/jobs?status=&limit=`, `GET .../print/jobs/:id` | Inspect the spool |
+| `POST /v1/venues/:venueId/print/kitchen-tickets`, `POST .../print/receipts`, `POST .../print/documents` | Render FR/EN allergen-aware kitchen tickets or non-fiscal receipts, route stations to Epson/Star printers, and enqueue durable jobs; legal/fiscal bill kinds return `422 legal_bill_not_supported` (see [`docs/printing.md`](./printing.md)) |
+| `POST /v1/venues/:venueId/print/jobs` | Enqueue a legacy raw line job (`idempotencyKey?`, `printerId?`, `station?`, `title`, `lines[]`, `metadata?`); duplicate key + body returns the same job (`duplicate: true`), different body returns 409 |
+| `GET /v1/venues/:venueId/print/jobs?status=&printerId=&limit=`, `GET .../print/jobs/:id` | Inspect the spool (`documentKind`, `printerVendor`, attempts, emulator/TCP response) |
+| `GET /v1/venues/:venueId/print/alerts` | Active failed/DLQ job and offline-printer alerts |
 | `POST /v1/venues/:venueId/print/jobs/:id/retry` | Requeue failed/DLQ jobs |
 
 ### WebSocket `/ws`
@@ -246,15 +250,18 @@ heartbeats ping clients every `HUB_WS_HEARTBEAT_MS`, and hub restarts preserve m
   route failover or a router with dual-WAN). No code change is needed: the same agent resumes as
   soon as the cloud `/health`/push endpoint is reachable, within the configured backoff cap.
 
-## Print spooler
+## Printing (STEP-021)
 
-STEP-020 ships the durable spooler plumbing; STEP-021 adds ESC/POS templates, Epson/Star
-transports, and station routing. Jobs are stored in SQLite (`print_job`) with idempotency keys
-and payload hashes. The default `sandbox` transport writes a readable `.txt` spool file to
-`<HUB_DATA_DIR>/spool/<jobId>.txt` and marks the job `printed`. Failed jobs use the same
-exponential backoff/DLQ policy, are retried manually, and recover interrupted `printing` rows as
-`hub_restart_interrupted` after a hub crash. `HUB_PRINTER_MODE=disabled` simulates an offline
-printer for drills. No legal fiscal bill template is printed by the hub during the pilot.
+The hub prints FR/EN allergen-aware kitchen tickets and non-fiscal receipts with Epson/Star
+ESC/POS profiles, station routing, raw TCP 9100 and emulator/sandbox transports, retry/DLQ
+alerts, and KDS fallback. Jobs are stored in SQLite (`print_job`) with idempotency keys, payload
+hashes, rendered ESC/POS bytes, and printer vendor/document kind. `connection: "emulator"`
+writes `<jobId>.escpos` + decoded `<jobId>.txt` for test emulation; `connection: "tcp"` sends raw
+ESC/POS to Epson/Star network printers. Failed jobs use exponential backoff/DLQ, raise
+`print.alert`/`print.fallback` events, and recover interrupted `printing` rows as
+`hub_restart_interrupted` after a crash. No legal bill template exists; legal/fiscal document
+kinds are rejected (`422 legal_bill_not_supported`). Full contract, templates, printer JSON
+configuration, station routing, API, and KDS fallback UI are in [`docs/printing.md`](./printing.md).
 
 ## Logs
 
@@ -312,5 +319,5 @@ above; the rendered launchd plist (`RunAtLoad`, `KeepAlive`) and systemd unit (`
 | Queue grows during outage | Expected; `/sync/status` shows `pendingCount` and `lagMs`; verify on restore with `/sync/flush` |
 | Entries rejected | Inspect `GET .../sync/outbox?status=rejected` and fix payload/token, then `POST .../sync/retry` |
 | DLQ grows | `GET .../sync/outbox?status=dlq`, logs `[hub-sync] outbox entry moved to DLQ`; fix cause then retry |
-| Printer `offline`/jobs `failed` | `GET .../print/status`; check `HUB_PRINTER_MODE`; retry job endpoint; STEP-021 adds real printer transports |
+| Printer `offline`/jobs `failed` | `GET .../print/status` and `GET .../print/alerts`; check `HUB_PRINTERS`/`HUB_PRINTER_ROUTES`, printer power/network, and emulator output files; `POST .../print/jobs/:id/retry` |
 | Service does not start after reboot | `launchctl print system/com.vif.hub` / `systemctl status vif-hub.service`; check env file permissions and `hub.err.log`/journal |

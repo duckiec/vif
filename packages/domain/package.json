@@ -19,6 +19,10 @@
       "types": "./dist/kds.d.ts",
       "default": "./dist/kds.js"
     },
+    "./printing": {
+      "types": "./dist/printing.d.ts",
+      "default": "./dist/printing.js"
+    },
     "./realtime": {
       "types": "./dist/realtime.d.ts",
       "default": "./dist/realtime.js"

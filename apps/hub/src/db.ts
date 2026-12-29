@@ -18,6 +18,12 @@ import {
   type SyncConflictResolution,
   type SyncOutboxStatus,
 } from "@vif/domain";
+import type {
+  PrintDocumentKind,
+  PrinterConnection,
+  PrinterPaperWidth,
+  PrinterVendor,
+} from "@vif/domain/printing";
 
 /**
  * Venue Hub local SQLite database (STEP-020).
@@ -54,6 +60,12 @@ CREATE TABLE IF NOT EXISTS "print_printer" (
   name TEXT NOT NULL,
   station TEXT,
   mode TEXT NOT NULL,
+  vendor TEXT NOT NULL DEFAULT 'epson',
+  model TEXT,
+  station_printer_id TEXT,
+  paper_width_mm INTEGER NOT NULL DEFAULT 80,
+  columns INTEGER NOT NULL DEFAULT 48,
+  online INTEGER NOT NULL DEFAULT 1,
   status TEXT NOT NULL,
   last_error TEXT,
   last_seen_at TEXT,
@@ -70,6 +82,9 @@ CREATE TABLE IF NOT EXISTS "print_job" (
   lines TEXT NOT NULL,
   metadata TEXT NOT NULL,
   payload_hash TEXT NOT NULL,
+  document_kind TEXT NOT NULL DEFAULT 'raw',
+  printer_vendor TEXT NOT NULL DEFAULT 'epson',
+  content_base64 TEXT,
   status TEXT NOT NULL DEFAULT 'queued',
   attempts INTEGER NOT NULL DEFAULT 0,
   max_attempts INTEGER NOT NULL DEFAULT 6,
@@ -147,13 +162,19 @@ export const printJobStatuses = [
 ] as const;
 export type PrintJobStatus = (typeof printJobStatuses)[number];
 
-export type PrinterMode = "sandbox" | "disabled";
+export type PrinterMode = PrinterConnection;
 
 export interface PrintPrinterRecord {
   id: string;
   name: string;
   station: string | null;
   mode: PrinterMode;
+  vendor: PrinterVendor;
+  model: string | null;
+  stationPrinterId: string | null;
+  paperWidthMm: PrinterPaperWidth;
+  columns: number;
+  online: boolean;
   status: string;
   lastError: string | null;
   lastSeenAt: string | null;
@@ -170,6 +191,9 @@ export interface PrintJobRecord {
   lines: string[];
   metadata: Record<string, unknown>;
   payloadHash: string;
+  documentKind: PrintDocumentKind | "raw";
+  printerVendor: PrinterVendor;
+  contentBase64: string | null;
   status: PrintJobStatus;
   attempts: number;
   maxAttempts: number;
@@ -190,8 +214,25 @@ export interface EnqueuePrintJobInput {
   title: string;
   lines: ReadonlyArray<string>;
   metadata?: Record<string, unknown>;
+  documentKind?: PrintDocumentKind | "raw";
+  printerVendor?: PrinterVendor;
+  contentBase64?: string | null;
   maxAttempts?: number;
   now?: Date;
+}
+
+export interface PrintAlertRecord {
+  id: string;
+  severity: "warning" | "critical";
+  code: "print_job_failed" | "print_job_dlq" | "printer_offline";
+  printerId: string | null;
+  printerName: string | null;
+  station: string | null;
+  jobId: string | null;
+  attempts: number | null;
+  nextAttemptAt: string | null;
+  error: string | null;
+  createdAt: string;
 }
 
 export interface EnqueuePrintJobResult {
@@ -280,6 +321,12 @@ interface PrinterRow {
   name: string;
   station: string | null;
   mode: string;
+  vendor: string;
+  model: string | null;
+  station_printer_id: string | null;
+  paper_width_mm: number;
+  columns: number;
+  online: number;
   status: string;
   last_error: string | null;
   last_seen_at: string | null;
@@ -296,6 +343,9 @@ interface PrintJobRow {
   lines: string;
   metadata: string;
   payload_hash: string;
+  document_kind: string;
+  printer_vendor: string;
+  content_base64: string | null;
   status: string;
   attempts: number;
   max_attempts: number;
@@ -389,12 +439,23 @@ function rowToEvent(row: EventRow): HubEventRecord {
   };
 }
 
+const PRINTER_COLUMNS =
+  "id, name, station, mode, vendor, model, station_printer_id, paper_width_mm, columns, online, status, last_error, last_seen_at, created_at, updated_at";
+const PRINT_JOB_COLUMNS =
+  "id, idempotency_key, printer_id, station, title, lines, metadata, payload_hash, document_kind, printer_vendor, content_base64, status, attempts, max_attempts, last_error, next_attempt_at, output_path, response, created_at, updated_at, printed_at, dead_lettered_at";
+
 function rowToPrinter(row: PrinterRow): PrintPrinterRecord {
   return {
     id: row.id,
     name: row.name,
     station: row.station,
     mode: row.mode as PrinterMode,
+    vendor: row.vendor as PrinterVendor,
+    model: row.model,
+    stationPrinterId: row.station_printer_id,
+    paperWidthMm: (row.paper_width_mm === 58 ? 58 : 80) as PrinterPaperWidth,
+    columns: row.columns,
+    online: Number(row.online) !== 0,
     status: row.status,
     lastError: row.last_error,
     lastSeenAt: row.last_seen_at,
@@ -413,6 +474,9 @@ function rowToPrintJob(row: PrintJobRow): PrintJobRecord {
     lines: parseJsonStringArray(row.lines),
     metadata: parseJsonRecord(row.metadata),
     payloadHash: row.payload_hash,
+    documentKind: row.document_kind as PrintDocumentKind | "raw",
+    printerVendor: row.printer_vendor as PrinterVendor,
+    contentBase64: row.content_base64,
     status: row.status as PrintJobStatus,
     attempts: row.attempts,
     maxAttempts: row.max_attempts,
@@ -445,6 +509,15 @@ export class HubStore {
     }
     this.db.exec(HUB_SQLITE_DDL);
     this.ensureColumn("local_sync_conflict", "resolution_note", "TEXT");
+    this.ensureColumn("print_printer", "vendor", "TEXT NOT NULL DEFAULT 'epson'");
+    this.ensureColumn("print_printer", "model", "TEXT");
+    this.ensureColumn("print_printer", "station_printer_id", "TEXT");
+    this.ensureColumn("print_printer", "paper_width_mm", "INTEGER NOT NULL DEFAULT 80");
+    this.ensureColumn("print_printer", "columns", "INTEGER NOT NULL DEFAULT 48");
+    this.ensureColumn("print_printer", "online", "INTEGER NOT NULL DEFAULT 1");
+    this.ensureColumn("print_job", "document_kind", "TEXT NOT NULL DEFAULT 'raw'");
+    this.ensureColumn("print_job", "printer_vendor", "TEXT NOT NULL DEFAULT 'epson'");
+    this.ensureColumn("print_job", "content_base64", "TEXT");
     this.setMeta("hub_schema_version", String(HUB_SCHEMA_VERSION));
   }
 
@@ -803,44 +876,73 @@ export class HubStore {
   ensurePrinter(input: {
     id: string;
     name: string;
-    mode: PrinterMode;
+    mode?: PrinterMode;
+    connection?: PrinterMode;
+    vendor?: PrinterVendor;
+    model?: string | null;
     station?: string | null;
+    stationPrinterId?: string | null;
+    paperWidthMm?: PrinterPaperWidth;
+    columns?: number | undefined;
+    online?: boolean;
     now?: Date;
   }): PrintPrinterRecord {
     const nowIso = (input.now ?? new Date()).toISOString();
-    const status = input.mode === "disabled" ? "offline" : "ready";
+    const mode = input.connection ?? input.mode ?? "sandbox";
+    const vendor = input.vendor ?? "epson";
+    const online = input.online ?? mode !== "disabled";
+    const status = mode === "disabled" || !online ? "offline" : "ready";
+    const paperWidthMm = input.paperWidthMm ?? 80;
+    const columns = input.columns ?? (paperWidthMm === 58 ? 32 : 48);
     this.db
       .prepare(
         `insert into print_printer
-           (id, name, station, mode, status, last_error, last_seen_at, created_at, updated_at)
-         values (?, ?, ?, ?, ?, null, ?, ?, ?)
+           (id, name, station, mode, vendor, model, station_printer_id, paper_width_mm, columns,
+            online, status, last_error, last_seen_at, created_at, updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, null, ?, ?, ?)
          on conflict (id) do update set
            name = excluded.name,
            station = excluded.station,
            mode = excluded.mode,
+           vendor = excluded.vendor,
+           model = excluded.model,
+           station_printer_id = excluded.station_printer_id,
+           paper_width_mm = excluded.paper_width_mm,
+           columns = excluded.columns,
+           online = excluded.online,
            status = excluded.status,
+           last_error = null,
            updated_at = excluded.updated_at`,
       )
-      .run(input.id, input.name, input.station ?? null, input.mode, status, nowIso, nowIso, nowIso);
+      .run(
+        input.id,
+        input.name,
+        input.station ?? null,
+        mode,
+        vendor,
+        input.model ?? null,
+        input.stationPrinterId ?? null,
+        paperWidthMm,
+        columns,
+        online ? 1 : 0,
+        status,
+        nowIso,
+        nowIso,
+        nowIso,
+      );
     return this.getPrinter(input.id) as PrintPrinterRecord;
   }
 
   getPrinter(id: string): PrintPrinterRecord | null {
     const row = this.db
-      .prepare(
-        `select id, name, station, mode, status, last_error, last_seen_at, created_at, updated_at
-         from print_printer where id = ?`,
-      )
+      .prepare(`select ${PRINTER_COLUMNS} from print_printer where id = ?`)
       .get(id) as unknown as PrinterRow | undefined;
     return row ? rowToPrinter(row) : null;
   }
 
   listPrinters(): PrintPrinterRecord[] {
     const rows = this.db
-      .prepare(
-        `select id, name, station, mode, status, last_error, last_seen_at, created_at, updated_at
-         from print_printer order by created_at asc, id asc`,
-      )
+      .prepare(`select ${PRINTER_COLUMNS} from print_printer order by created_at asc, id asc`)
       .all() as unknown as PrinterRow[];
     return rows.map(rowToPrinter);
   }
@@ -861,7 +963,17 @@ export class HubStore {
     const key = input.idempotencyKey?.trim() || `print_${randomUUID().replaceAll("-", "")}`;
     const metadata = input.metadata ?? {};
     const lines = [...input.lines];
-    const payloadHash = sha256Payload({ title: input.title, lines, metadata });
+    const documentKind = input.documentKind ?? "raw";
+    const printerVendor = input.printerVendor ?? "epson";
+    const contentBase64 = input.contentBase64 ?? null;
+    const payloadHash = sha256Payload({
+      title: input.title,
+      lines,
+      metadata,
+      documentKind,
+      printerVendor,
+      contentBase64,
+    });
     const existing = this.getPrintJobByIdempotencyKey(key);
     if (existing) {
       if (existing.payloadHash !== payloadHash) {
@@ -875,9 +987,10 @@ export class HubStore {
       .prepare(
         `insert into print_job
            (id, idempotency_key, printer_id, station, title, lines, metadata, payload_hash,
-            status, attempts, max_attempts, last_error, next_attempt_at, output_path, response,
-            created_at, updated_at, printed_at, dead_lettered_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, 'queued', 0, ?, null, ?, null, null, ?, ?, null, null)`,
+            document_kind, printer_vendor, content_base64, status, attempts, max_attempts,
+            last_error, next_attempt_at, output_path, response, created_at, updated_at, printed_at,
+            dead_lettered_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 0, ?, null, ?, null, null, ?, ?, null, null)`,
       )
       .run(
         id,
@@ -888,6 +1001,9 @@ export class HubStore {
         JSON.stringify(lines),
         JSON.stringify(metadata),
         payloadHash,
+        documentKind,
+        printerVendor,
+        contentBase64,
         maxAttempts,
         nowIso,
         nowIso,
@@ -898,44 +1014,41 @@ export class HubStore {
 
   getPrintJob(id: string): PrintJobRecord | null {
     const row = this.db
-      .prepare(
-        `select id, idempotency_key, printer_id, station, title, lines, metadata, payload_hash,
-                status, attempts, max_attempts, last_error, next_attempt_at, output_path, response,
-                created_at, updated_at, printed_at, dead_lettered_at
-         from print_job where id = ?`,
-      )
+      .prepare(`select ${PRINT_JOB_COLUMNS} from print_job where id = ?`)
       .get(id) as unknown as PrintJobRow | undefined;
     return row ? rowToPrintJob(row) : null;
   }
 
   getPrintJobByIdempotencyKey(key: string): PrintJobRecord | null {
     const row = this.db
-      .prepare(
-        `select id, idempotency_key, printer_id, station, title, lines, metadata, payload_hash,
-                status, attempts, max_attempts, last_error, next_attempt_at, output_path, response,
-                created_at, updated_at, printed_at, dead_lettered_at
-         from print_job where idempotency_key = ?`,
-      )
+      .prepare(`select ${PRINT_JOB_COLUMNS} from print_job where idempotency_key = ?`)
       .get(key) as unknown as PrintJobRow | undefined;
     return row ? rowToPrintJob(row) : null;
   }
 
   listPrintJobs(
-    options: { status?: PrintJobStatus | undefined; limit?: number | undefined } = {},
+    options: {
+      status?: PrintJobStatus | undefined;
+      printerId?: string | undefined;
+      limit?: number | undefined;
+    } = {},
   ): PrintJobRecord[] {
     const params: unknown[] = [];
-    let where = "";
+    const filters: string[] = [];
     if (options.status) {
-      where = "where status = ?";
+      filters.push("status = ?");
       params.push(options.status);
     }
+    if (options.printerId) {
+      filters.push("printer_id = ?");
+      params.push(options.printerId);
+    }
+    const where = filters.length > 0 ? `where ${filters.join(" and ")}` : "";
     const limit = Math.min(Math.max(Math.floor(options.limit ?? 100), 1), 500);
     params.push(limit);
     const rows = this.db
       .prepare(
-        `select id, idempotency_key, printer_id, station, title, lines, metadata, payload_hash,
-                status, attempts, max_attempts, last_error, next_attempt_at, output_path, response,
-                created_at, updated_at, printed_at, dead_lettered_at
+        `select ${PRINT_JOB_COLUMNS}
          from print_job ${where}
          order by created_at asc, id asc
          limit ?`,
@@ -944,21 +1057,31 @@ export class HubStore {
     return rows.map(rowToPrintJob);
   }
 
-  listDuePrintJobs(now: Date = new Date(), limit = 25): PrintJobRecord[] {
+  listDuePrintJobs(
+    now: Date = new Date(),
+    limit = 25,
+    printerId?: string | null,
+  ): PrintJobRecord[] {
     const nowIso = now.toISOString();
     const max = Math.min(Math.max(Math.floor(limit), 1), 100);
+    const params: unknown[] = [nowIso];
+    let printerClause = "";
+    if (printerId) {
+      printerClause = "and printer_id = ?";
+      params.push(printerId);
+    }
+    params.push(max);
     const rows = this.db
       .prepare(
-        `select id, idempotency_key, printer_id, station, title, lines, metadata, payload_hash,
-                status, attempts, max_attempts, last_error, next_attempt_at, output_path, response,
-                created_at, updated_at, printed_at, dead_lettered_at
+        `select ${PRINT_JOB_COLUMNS}
          from print_job
          where status in ('queued', 'failed')
            and (next_attempt_at is null or next_attempt_at <= ?)
+           ${printerClause}
          order by created_at asc, id asc
          limit ?`,
       )
-      .all(nowIso, max) as unknown as PrintJobRow[];
+      .all(...(params as never[])) as unknown as PrintJobRow[];
     return rows.map(rowToPrintJob);
   }
 
@@ -1039,10 +1162,15 @@ export class HubStore {
     return Number(result.changes) > 0 ? this.getPrintJob(id) : null;
   }
 
-  printCounts(now: Date = new Date()): PrintCounts {
+  printCounts(now: Date = new Date(), printerId?: string | null): PrintCounts {
+    const params: unknown[] = [];
+    const filter = printerId ? "where printer_id = ?" : "";
+    if (printerId) {
+      params.push(printerId);
+    }
     const rows = this.db
-      .prepare("select status, count(*) as count from print_job group by status")
-      .all() as Array<{ status: string; count: number }>;
+      .prepare(`select status, count(*) as count from print_job ${filter} group by status`)
+      .all(...(params as never[])) as Array<{ status: string; count: number }>;
     const counts: PrintCounts = {
       total: 0,
       queued: 0,
@@ -1063,34 +1191,90 @@ export class HubStore {
         (counts as unknown as Record<string, number>)[row.status] = count;
       }
     }
+    const nowIso = now.toISOString();
     const dueRow = this.db
       .prepare(
         `select count(*) as count from print_job
          where status in ('queued', 'failed')
-           and (next_attempt_at is null or next_attempt_at <= ?)`,
+           and (next_attempt_at is null or next_attempt_at <= ?)
+           ${printerId ? "and printer_id = ?" : ""}`,
       )
-      .get(now.toISOString()) as { count: number } | undefined;
+      .get(...([nowIso, ...(printerId ? [printerId] : [])] as never[])) as
+      | { count: number }
+      | undefined;
     counts.due = Number(dueRow?.count ?? 0);
     const errorRow = this.db
       .prepare(
         `select last_error from print_job
          where last_error is not null and status in ('failed', 'dlq')
+           ${printerId ? "and printer_id = ?" : ""}
          order by updated_at desc, id desc limit 1`,
       )
-      .get() as { last_error: string } | undefined;
+      .get(...((printerId ? [printerId] : []) as never[])) as { last_error: string } | undefined;
     counts.lastError = errorRow?.last_error ?? null;
-    const printedRow = this.db.prepare("select max(printed_at) as latest from print_job").get() as
-      | { latest: string | null }
-      | undefined;
+    const printedRow = this.db
+      .prepare(`select max(printed_at) as latest from print_job ${filter}`)
+      .get(...(params as never[])) as { latest: string | null } | undefined;
     counts.lastPrintedAt = printedRow?.latest ?? null;
     const oldestRow = this.db
       .prepare(
         `select min(created_at) as oldest from print_job
-         where status in ('queued', 'failed', 'printing')`,
+         where status in ('queued', 'failed', 'printing')
+           ${printerId ? "and printer_id = ?" : ""}`,
       )
-      .get() as { oldest: string | null } | undefined;
+      .get(...((printerId ? [printerId] : []) as never[])) as { oldest: string | null } | undefined;
     counts.oldestQueuedAt = oldestRow?.oldest ?? null;
     return counts;
+  }
+
+  /** Active print alerts derived from retryable/DLQ jobs and offline printers. */
+  listPrintAlerts(limit = 50): PrintAlertRecord[] {
+    const printers = new Map(this.listPrinters().map((printer) => [printer.id, printer]));
+    const alerts: PrintAlertRecord[] = [];
+    const rows = this.db
+      .prepare(
+        `select ${PRINT_JOB_COLUMNS}
+         from print_job
+         where status in ('failed', 'dlq')
+         order by updated_at desc, id desc
+         limit ?`,
+      )
+      .all(Math.min(Math.max(Math.floor(limit), 1), 500)) as unknown as PrintJobRow[];
+    for (const row of rows) {
+      const job = rowToPrintJob(row);
+      const printer = printers.get(job.printerId) ?? null;
+      alerts.push({
+        id: `alert_job_${job.id}`,
+        severity: job.status === "dlq" ? "critical" : "warning",
+        code: job.status === "dlq" ? "print_job_dlq" : "print_job_failed",
+        printerId: job.printerId,
+        printerName: printer?.name ?? null,
+        station: job.station,
+        jobId: job.id,
+        attempts: job.attempts,
+        nextAttemptAt: job.nextAttemptAt,
+        error: job.lastError,
+        createdAt: job.updatedAt,
+      });
+    }
+    for (const printer of printers.values()) {
+      if (!printer.online || printer.mode === "disabled") {
+        alerts.push({
+          id: `alert_printer_${printer.id}`,
+          severity: "warning",
+          code: "printer_offline",
+          printerId: printer.id,
+          printerName: printer.name,
+          station: printer.station,
+          jobId: null,
+          attempts: null,
+          nextAttemptAt: null,
+          error: printer.lastError ?? "printer_offline",
+          createdAt: printer.updatedAt,
+        });
+      }
+    }
+    return alerts.slice(0, limit);
   }
 }
 

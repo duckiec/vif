@@ -9,6 +9,7 @@ import {
   SERVER_AUTHORITATIVE_DOMAINS,
   syncOfflinePolicy,
 } from "@vif/domain";
+import { LegalBillNotSupportedError, PRINT_DOCUMENT_KINDS } from "@vif/domain/printing";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import type { DestinationStream, Logger } from "pino";
 import type { z } from "zod";
@@ -32,10 +33,13 @@ import {
   type PrinterTransport,
   PrintSpooler,
 } from "./print-spooler.js";
+import { HubPrintingService, type PrintDocumentOutcome } from "./printing.js";
 import { EventConflictError, HubRealtime } from "./realtime.js";
 import {
   type HubSyncEntryInput,
   hubEventPublishSchema,
+  hubKitchenTicketSchema,
+  hubNonFiscalReceiptSchema,
   hubPrintJobQuerySchema,
   hubPrintJobSchema,
   hubResolveConflictSchema,
@@ -63,6 +67,7 @@ export interface CreateHubOptions {
   loggerDestination?: DestinationStream;
   discoveryAdvertiser?: DiscoveryAdvertiser;
   printerTransport?: PrinterTransport;
+  printerTransports?: ReadonlyArray<PrinterTransport> | Readonly<Record<string, PrinterTransport>>;
 }
 
 export interface Hub {
@@ -72,6 +77,7 @@ export interface Hub {
   realtime: HubRealtime;
   syncAgent: HubSyncAgent;
   spooler: PrintSpooler;
+  printing: HubPrintingService;
   discovery: HubDiscovery;
   logger: Logger;
   startWorkers: () => Promise<void>;
@@ -265,6 +271,9 @@ function mapPrintJob(config: HubConfig, job: PrintJobRecord): Record<string, unk
     lines: job.lines,
     metadata: job.metadata,
     payloadHash: job.payloadHash,
+    documentKind: job.documentKind,
+    printerVendor: job.printerVendor,
+    contentBase64: job.contentBase64,
     status: job.status,
     attempts: job.attempts,
     maxAttempts: job.maxAttempts,
@@ -357,7 +366,7 @@ export interface HubHealthReport {
   checks: {
     database: ReturnType<HubStore["checkDatabase"]>;
     disk: DiskCheck;
-    printer: PrinterHealthSnapshot;
+    printer: PrinterHealthSnapshot & { alertCount: number };
     sync: HubSyncStatusDto & {
       status: ReturnType<typeof syncCheckStatus>;
       cloudApiUrl: string;
@@ -376,6 +385,40 @@ function assertVenue(config: HubConfig, request: FastifyRequest): void {
 
 function sendProblem(reply: FastifyReply, error: HubHttpError): FastifyReply {
   return reply.code(error.statusCode).send(problemBody(error));
+}
+
+function mapPrintOutcome(
+  config: HubConfig,
+  outcome: PrintDocumentOutcome,
+): Record<string, unknown> {
+  return {
+    venueId: config.venueId,
+    kind: outcome.kind,
+    duplicate: outcome.duplicate,
+    printerId: outcome.printerId,
+    fallback: outcome.fallback,
+    job: outcome.job ? mapPrintJob(config, outcome.job) : null,
+    document: {
+      kind: outcome.document.kind,
+      locale: outcome.document.locale,
+      columns: outcome.document.columns,
+      lines: outcome.document.lines,
+      plainText: outcome.document.plainText,
+      allergyAlert: outcome.document.allergyAlert,
+      reprint: outcome.document.reprint,
+    },
+    route: outcome.route
+      ? {
+          station: outcome.route.station,
+          stationKey: outcome.route.stationKey,
+          printerId: outcome.route.printerId,
+          source: outcome.route.source,
+          fallbackToKds: outcome.route.fallbackToKds,
+          reason: outcome.route.reason,
+        }
+      : null,
+    escposBytes: outcome.escposBytes,
+  };
 }
 
 export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
@@ -410,6 +453,7 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
     logger,
     realtime,
     ...(options.printerTransport ? { transport: options.printerTransport } : {}),
+    ...(options.printerTransports ? { transports: options.printerTransports } : {}),
     ...(options.now ? { now: options.now } : {}),
   });
   const syncAgent = new HubSyncAgent({
@@ -418,6 +462,14 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
     config,
     logger,
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+    ...(options.now ? { now: options.now } : {}),
+  });
+  const printing = new HubPrintingService({
+    config,
+    store,
+    spooler,
+    realtime,
+    logger,
     ...(options.now ? { now: options.now } : {}),
   });
 
@@ -482,6 +534,9 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
     if (error instanceof HubHttpError) {
       return sendProblem(reply, error);
     }
+    if (error instanceof LegalBillNotSupportedError) {
+      return sendProblem(reply, new HubHttpError(422, "legal_bill_not_supported", error.message));
+    }
     const maybeFastify = error as { statusCode?: unknown; code?: unknown; message?: unknown };
     if (
       typeof maybeFastify.statusCode === "number" &&
@@ -521,7 +576,8 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
     const current = now();
     const database = store.checkDatabase();
     const disk = checkDisk(config);
-    const printer = spooler.status(current);
+    const printAlerts = store.listPrintAlerts();
+    const printer = { ...spooler.status(current), alertCount: printAlerts.length };
     const syncStatus = syncAgent.status(current);
     const syncStatusLabel = syncCheckStatus(config, syncStatus);
     const syncDto = buildSyncStatus(config, syncAgent, current);
@@ -935,23 +991,32 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
 
   app.get("/v1/venues/:venueId/print/printers", async (request) => {
     assertVenue(config, request);
-    return { venueId: config.venueId, printers: store.listPrinters() };
+    return { venueId: config.venueId, printers: spooler.allStatuses(now()) };
   });
 
   app.get("/v1/venues/:venueId/print/status", async (request) => {
     assertVenue(config, request);
+    const current = now();
     return {
       venueId: config.venueId,
-      printer: spooler.status(now()),
-      printers: store.listPrinters(),
+      serverTime: current.toISOString(),
+      printer: spooler.status(current),
+      printers: spooler.allStatuses(current),
+      alerts: store.listPrintAlerts(),
+      routes: printing.routes(),
     };
+  });
+
+  app.get("/v1/venues/:venueId/print/alerts", async (request) => {
+    assertVenue(config, request);
+    return { venueId: config.venueId, alerts: store.listPrintAlerts() };
   });
 
   app.post("/v1/venues/:venueId/print/jobs", async (request, reply) => {
     assertVenue(config, request);
     const input = parseWith(hubPrintJobSchema, request.body ?? {});
     const current = now();
-    const printerId = input.printerId ?? config.printerId;
+    const printerId = input.printerId ?? printing.defaultPrinterId();
     const printer = store.getPrinter(printerId);
     if (!printer) {
       throw new HubHttpError(404, "printer_not_found", `Printer ${printerId} is not registered.`);
@@ -988,6 +1053,86 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
       }
       throw error;
     }
+  });
+
+  const sendPrintOutcome = (
+    reply: FastifyReply,
+    attempt: () => PrintDocumentOutcome,
+  ): FastifyReply => {
+    try {
+      const outcome = attempt();
+      return reply.code(outcome.duplicate ? 200 : 202).send(mapPrintOutcome(config, outcome));
+    } catch (error) {
+      if (error instanceof PrintIdempotencyConflictError) {
+        return reply.code(409).send({
+          ...problemBody(
+            new HubHttpError(
+              409,
+              "idempotency_conflict",
+              "Idempotency-Key was already used with a different print job.",
+            ),
+          ),
+          existingJobId: error.existing.id,
+        });
+      }
+      throw error;
+    }
+  };
+
+  const kitchenTicketHandler = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<FastifyReply> => {
+    assertVenue(config, request);
+    const input = parseWith(hubKitchenTicketSchema, request.body ?? {});
+    return sendPrintOutcome(reply, () => printing.printKitchenTicket(input));
+  };
+  const receiptHandler = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<FastifyReply> => {
+    assertVenue(config, request);
+    const input = parseWith(hubNonFiscalReceiptSchema, request.body ?? {});
+    return sendPrintOutcome(reply, () => printing.printNonFiscalReceipt(input));
+  };
+
+  app.post("/v1/venues/:venueId/print/kitchen-tickets", kitchenTicketHandler);
+  app.post("/v1/venues/:venueId/print/receipts", receiptHandler);
+
+  app.post("/v1/venues/:venueId/print/documents", async (request, reply) => {
+    assertVenue(config, request);
+    const body = request.body;
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+      throw new HubHttpError(422, "validation_error", "Request body must be a JSON object.");
+    }
+    const kind = (body as Record<string, unknown>).documentKind;
+    if (typeof kind !== "string" || kind.trim().length === 0) {
+      throw new HubHttpError(
+        422,
+        "validation_error",
+        "documentKind is required (kitchen_ticket or non_fiscal_receipt).",
+      );
+    }
+    if (!(PRINT_DOCUMENT_KINDS as ReadonlyArray<string>).includes(kind)) {
+      if (/legal|fiscal|invoice|bill|facture/i.test(kind)) {
+        throw new HubHttpError(
+          422,
+          "legal_bill_not_supported",
+          "Vif never prints a legal Quebec bill during the pilot; the certified SRS issues the official fiscal document.",
+        );
+      }
+      throw new HubHttpError(
+        422,
+        "unsupported_document_kind",
+        "documentKind must be kitchen_ticket or non_fiscal_receipt.",
+      );
+    }
+    if (kind === "kitchen_ticket") {
+      const input = parseWith(hubKitchenTicketSchema, body);
+      return sendPrintOutcome(reply, () => printing.printKitchenTicket(input));
+    }
+    const input = parseWith(hubNonFiscalReceiptSchema, body);
+    return sendPrintOutcome(reply, () => printing.printNonFiscalReceipt(input));
   });
 
   app.get("/v1/venues/:venueId/print/jobs", async (request) => {
@@ -1116,6 +1261,7 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
     realtime,
     syncAgent,
     spooler,
+    printing,
     discovery,
     logger,
     startWorkers,

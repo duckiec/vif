@@ -24,6 +24,7 @@ export {
   type HubConflictRecord,
   type HubEventRecord,
   HubStore,
+  type PrintAlertRecord,
   PrintIdempotencyConflictError,
   type PrintJobRecord,
   type PrintPrinterRecord,
@@ -62,13 +63,26 @@ export {
 } from "./logger.js";
 export {
   DisabledPrinterTransport,
+  EmulatorPrinterTransport,
   type PrinterHealthSnapshot,
   type PrinterTransport,
   type PrintResult,
   PrintSpooler,
   type PrintSpoolSummary,
   SandboxFilePrinterTransport,
+  TcpPrinterTransport,
+  type TcpPrinterTransportOptions,
 } from "./print-spooler.js";
+export {
+  type HubPrintingOptions,
+  HubPrintingService,
+  type KitchenTicketPrintRequest,
+  type NonFiscalReceiptPrintRequest,
+  type PrintDocumentOutcome,
+  type PrinterRouteSummary,
+  type PrintFallback,
+  printTemplateMessages,
+} from "./printing.js";
 export {
   EventConflictError,
   HubRealtime,

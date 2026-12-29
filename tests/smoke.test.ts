@@ -5056,3 +5056,202 @@ describe("STEP-020 Venue Hub", () => {
     expect(read(".gitignore")).toContain(".hub-data/");
   });
 });
+
+describe("STEP-021 printing", () => {
+  it("ships ESC/POS Epson/Star templates, allergen-aware FR/EN copy, routing, spooler alerts, and emulator", () => {
+    for (const file of [
+      "packages/domain/src/printing.ts",
+      "packages/domain/src/printing.test.ts",
+      "apps/hub/src/printing.ts",
+      "apps/hub/src/printer.test.ts",
+      "apps/kds/src/features/kds/printers.ts",
+      "apps/kds/src/features/kds/printers.test.ts",
+      "docs/printing.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    const rootPackage = readJson<{ scripts: Record<string, string> }>("package.json");
+    expect(rootPackage.scripts["test:print"]).toContain("packages/domain/src/printing.test.ts");
+    expect(rootPackage.scripts["test:print"]).toContain("apps/hub/src/printer.test.ts");
+    expect(rootPackage.scripts["test:print"]).toContain(
+      "apps/kds/src/features/kds/printers.test.ts",
+    );
+    expect(read("packages/domain/package.json")).toContain('"./printing"');
+
+    const domain = read("packages/domain/src/printing.ts");
+    for (const contract of [
+      'PRINT_DOCUMENT_KINDS = ["kitchen_ticket", "non_fiscal_receipt"]',
+      "PRINTER_VENDORS",
+      "LegalBillNotSupportedError",
+      "assertPrintableDocumentKind",
+      "DEFAULT_STATION_PRINTER_MAP",
+      "routeStationToPrinter",
+      "renderKitchenTicketDocument",
+      "renderNonFiscalReceiptDocument",
+      "ESCPOS_PROFILES",
+      "renderEscPos",
+      "emulateEscPos",
+      "encodePrinterText",
+      "guestAllergens",
+      "nonFiscalNotice",
+      "0x1d, 0x56, 0x42, 0x00",
+      "0x1b, 0x64, 0x03",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(domain).not.toMatch(/kind:\s*"legal_bill"/);
+
+    const i18nFr = read("packages/i18n/src/messages/fr-CA.ts");
+    const i18nEn = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "printing: {",
+      "kitchenTicketTitle:",
+      "receiptTitle:",
+      "nonFiscalNotice:",
+      "guestAllergens:",
+      "allergens:",
+      "printerFallback:",
+      "printerAlertLabel:",
+      "printerStatusAria:",
+    ]) {
+      expect(i18nFr, `fr ${key}`).toContain(key);
+      expect(i18nEn, `en ${key}`).toContain(key);
+    }
+    expect(i18nFr).toContain("Reçu de service — non fiscal");
+    expect(i18nEn).toContain("Service receipt — non-fiscal");
+    expect(i18nFr).toContain("Document non fiscal.");
+    expect(i18nEn).toContain("Non-fiscal document.");
+
+    const hubPrinting = read("apps/hub/src/printing.ts");
+    for (const contract of [
+      "HubPrintingService",
+      "printTemplateMessages",
+      "printKitchenTicket",
+      "printNonFiscalReceipt",
+      "renderKitchenTicketDocument",
+      "renderNonFiscalReceiptDocument",
+      "renderEscPos",
+      "routeFor",
+      "fallback",
+      "publishFallback",
+      "kds.printerFallback",
+      "messages.kitchenTicketTitle",
+      "messages.receiptTitle",
+    ]) {
+      expect(hubPrinting, contract).toContain(contract);
+    }
+    const spooler = read("apps/hub/src/print-spooler.ts");
+    for (const contract of [
+      "EmulatorPrinterTransport",
+      "TcpPrinterTransport",
+      "createConnection",
+      "emulateEscPos",
+      "print.alert",
+      "print.fallback",
+      "print.job.dlq",
+      "print.job.failed",
+      "printer_offline",
+      "print.job.printed",
+      "isPrinterOnline",
+      "allStatuses",
+    ]) {
+      expect(spooler, contract).toContain(contract);
+    }
+    const hubServer = read("apps/hub/src/server.ts");
+    for (const contract of [
+      "/v1/venues/:venueId/print/documents",
+      "/v1/venues/:venueId/print/kitchen-tickets",
+      "/v1/venues/:venueId/print/receipts",
+      "/v1/venues/:venueId/print/alerts",
+      "legal_bill_not_supported",
+      "spooler.allStatuses",
+      "printing.routes",
+      "listPrintAlerts",
+      "alertCount",
+    ]) {
+      expect(hubServer, contract).toContain(contract);
+    }
+    const hubDb = read("apps/hub/src/db.ts");
+    for (const contract of [
+      "document_kind",
+      "printer_vendor",
+      "content_base64",
+      "listPrintAlerts",
+      "print_job_dlq",
+      "printer_offline",
+      "PrintAlertRecord",
+    ]) {
+      expect(hubDb, contract).toContain(contract);
+    }
+    const hubConfig = read("apps/hub/src/config.ts");
+    for (const contract of [
+      "HUB_PRINTERS",
+      "HUB_PRINTER_ROUTES",
+      "HUB_PRINT_LOCALE",
+      "HUB_PRINT_TIMEZONE",
+      "parsePrinters",
+      "parsePrinterRoutes",
+    ]) {
+      expect(hubConfig, contract).toContain(contract);
+    }
+    expect(read("apps/hub/package.json")).toContain('"@vif/i18n": "workspace:*"');
+    expect(read(".env.example")).toContain("HUB_PRINT_LOCALE=fr-CA");
+    expect(read(".env.example")).toContain("HUB_PRINT_TIMEZONE=America/Toronto");
+
+    const kdsPrinters = read("apps/kds/src/features/kds/printers.ts");
+    for (const contract of [
+      "parseHubPrintStatus",
+      "printerSummaryLabelKey",
+      "printerAlertLabelKey",
+      "kdsHubBaseUrl",
+      "fallbackActive",
+      "VITE_HUB_URL",
+      "hub.local",
+    ]) {
+      expect(kdsPrinters, contract).toContain(contract);
+    }
+    const kdsApi = read("apps/kds/src/features/kds/api.ts");
+    expect(kdsApi).toContain("fetchHubPrintStatus");
+    expect(kdsApi).toContain("/print/status");
+    const kdsHook = read("apps/kds/src/features/kds/use-kds.ts");
+    for (const contract of ["refreshPrinterStatus", "printerState", "fetchHubPrintStatus"]) {
+      expect(kdsHook, contract).toContain(contract);
+    }
+    const passShell = read("apps/kds/src/components/pass-shell.tsx");
+    for (const contract of [
+      "kds-printer-status",
+      "kds-printer-strip",
+      "kds-printer-alert-count",
+      "kds.printerFallback",
+      "kds.printerAlertLabel",
+      "printerSummaryLabelKey",
+      "Printer",
+    ]) {
+      expect(passShell, contract).toContain(contract);
+    }
+
+    const docs = read("docs/printing.md");
+    for (const contract of [
+      "STEP-021",
+      "ESC/POS",
+      "Epson",
+      "Star",
+      "No legal bill template",
+      "CP858",
+      "HUB_PRINTERS",
+      "HUB_PRINTER_ROUTES",
+      "print/kitchen-tickets",
+      "print/receipts",
+      "print/documents",
+      "print/status",
+      "print.alert",
+      "print.fallback",
+      "test emulator",
+      "test:print",
+      "allergen",
+      "KDS fallback",
+    ]) {
+      expect(docs, contract).toContain(contract);
+    }
+  });
+});

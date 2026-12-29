@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-020` complete (2026-12-28).
-> **Current milestone:** M2 - Service Flow.
-> **CURRENT STEP:** `STEP-021 - Printing` (`TODO`).
+> **Status:** In progress - `STEP-001` through `STEP-021` complete (2026-12-29).
+> **Current milestone:** M3 - Integrations & Payments.
+> **CURRENT STEP:** `STEP-022 - Lightspeed integration` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -74,9 +74,9 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | Field      | Value                               |
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
-| Milestone  | M2 - Service Flow                   |
-| Completed  | `STEP-001`-`STEP-020` (2026-12-28) |
-| Current    | `STEP-021`                          |
+| Milestone  | M3 - Integrations & Payments        |
+| Completed  | `STEP-001`-`STEP-021` (2026-12-29) |
+| Current    | `STEP-022`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1370,7 +1370,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 018 | 86 board and propagation          | M2        |    7 |   2d | 017           | `DONE`        | 2026-12-28  |
 | 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `DONE`        | 2026-12-28  |
 | 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `DONE`        | 2026-12-28  |
-| 021 | Printing                          | M3        |    9 |   2d | 020           | `TODO`        | —          |
+| 021 | Printing                          | M3        |    9 |   2d | 020           | `DONE`        | 2026-12-29 |
 | 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `TODO`        | —          |
 | 023 | Moneris integration               | M3        |   10 |   3d | 020           | `TODO`        | —          |
 | 024 | Payment and check presentment     | M3        |   10 |   2d | 016, 023      | `TODO`        | —          |
@@ -1981,7 +1981,7 @@ curl http://hub.local:4000/health
 
 #### STEP-021 — Printing
 
-- **Milestone:** M3 · **Week:** 9 · **Estimate:** 2 days · **Depends on:** 020 · **Status:** `TODO`
+- **Milestone:** M3 · **Week:** 9 · **Estimate:** 2 days · **Depends on:** 020 · **Status:** `DONE` · **Started:** 2026-12-29 · **Completed:** 2026-12-29
 
 **Objective:** Print kitchen tickets and non-fiscal receipts reliably, with fallback.
 
@@ -1989,11 +1989,11 @@ curl http://hub.local:4000/health
 
 **Acceptance criteria:**
 
-- [ ] Kitchen ticket prints on Epson and Star.
-- [ ] Failed print retries and alerts.
-- [ ] Printer status visible.
-- [ ] Template is FR/EN and allergen-aware.
-- [ ] No legal bill template.
+- [x] Kitchen ticket prints on Epson and Star.
+- [x] Failed print retries and alerts.
+- [x] Printer status visible.
+- [x] Template is FR/EN and allergen-aware.
+- [x] No legal bill template.
 
 **Verification:**
 
@@ -2001,6 +2001,8 @@ curl http://hub.local:4000/health
 pnpm test:print
 pnpm --filter hub test -- printer
 ```
+
+**Completed (2026-12-29):** No Postgres migration was needed (still 55 tables, migrations `0000`-`0011`); the hub local SQLite schema is extended additively/idempotently (`HUB_SQLITE_DDL` + `ensureColumn`) with `print_printer` vendor/model/station_printer_id/paper_width_mm/columns/online and `print_job` document_kind/printer_vendor/content_base64, plus `listPrintAlerts` and per-printer counts. `@vif/domain` owns `packages/domain/src/printing.ts` (browser-safe `./printing` export): `PRINT_DOCUMENT_KINDS` contains only `kitchen_ticket` and `non_fiscal_receipt` with `assertPrintableDocumentKind` throwing `LegalBillNotSupportedError` for legal/fiscal/invoice kinds; FR/EN kitchen ticket renderer with guest-allergen banner (localized allergen names + severity), item allergen flags, modifiers, notes, seats, reprint marker, width wrapping, and timezone/currency formatting; non-fiscal receipt renderer with non-fiscal notice and no legal/tax wording; Epson/Star ESC/POS profiles (init, CP858 code page + French accent encode/decode, alignment, bold, large headings, Epson/Star beeps/feeds/cuts), `renderEscPos`, and `emulateEscPos` test emulator; `resolveStationPrinterId`/`routeStationToPrinter` routing with default seed station map (`garde-manger`→`printer-cold`, `chaud`→`printer-hot`, `grill`→`printer-grill`, `patisserie`→`printer-pastry`, `bar`→`printer-bar`, `pass`→`printer-pass`), explicit routes, `stationPrinterId`, printer station, fallback printer, and disabled/offline fallback metadata. `@vif/i18n` adds `printing.*` (FR/EN parity) and `kds.printer*` status/fallback labels. Hub config adds validated JSON `HUB_PRINTERS` (Epson/Star vendors, `tcp`/`emulator`/`sandbox`/`disabled` connections, host/port/station/paper width/columns/online), `HUB_PRINTER_ROUTES`, `HUB_PRINT_LOCALE`, and `HUB_PRINT_TIMEZONE`. `HubPrintingService` (`apps/hub/src/printing.ts`) renders templates from the real catalogs, routes stations, queues jobs with idempotency keys and rendered ESC/POS base64, emits `print.job.queued|printed|failed|dlq|retried`, `print.alert` (warning/critical), and `print.fallback` (`mode: "kds"`) events, and returns fallback metadata when printers are unavailable. Hub routes: `POST /v1/venues/:venueId/print/kitchen-tickets`, `POST .../print/receipts`, unified `POST .../print/documents` (rejecting legal/fiscal kinds with `422 legal_bill_not_supported` and unknown kinds with `422 unsupported_document_kind`), `GET .../print/status` (aggregated + per-printer health, alerts, station routes), `GET .../print/printers` (printers + health), `GET .../print/alerts`, legacy raw jobs/retry, and `checks.printer.alertCount` in `/health`. `PrintSpooler` now manages per-printer transports (`TcpPrinterTransport` raw ESC/POS over TCP 9100, `EmulatorPrinterTransport` writing `.escpos` + decoded `.txt` and returning decoded text/cuts/beeps, `SandboxFilePrinterTransport`, `DisabledPrinterTransport`), dispatches/retries/DLQs each job, emits alert/fallback events, exposes `statusFor`/`allStatuses`/`isPrinterOnline`, and preserves idempotency. KDS adds `features/kds/printers.ts` (`parseHubPrintStatus`, `printerSummaryLabelKey`, `printerAlertLabelKey`, `kdsHubBaseUrl` with `VITE_HUB_URL` default `http://hub.local:4000`), `fetchHubPrintStatus` + 10 s polling in `use-kds`, header `kds-printer-status` (state/alert count) and fallback `kds-printer-strip` with localized copy/alert chips while tickets remain visible/bumpable; `docs/printing.md` and `docs/venue-hub.md` document profiles, templates, routing, config, API/events, emulator, retries/alerts/DLQ, KDS fallback, and the no-legal-bill policy. Tests: `packages/domain/src/printing.test.ts` (6), `packages/i18n/src/i18n.test.ts` (10), `apps/hub/src/printer.test.ts` (5: config validation, FR/EN emulator Epson+Star, raw TCP Epson+Star, retry/alerts/DLQ/manual retry/idempotency, offline/disabled KDS fallback + legal bill 422 + FR/EN non-fiscal receipts), `apps/hub/src/print-spooler.test.ts` (5), `apps/kds/src/features/kds/printers.test.ts` (3), `tests/e2e/kds.spec.ts` printer status/fallback test (route-mocked hub status), and STEP-021 smoke contracts.
 
 ---
 
@@ -2756,6 +2758,8 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-28 | Venue Hub runs as a single-venue Fastify 5 appliance on local SQLite (`node:sqlite` WAL), reusing `LocalSyncStore` and adding hub tables without a Postgres migration | `apps/hub` keeps the 55-table Postgres schema at `0011`; `HubStore` runs idempotent `HUB_SQLITE_DDL` for `hub_meta`, `hub_event`, `print_printer`, and `print_job` and exposes local sync/conflict/event/print operations. Fastify serves `:4000`, CORS, health/discovery, local sync push/status/outbox/retry/flush/conflicts/resolve, events, print routes, and `/ws`; LAN endpoints trust the isolated venue LAN while cloud uploads use `HUB_SYNC_TOKEN` only from the `0600` service env file and pino logs redact secrets | Agent |
 | 2026-12-28 | LAN discovery uses Bonjour/mDNS `_vif-hub._tcp.local` with SRV target `hub.local`, TXT metadata, and HTTP `/.well-known/vif-hub` + tablet `discoverHub()` fallback | `bonjour-service` 1.4.4 advertises the hub and the discovery document gives clients HTTP/WS URLs, venue, version, and capabilities; tablets probe an explicit URL, `EXPO_PUBLIC_HUB_URL`, then `http://hub.local:4000/.well-known/vif-hub` so iPadOS Bonjour works natively while networks blocking multicast still resolve over HTTP | Agent |
 | 2026-12-28 | Hub sync agent treats WAN/network loss as global backoff without burning entry attempts; per-entry cloud failures use exponential retry then DLQ | Network/timeout/5xx during outages keeps outbox rows pending at zero attempts with a 1 s→60 s global backoff and an idle `/health` probe on restore; cloud per-entry `failed` results apply 1 s/2 s/4 s/8 s/16 s backoff and move to `dlq` after `HUB_SYNC_MAX_ATTEMPTS` with manual retry via `POST .../sync/retry`. Conflicts create a local conflict row for resolution and emit `sync.conflict`; cloud 401/403 records `cloud_auth_failed` and 400/422 rejects the batch | Agent |
+| 2026-12-29 | Printing supports only kitchen tickets and non-fiscal receipts; ESC/POS profiles and localized templates live in browser-safe `@vif/domain/printing` + i18n, never a legal bill | `PRINT_DOCUMENT_KINDS` excludes legal/fiscal invoice kinds and `LegalBillNotSupportedError` / `422 legal_bill_not_supported` reject them; `printing.ts` renders FR/EN allergen-aware kitchen tickets (guest allergy banner with localized names/severity, item allergen flags, modifiers/notes/seats, reprint, width wrapping) and non-fiscal receipts (non-fiscal notice, no legal/tax wording) with Epson/Star ESC/POS profiles (CP858 accents, vendor cut/beep/large commands) and a deterministic test emulator. Copy lives in `@vif/i18n` `printing.*`/`kds.printer*` with FR/EN parity | Agent |
+| 2026-12-29 | Hub printing routes stations through JSON-configured Epson/Star TCP, emulator, sandbox, or disabled transports with durable retry/DLQ alerts and KDS fallback | `HUB_PRINTERS`/`HUB_PRINTER_ROUTES` resolve station → printer precedence (route → stationPrinterId/default seed map → printer station → fallback printer → KDS fallback), with `TcpPrinterTransport` over raw TCP 9100 and an emulator writing `.escpos`/decoded `.txt`. Jobs persist rendered ESC/POS bytes and idempotency keys; failures retry exponentially, move to DLQ with `print.alert`/`print.fallback` events, degrade `/print/status` + `/health` (`alertCount`), and surface in KDS via `VITE_HUB_URL` polling (`kds-printer-status`/`kds-printer-strip`) while tickets remain usable on screen | Agent |
 
 **Open decisions**
 

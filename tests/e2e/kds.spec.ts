@@ -911,4 +911,142 @@ test.describe("kitchen display system (STEP-017)", () => {
       await context.close();
     }
   });
+
+  test("shows hub printer status/alerts and falls back to on-screen KDS tickets (STEP-021)", async ({
+    browser,
+  }) => {
+    await sendOrder(SESSION, "kds-e2e-printer-0001", [
+      { menuItemId: ITEM.chicken, seat: 1, course: "main", qty: 1 },
+    ]);
+    const { context, page } = await openKds(browser, { instrumentAudio: true });
+    let healthy = false;
+    const printStatus = () => ({
+      venueId: fixtures.VENUE_A1,
+      serverTime: new Date().toISOString(),
+      printer: {
+        printerId: "printer-hot",
+        name: "Chaud",
+        vendor: "epson",
+        mode: "emulator",
+        online: true,
+        status: healthy ? "ok" : "degraded",
+      },
+      printers: [
+        {
+          id: "printer-hot",
+          name: "Chaud",
+          vendor: "epson",
+          mode: "emulator",
+          station: "chaud",
+          online: true,
+          status: healthy ? "ok" : "degraded",
+          health: {
+            status: healthy ? "ok" : "degraded",
+            mode: "emulator",
+            vendor: "epson",
+            online: true,
+            queueDepth: healthy ? 0 : 1,
+            printed: 1,
+            failed: healthy ? 0 : 1,
+            dlq: 0,
+            lastError: healthy ? null : "paper_jam",
+          },
+        },
+        ...(healthy
+          ? []
+          : [
+              {
+                id: "printer-bar",
+                name: "Bar",
+                vendor: "star",
+                mode: "tcp",
+                station: "bar",
+                online: false,
+                status: "offline",
+                health: {
+                  status: "offline",
+                  mode: "tcp",
+                  vendor: "star",
+                  online: false,
+                  queueDepth: 1,
+                  printed: 0,
+                  failed: 0,
+                  dlq: 0,
+                  lastError: "printer_offline",
+                },
+              },
+            ]),
+      ],
+      alerts: healthy
+        ? []
+        : [
+            {
+              id: "alert_job_1",
+              severity: "warning",
+              code: "print_job_failed",
+              printerId: "printer-hot",
+              printerName: "Chaud",
+              station: "chaud",
+              jobId: "prj_1",
+              attempts: 1,
+              nextAttemptAt: null,
+              error: "paper_jam",
+              createdAt: new Date().toISOString(),
+            },
+            {
+              id: "alert_printer_bar",
+              severity: "warning",
+              code: "printer_offline",
+              printerId: "printer-bar",
+              printerName: "Bar",
+              station: "bar",
+              jobId: null,
+              attempts: null,
+              nextAttemptAt: null,
+              error: "printer_offline",
+              createdAt: new Date().toISOString(),
+            },
+          ],
+      routes: [],
+    });
+    await context.route("http://hub.local:4000/**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        headers: {
+          "access-control-allow-origin": "*",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(printStatus()),
+      });
+    });
+    try {
+      await signInKds(page);
+      const cards = page.locator("[data-kds-ticket]");
+      await expect(cards).toHaveCount(1);
+      const status = page.getByTestId("kds-printer-status");
+      await expect(status).toHaveAttribute("data-printer-state", "degraded", {
+        timeout: 10_000,
+      });
+      await expect(page.getByTestId("kds-printer-alert-count")).toContainText("2");
+      const strip = page.getByTestId("kds-printer-strip");
+      await expect(strip).toBeVisible();
+      await expect(strip).toContainText("Impression en retard");
+      await expect(strip).toContainText("Impression indisponible — billets à l'écran");
+      await expect(page.getByTestId("kds-printer-alert-alert_job_1")).toContainText(
+        "Chaud · Chaud",
+      );
+      await expect(page.getByTestId("kds-printer-alert-alert_printer_bar")).toContainText(
+        "Bar · Bar",
+      );
+      await expect(cards).toHaveCount(1);
+
+      healthy = true;
+      await page.getByRole("button", { name: "Actualiser les billets" }).click();
+      await expect(status).toHaveAttribute("data-printer-state", "ok", { timeout: 10_000 });
+      await expect(strip).toHaveCount(0);
+      await expect(cards).toHaveCount(1);
+    } finally {
+      await context.close();
+    }
+  });
 });

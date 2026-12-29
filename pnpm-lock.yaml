@@ -114,6 +114,9 @@ importers:
       '@vif/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@vif/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       bonjour-service:
         specifier: 1.4.4
         version: 1.4.4
