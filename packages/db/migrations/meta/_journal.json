@@ -85,6 +85,13 @@
       "when": 1798494611227,
       "tag": "0011_offline_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798651055048,
+      "tag": "0012_lightspeed_integration",
+      "breakpoints": true
     }
   ]
 }

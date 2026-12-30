@@ -24,6 +24,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:db": "pnpm build && vitest run --config vitest.db.config.ts",
+    "test:integration": "pnpm build && vitest run --config vitest.db.config.ts",
     "test:auth": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/auth.test.mjs",
     "test:rls": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/rls.test.mjs",
     "test:observability": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/observability.test.mjs",

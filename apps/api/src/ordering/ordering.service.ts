@@ -22,6 +22,7 @@ import type { Actor } from "../auth/auth.types.js";
 import { PolicyService } from "../auth/policy.service.js";
 import type { RequestMeta } from "../auth/request-meta.js";
 import { DatabaseService } from "../database/database.service.js";
+import { LightspeedService } from "../integrations/lightspeed.service.js";
 import { ProblemException, type ProblemFieldError } from "../problem.js";
 import { RealtimeService } from "../realtime/realtime.service.js";
 import type { SendOrderInput, SendOrderItemInput } from "./ordering.js";
@@ -476,6 +477,7 @@ export class OrderingService {
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(PolicyService) private readonly policies: PolicyService,
     @Inject(RealtimeService) private readonly realtime: RealtimeService,
+    @Inject(LightspeedService) private readonly lightspeed: LightspeedService,
   ) {}
 
   async getOrdering(actor: Actor, venueId: string, meta: RequestMeta): Promise<OrderingSnapshot> {
@@ -1528,6 +1530,15 @@ export class OrderingService {
     } catch {
       eventId = null;
     }
+    await this.lightspeed.onOrderSent({
+      tenantId: actor.tenantId,
+      venueId,
+      orderId: result.orderId,
+      checkId: result.checkId,
+      sendId: result.sendId,
+      actorId: actor.userId,
+      meta,
+    });
     return { ...result, eventId };
   }
 

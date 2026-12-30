@@ -18,6 +18,7 @@ import type { Actor } from "../auth/auth.types.js";
 import { PolicyService } from "../auth/policy.service.js";
 import type { RequestMeta } from "../auth/request-meta.js";
 import { DatabaseService } from "../database/database.service.js";
+import { LightspeedService } from "../integrations/lightspeed.service.js";
 import { ProblemException } from "../problem.js";
 import { MenuEventsService, type MenuPublishedEvent } from "./menu-events.service.js";
 import {
@@ -420,6 +421,7 @@ export class MenusService {
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(PolicyService) private readonly policies: PolicyService,
     @Inject(MenuEventsService) private readonly events: MenuEventsService,
+    @Inject(LightspeedService) private readonly lightspeed: LightspeedService,
   ) {}
 
   private async loadVenue(client: PoolClient, venueId: string): Promise<VenueRow> {
@@ -2589,6 +2591,15 @@ export class MenusService {
       },
     );
     this.events.publish(venueId, outcome.event);
+    await this.lightspeed.onMenuPublished({
+      tenantId: actor.tenantId,
+      venueId,
+      menuId: outcome.event.menuId,
+      version: outcome.event.version,
+      publishedAt: outcome.event.publishedAt,
+      actorId: actor.userId,
+      meta,
+    });
     return outcome.tree;
   }
 

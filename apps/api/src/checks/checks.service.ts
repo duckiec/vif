@@ -19,6 +19,7 @@ import type { Actor } from "../auth/auth.types.js";
 import { PolicyService } from "../auth/policy.service.js";
 import type { RequestMeta } from "../auth/request-meta.js";
 import { DatabaseService } from "../database/database.service.js";
+import { LightspeedService } from "../integrations/lightspeed.service.js";
 import { ProblemException, type ProblemFieldError } from "../problem.js";
 import { RealtimeService } from "../realtime/realtime.service.js";
 import type {
@@ -461,6 +462,7 @@ export class ChecksService {
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(PolicyService) private readonly policies: PolicyService,
     @Inject(RealtimeService) private readonly realtime: RealtimeService,
+    @Inject(LightspeedService) private readonly lightspeed: LightspeedService,
   ) {}
 
   private async assertAccess(actor: Actor, venueId: string, meta: RequestMeta): Promise<void> {
@@ -1692,6 +1694,14 @@ export class ChecksService {
     } catch {
       // Realtime fan-out is best-effort.
     }
+    await this.lightspeed.onCheckTransition({
+      tenantId: actor.tenantId,
+      venueId,
+      checkId,
+      status: "closed",
+      actorId: actor.userId,
+      meta,
+    });
     return result.detail;
   }
 
@@ -1840,6 +1850,14 @@ export class ChecksService {
     } catch {
       // Realtime fan-out is best-effort.
     }
+    await this.lightspeed.onCheckTransition({
+      tenantId: actor.tenantId,
+      venueId,
+      checkId,
+      status: "open",
+      actorId: actor.userId,
+      meta,
+    });
     return result.detail;
   }
 }

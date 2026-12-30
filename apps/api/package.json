@@ -33,6 +33,7 @@
     "@vif/db": "workspace:*",
     "@vif/domain": "workspace:*",
     "@vif/i18n": "workspace:*",
+    "@vif/integrations": "workspace:*",
     "fastify": "5.12.8",
     "ioredis": "6.2.0",
     "pg": "8.23.1",

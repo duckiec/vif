@@ -38,6 +38,15 @@ export interface ObservabilityConfig {
   testRouteEnabled: boolean;
 }
 
+export interface IntegrationsConfig {
+  lightspeedMode: "sandbox";
+  encryptionKey: string;
+  lightspeedWebhookSecret: string;
+  lightspeedClientId: string | null;
+  lightspeedClientSecret: string | null;
+  lightspeedApiUrl: string | null;
+}
+
 export interface ApiConfig {
   host: string;
   port: number;
@@ -45,7 +54,11 @@ export interface ApiConfig {
   redisUrl: string;
   auth: AuthConfig;
   observability: ObservabilityConfig;
+  integrations: IntegrationsConfig;
 }
+
+const LOCAL_INTEGRATION_ENCRYPTION_KEY = "vif-local-only-integration-encryption-key-change-me";
+const LOCAL_LIGHTSPEED_WEBHOOK_SECRET = "vif-local-only-lightspeed-webhook-secret";
 
 function parsePort(raw: string | undefined): number {
   if (raw === undefined || raw === "") {
@@ -129,6 +142,43 @@ export function resolveObservabilityConfig(
   };
 }
 
+export function resolveIntegrationsConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): IntegrationsConfig {
+  const production = env.NODE_ENV === "production";
+  const modeRaw = (env.LIGHTSPEED_MODE ?? "sandbox").trim().toLowerCase();
+  if (modeRaw !== "sandbox") {
+    throw new Error(
+      "LIGHTSPEED_MODE must be sandbox (contract fake; no live Lightspeed calls in tests).",
+    );
+  }
+  const encryptionKey =
+    env.INTEGRATION_ENCRYPTION_KEY ?? (production ? undefined : LOCAL_INTEGRATION_ENCRYPTION_KEY);
+  if (!encryptionKey) {
+    throw new Error("INTEGRATION_ENCRYPTION_KEY is required when NODE_ENV=production");
+  }
+  if (production && encryptionKey.length < 32) {
+    throw new Error("INTEGRATION_ENCRYPTION_KEY must be at least 32 characters in production");
+  }
+  const webhookSecret =
+    env.LIGHTSPEED_WEBHOOK_SECRET ?? (production ? undefined : LOCAL_LIGHTSPEED_WEBHOOK_SECRET);
+  if (!webhookSecret) {
+    throw new Error("LIGHTSPEED_WEBHOOK_SECRET is required when NODE_ENV=production");
+  }
+  const optional = (value: string | undefined): string | null => {
+    const trimmed = value?.trim();
+    return trimmed && trimmed.length > 0 ? trimmed : null;
+  };
+  return {
+    lightspeedMode: "sandbox",
+    encryptionKey,
+    lightspeedWebhookSecret: webhookSecret,
+    lightspeedClientId: optional(env.LIGHTSPEED_CLIENT_ID),
+    lightspeedClientSecret: optional(env.LIGHTSPEED_CLIENT_SECRET),
+    lightspeedApiUrl: optional(env.LIGHTSPEED_API_URL),
+  };
+}
+
 export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const redisUrl = env.REDIS_URL ?? (env.NODE_ENV === "production" ? undefined : LOCAL_REDIS_URL);
   if (!redisUrl) {
@@ -141,5 +191,6 @@ export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfi
     redisUrl,
     auth: resolveAuthConfig(env),
     observability: resolveObservabilityConfig(env),
+    integrations: resolveIntegrationsConfig(env),
   };
 }

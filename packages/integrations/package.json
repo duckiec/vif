@@ -2,7 +2,7 @@
   "name": "@vif/integrations",
   "version": "0.0.0",
   "private": true,
-  "description": "Lightspeed, Moneris, Twilio, Postmark, QuickBooks adapters. Built in STEP-022 onward.",
+  "description": "Lightspeed, Moneris, Twilio, Postmark, QuickBooks adapters. STEP-022 implements the Lightspeed sandbox adapter.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

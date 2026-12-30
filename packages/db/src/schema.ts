@@ -1551,6 +1551,201 @@ export const externalOrder = pgTable(
 export type ExternalOrder = typeof externalOrder.$inferSelect;
 export type NewExternalOrder = typeof externalOrder.$inferInsert;
 
+/**
+ * Encrypted OAuth token material for an integration connection (STEP-022).
+ * `token_ciphertext` is AES-256-GCM ciphertext; no plaintext tokens are stored
+ * and the connection's `credentials_ref` only points at this row.
+ */
+export const integrationOauthToken = pgTable(
+  "integration_oauth_token",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    connectionId: text("connection_id")
+      .notNull()
+      .references(() => integrationConnection.id, { onDelete: "cascade" }),
+    tokenCiphertext: text("token_ciphertext").notNull(),
+    keyVersion: text("key_version").notNull().default("v1"),
+    scopes: text("scopes").notNull().default(""),
+    accessExpiresAt: timestamp("access_expires_at", { withTimezone: true, mode: "date" }),
+    refreshExpiresAt: timestamp("refresh_expires_at", { withTimezone: true, mode: "date" }),
+    refreshedAt: timestamp("refreshed_at", { withTimezone: true, mode: "date" }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("integration_oauth_token_connection_idx").on(t.connectionId),
+    uniqueIndex("integration_oauth_token_venue_provider_idx").on(t.venueId, t.provider),
+    index("integration_oauth_token_tenant_id_idx").on(t.tenantId),
+  ],
+);
+
+export type IntegrationOauthToken = typeof integrationOauthToken.$inferSelect;
+export type NewIntegrationOauthToken = typeof integrationOauthToken.$inferInsert;
+
+/**
+ * Local-to-external entity id map (menu categories, items, modifiers, tables,
+ * orders, checks). Both sides are unique per venue/provider/entity type so
+ * external ids stay deduplicated per provider (BR-I-04).
+ */
+export const integrationEntityMap = pgTable(
+  "integration_entity_map",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    entityType: text("entity_type").notNull(),
+    localId: text("local_id").notNull(),
+    externalId: text("external_id").notNull(),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("integration_entity_map_local_idx").on(
+      t.venueId,
+      t.provider,
+      t.entityType,
+      t.localId,
+    ),
+    uniqueIndex("integration_entity_map_external_idx").on(
+      t.venueId,
+      t.provider,
+      t.entityType,
+      t.externalId,
+    ),
+    index("integration_entity_map_tenant_id_idx").on(t.tenantId),
+    pgCheck(
+      "integration_entity_map_type_valid",
+      sql`entity_type in ('category', 'menu_item', 'modifier_group', 'modifier_option', 'table', 'order', 'check')`,
+    ),
+  ],
+);
+
+export type IntegrationEntityMap = typeof integrationEntityMap.$inferSelect;
+export type NewIntegrationEntityMap = typeof integrationEntityMap.$inferInsert;
+
+/**
+ * Durable integration job queue with exponential retry and DLQ bookkeeping
+ * (BR-I-03). Jobs are scoped per venue/provider with a unique idempotency key.
+ */
+export const integrationJob = pgTable(
+  "integration_job",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    jobType: text("job_type").notNull(),
+    aggregateType: text("aggregate_type").notNull(),
+    aggregateId: text("aggregate_id").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(6),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    lastError: text("last_error"),
+    result: jsonb("result").$type<Record<string, unknown> | null>(),
+    externalRef: text("external_ref"),
+    completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("integration_job_idempotency_idx").on(t.venueId, t.provider, t.idempotencyKey),
+    index("integration_job_venue_status_idx").on(t.venueId, t.provider, t.status),
+    index("integration_job_due_idx").on(t.status, t.nextAttemptAt),
+    index("integration_job_tenant_id_idx").on(t.tenantId),
+    pgCheck(
+      "integration_job_status_valid",
+      sql`status in ('pending', 'processing', 'succeeded', 'failed', 'dlq')`,
+    ),
+    pgCheck("integration_job_attempts_non_negative", sql`attempts >= 0`),
+    pgCheck("integration_job_max_attempts_positive", sql`max_attempts > 0`),
+  ],
+);
+
+export type IntegrationJob = typeof integrationJob.$inferSelect;
+export type NewIntegrationJob = typeof integrationJob.$inferInsert;
+
+/**
+ * Persisted daily sales readback reconciliation (AT-INT-05). Variance is
+ * stored in basis points as an integer (no floating-point money/rates) and
+ * within 1% means <= 100 bps.
+ */
+export const integrationSalesReconciliation = pgTable(
+  "integration_sales_reconciliation",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    businessDate: text("business_date").notNull(),
+    status: text("status").notNull(),
+    localNetCents: integer("local_net_cents").notNull(),
+    remoteNetCents: integer("remote_net_cents").notNull(),
+    localTaxCents: integer("local_tax_cents").notNull(),
+    remoteTaxCents: integer("remote_tax_cents").notNull(),
+    localTipsCents: integer("local_tips_cents").notNull(),
+    remoteTipsCents: integer("remote_tips_cents").notNull(),
+    localTotalCents: integer("local_total_cents").notNull(),
+    remoteTotalCents: integer("remote_total_cents").notNull(),
+    varianceBps: integer("variance_bps").notNull(),
+    toleranceBps: integer("tolerance_bps").notNull().default(100),
+    discrepancies: jsonb("discrepancies")
+      .$type<Array<Record<string, unknown>>>()
+      .notNull()
+      .default([]),
+    readbackAt: timestamp("readback_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("integration_sales_reconciliation_date_idx").on(
+      t.venueId,
+      t.provider,
+      t.businessDate,
+    ),
+    index("integration_sales_reconciliation_tenant_id_idx").on(t.tenantId),
+    pgCheck(
+      "integration_sales_reconciliation_status_valid",
+      sql`status in ('matched', 'discrepancy')`,
+    ),
+    pgCheck(
+      "integration_sales_reconciliation_amounts_non_negative",
+      sql`local_net_cents >= 0 AND remote_net_cents >= 0 AND local_tax_cents >= 0 AND remote_tax_cents >= 0 AND local_tips_cents >= 0 AND remote_tips_cents >= 0 AND local_total_cents >= 0 AND remote_total_cents >= 0 AND variance_bps >= 0 AND tolerance_bps >= 0`,
+    ),
+  ],
+);
+
+export type IntegrationSalesReconciliation = typeof integrationSalesReconciliation.$inferSelect;
+export type NewIntegrationSalesReconciliation = typeof integrationSalesReconciliation.$inferInsert;
+
 export const syncOutbox = pgTable(
   "sync_outbox",
   {

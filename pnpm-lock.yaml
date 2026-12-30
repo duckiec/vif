@@ -74,6 +74,9 @@ importers:
       '@vif/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@vif/integrations':
+        specifier: workspace:*
+        version: link:../../packages/integrations
       fastify:
         specifier: 5.12.8
         version: 5.12.8

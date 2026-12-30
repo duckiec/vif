@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-021` complete (2026-12-29).
+> **Status:** In progress - `STEP-001` through `STEP-022` complete (2026-12-30).
 > **Current milestone:** M3 - Integrations & Payments.
-> **CURRENT STEP:** `STEP-022 - Lightspeed integration` (`TODO`).
+> **CURRENT STEP:** `STEP-023 - Moneris integration` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M3 - Integrations & Payments        |
-| Completed  | `STEP-001`-`STEP-021` (2026-12-29) |
-| Current    | `STEP-022`                          |
+| Completed  | `STEP-001`-`STEP-022` (2026-12-30) |
+| Current    | `STEP-023`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1371,7 +1371,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 019 | Offline-first sync                | M2        |    8 |   3d | 014, 015      | `DONE`        | 2026-12-28  |
 | 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `DONE`        | 2026-12-28  |
 | 021 | Printing                          | M3        |    9 |   2d | 020           | `DONE`        | 2026-12-29 |
-| 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `TODO`        | —          |
+| 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `DONE`        | 2026-12-30 |
 | 023 | Moneris integration               | M3        |   10 |   3d | 020           | `TODO`        | —          |
 | 024 | Payment and check presentment     | M3        |   10 |   2d | 016, 023      | `TODO`        | —          |
 | 025 | Reports v2                        | M3        |   11 |   2d | 016, 022      | `TODO`        | —          |
@@ -2009,7 +2009,7 @@ pnpm --filter hub test -- printer
 
 #### STEP-022 — Lightspeed integration
 
-- **Milestone:** M3 · **Week:** 9 · **Estimate:** 3 days · **Depends on:** 012, 020 · **Status:** `TODO`
+- **Milestone:** M3 · **Week:** 9 · **Estimate:** 3 days · **Depends on:** 012, 020 · **Status:** `DONE` · **Started:** 2026-12-30 · **Completed:** 2026-12-30
 
 **Objective:** Sync menu/tables/orders/checks/payments/sales with the certified POS.
 
@@ -2017,11 +2017,11 @@ pnpm --filter hub test -- printer
 
 **Acceptance criteria:**
 
-- [ ] OAuth connect/disconnect works.
-- [ ] Menu publish syncs to Lightspeed.
-- [ ] Order injection creates/updates a check.
-- [ ] Payment/sales readback reconciles.
-- [ ] Errors visible and retryable.
+- [x] OAuth connect/disconnect works.
+- [x] Menu publish syncs to Lightspeed.
+- [x] Order injection creates/updates a check.
+- [x] Payment/sales readback reconciles.
+- [x] Errors visible and retryable.
 
 **Verification:**
 
@@ -2030,9 +2030,11 @@ pnpm test:integration -- lightspeed
 pnpm test:e2e -- pos-sync
 ```
 
+**Completed (2026-12-30):** Migration `0012_lightspeed_integration.sql` adds four forced-RLS tables with `vif_app` grants — `integration_oauth_token` (AES-256-GCM ciphertext, scopes, expiry, refresh/revoke timestamps, unique per connection and venue/provider), `integration_entity_map` (unique local/external IDs per venue/provider/entity type for categories, menu items, modifier groups/options, tables, orders, checks), `integration_job` (durable `menu_sync`/`tables_sync`/`order_inject`/`check_sync`/`sales_readback` queue with idempotency keys, attempts, max attempts, next-attempt timestamps, last error, result, external ref, status checks), and `integration_sales_reconciliation` (local/remote net/tax/tips/total cents, integer variance/tolerance basis points, discrepancies JSONB) — bringing the schema to 59 tables through `0012`. `@vif/integrations` replaces its placeholder with a deterministic Lightspeed sandbox contract fake (`LightspeedSandboxClient`, no live vendor calls): OAuth code exchange/refresh/revoke (revoked refresh tokens fail `invalid_grant`), catalog-name or `metadata.lightspeedItemId` menu mapping with unmatched-item listing and category/modifier mappings, deterministic table IDs, order injection create/update with idempotency-key dedupe, check status/payment sync into a venue-date sales ledger, sales readback, AES-256-GCM `encryptIntegrationSecret`/`decryptIntegrationSecret`, HMAC-SHA256 `signLightspeedWebhook`/`verifyLightspeedWebhookSignature`, exponential retry/DLQ helpers (1 s base, 5 min cap, 6 attempts), and `reconcileSalesTotals` (1% = 100 bps tolerance, component discrepancies). `IntegrationsModule` (`apps/api/src/integrations/`) exposes `POST /v1/venues/:venueId/integrations/lightspeed/connect`, `POST .../disconnect`, `GET .../status`, `POST .../sync` (menu/tables/sales/jobs scopes, optional published menuId and business date), `POST .../retry` (all failed/DLQ or one job), and `POST /v1/webhooks/lightspeed` under auth/venue access, tenant RLS, and `manage_integrations` RBAC (owner/manager; audited 403s for others). OAuth connect stores only encrypted token material with a `vault://encrypted/…` pointer, sets connected + `last_sync_at`, and audits without token values; seeded `vault://local-sandbox/lightspeed` rows lazily auto-provision an encrypted sandbox token; expired tokens refresh silently (`integration.lightspeed.token_refreshed`), while revoked/missing tokens mark `reauth_required` (`integration.lightspeed.reauth_required`) and block sync/retry with 409 until reconnect; disconnect revokes/deletes tokens and audits. Menu publish hooks enqueue sync after the publish transaction, order send hooks inject/update a Lightspeed check (`external_order` + `integration_entity_map` check/order refs deduped per provider), check close/reopen hooks sync status and payments, and sales readback persists matched/discrepancy reports; invalid webhook signatures return 401 with ignored payload + `integration.webhook.rejected` audit while valid events are processed once, deduped via `external_order` (`webhook:<eventId>`), and audited `integration.webhook.processed`. Failed jobs retry with exponential backoff, dead-letter after 6 attempts with `integration.lightspeed.job_dlq` audit and visible status errors, and manual sync/retry operations are audited (`integration.lightspeed.resynced`/`retried`); sandbox outage injection via `credentials_ref` fail markers proves order sends still commit with no data loss and recover on retry. Manager `/settings` replaces its placeholder with the FR/EN `LightspeedPanel` (status/last sync, connect/reauthorize/disconnect/sync-now/retry, 44 px targets, error rows with per-job retry, last menu sync, tables mapped, unmatched items, reconciliation table and discrepancy list), backed by Next.js proxies for status/connect/disconnect/sync/retry; `@vif/i18n` adds the `integrations.*` namespace, `.env.example` documents `LIGHTSPEED_*`/`INTEGRATION_ENCRYPTION_KEY`, and `docs/lightspeed.md` documents the contract. Tests: `packages/integrations/src/integrations.test.ts` (6: crypto, retry/DLQ, OAuth refresh/revoke, menu mapping/unmatched, order idempotency/update/check sales, webhook HMAC, reconciliation), `apps/web/src/features/integrations/model.test.ts` (3), `tests/integration/lightspeed.test.mjs` (8 API tests covering AT-INT-01..06/AT-INT-12, RBAC/RLS, seeded auto-provision, idempotent retry/update, webhook rejection/dedupe, matched/discrepancy sales, outage backoff/DLQ/recovery), `tests/e2e/pos-sync.spec.ts` (2 Playwright tests), and STEP-022 smoke contracts.
+
 ---
 
-#### STEP-023 — Moneris integration
+#### STEP-023 - Moneris integration
 
 - **Milestone:** M3 · **Week:** 10 · **Estimate:** 3 days · **Depends on:** 020 · **Status:** `TODO`
 
@@ -2761,6 +2763,9 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2026-12-28 | Hub sync agent treats WAN/network loss as global backoff without burning entry attempts; per-entry cloud failures use exponential retry then DLQ | Network/timeout/5xx during outages keeps outbox rows pending at zero attempts with a 1 s→60 s global backoff and an idle `/health` probe on restore; cloud per-entry `failed` results apply 1 s/2 s/4 s/8 s/16 s backoff and move to `dlq` after `HUB_SYNC_MAX_ATTEMPTS` with manual retry via `POST .../sync/retry`. Conflicts create a local conflict row for resolution and emit `sync.conflict`; cloud 401/403 records `cloud_auth_failed` and 400/422 rejects the batch | Agent |
 | 2026-12-29 | Printing supports only kitchen tickets and non-fiscal receipts; ESC/POS profiles and localized templates live in browser-safe `@vif/domain/printing` + i18n, never a legal bill | `PRINT_DOCUMENT_KINDS` excludes legal/fiscal invoice kinds and `LegalBillNotSupportedError` / `422 legal_bill_not_supported` reject them; `printing.ts` renders FR/EN allergen-aware kitchen tickets (guest allergy banner with localized names/severity, item allergen flags, modifiers/notes/seats, reprint, width wrapping) and non-fiscal receipts (non-fiscal notice, no legal/tax wording) with Epson/Star ESC/POS profiles (CP858 accents, vendor cut/beep/large commands) and a deterministic test emulator. Copy lives in `@vif/i18n` `printing.*`/`kds.printer*` with FR/EN parity | Agent |
 | 2026-12-29 | Hub printing routes stations through JSON-configured Epson/Star TCP, emulator, sandbox, or disabled transports with durable retry/DLQ alerts and KDS fallback | `HUB_PRINTERS`/`HUB_PRINTER_ROUTES` resolve station → printer precedence (route → stationPrinterId/default seed map → printer station → fallback printer → KDS fallback), with `TcpPrinterTransport` over raw TCP 9100 and an emulator writing `.escpos`/decoded `.txt`. Jobs persist rendered ESC/POS bytes and idempotency keys; failures retry exponentially, move to DLQ with `print.alert`/`print.fallback` events, degrade `/print/status` + `/health` (`alertCount`), and surface in KDS via `VITE_HUB_URL` polling (`kds-printer-status`/`kds-printer-strip`) while tickets remain usable on screen | Agent |
+
+| 2026-12-30 | Lightspeed integration runs against a deterministic contract fake until partner credentials are verified; OAuth tokens stay AES-256-GCM encrypted with silent refresh and `reauth_required` on revocation | `@vif/integrations` owns `LightspeedSandboxClient` (no live vendor calls), crypto/retry/reconciliation helpers and the `LightspeedClient` boundary; `integration_oauth_token` stores only `v1.` ciphertext with a `vault://encrypted/` pointer, auto-refreshes expired access tokens, and marks revoked/missing tokens `reauth_required`. Menu publish, order send, and check close/reopen enqueue durable `integration_job` rows with idempotency keys mapped through `integration_entity_map`/`external_order`; menus map by catalog name or `metadata.lightspeedItemId` with unmatched items listed; order retries are idempotent and sales readback reconciles within 100 bps while storing discrepancies | Agent |
+| 2026-12-30 | Lightspeed webhooks reject invalid signatures with 401 + audit and dedupe valid events; failed jobs back off then DLQ and surface in `/settings` with retry | `x-lightspeed-signature` HMAC-SHA256 is verified before any mutation; rejected events append `integration.webhook.rejected` and valid events dedupe through `external_order` (`webhook:<eventId>`). `integration_job` retries 6 times with 1 s-to-5 min exponential backoff then `dlq` + `integration.lightspeed.job_dlq` audit; outage sends still commit orders/checks and recover via `POST .../retry` with no duplicates. Manager `/settings` renders the FR/EN `LightspeedPanel` (connect/reauthorize/disconnect/sync/retry, errors, unmatched items, tables, reconciliation) over Next.js proxies; manual resync/retry are audited | Agent |
 
 **Open decisions**
 

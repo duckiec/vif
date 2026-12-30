@@ -5,10 +5,12 @@ export type { DependencyCheck } from "./common.js";
 export {
   type ApiConfig,
   type AuthConfig,
+  type IntegrationsConfig,
   type LogLevel,
   loadRootEnv,
   type ObservabilityConfig,
   resolveApiConfig,
+  resolveIntegrationsConfig,
   resolveObservabilityConfig,
 } from "./env.js";
 export type { HealthReport } from "./health/health.types.js";

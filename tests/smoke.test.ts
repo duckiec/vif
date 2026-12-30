@@ -173,8 +173,8 @@ const allPackages = [
   "fiscal",
   "config",
 ] as const;
-const placeholderPackages = ["api-client", "integrations", "fiscal"] as const;
-const implementedPackages = ["domain"] as const;
+const placeholderPackages = ["api-client", "fiscal"] as const;
+const implementedPackages = ["domain", "integrations"] as const;
 
 const exactVersion = /^\d+\.\d+\.\d+$/;
 
@@ -628,11 +628,13 @@ describe("STEP-004 app shells and i18n", () => {
     expect(manifest.scripts.build).toContain("next build");
     expect(manifest.scripts.start).toContain("next start");
 
-    for (const route of ["reports", "settings"]) {
-      const page = read(`apps/web/src/app/(manager)/${route}/page.tsx`);
-      expect(page, route).toContain("PlaceholderPage");
-      expect(page, route).toContain("getTranslations");
-    }
+    const reportsPage = read("apps/web/src/app/(manager)/reports/page.tsx");
+    expect(reportsPage).toContain("PlaceholderPage");
+    expect(reportsPage).toContain("getTranslations");
+    const settingsPage = read("apps/web/src/app/(manager)/settings/page.tsx");
+    expect(settingsPage).toContain("LightspeedPanel");
+    expect(settingsPage).toContain("getTranslations");
+    expect(settingsPage).not.toContain("PlaceholderPage");
     expect(read("apps/web/src/app/(manager)/dashboard/page.tsx")).toContain("Dashboard");
     expect(read("apps/web/src/app/(manager)/dashboard/page.tsx")).toContain("getTranslations");
     expect(read("apps/web/src/app/(manager)/dashboard/page.tsx")).not.toContain("PlaceholderPage");
@@ -5253,5 +5255,357 @@ describe("STEP-021 printing", () => {
     ]) {
       expect(docs, contract).toContain(contract);
     }
+  });
+});
+
+describe("STEP-022 Lightspeed integration", () => {
+  it("ships the sandbox adapter, OAuth crypto, migration, API routes, webhook handling, hooks, and sync status UI", () => {
+    for (const file of [
+      "packages/integrations/src/index.ts",
+      "packages/integrations/src/types.ts",
+      "packages/integrations/src/lightspeed-sandbox.ts",
+      "packages/integrations/src/crypto.ts",
+      "packages/integrations/src/retry.ts",
+      "packages/integrations/src/reconciliation.ts",
+      "packages/integrations/src/integrations.test.ts",
+      "packages/db/migrations/0012_lightspeed_integration.sql",
+      "apps/api/src/integrations/integrations.module.ts",
+      "apps/api/src/integrations/lightspeed.ts",
+      "apps/api/src/integrations/lightspeed.service.ts",
+      "apps/api/src/integrations/lightspeed.controller.ts",
+      "apps/api/src/integrations/lightspeed-webhook.controller.ts",
+      "apps/web/src/features/integrations/model.ts",
+      "apps/web/src/features/integrations/model.test.ts",
+      "apps/web/src/features/integrations/client.ts",
+      "apps/web/src/components/integrations/lightspeed-panel.tsx",
+      "apps/web/src/app/(manager)/settings/page.tsx",
+      "apps/web/src/app/api/venues/[venueId]/integrations/lightspeed/status/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/lightspeed/connect/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/lightspeed/disconnect/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/lightspeed/sync/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/lightspeed/retry/route.ts",
+      "tests/integration/lightspeed.test.mjs",
+      "tests/e2e/pos-sync.spec.ts",
+      "docs/lightspeed.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const rootPackage = readJson<{ scripts: Record<string, string> }>("package.json");
+    expect(rootPackage.scripts["test:integration"]).toContain(
+      "vitest run --config vitest.db.config.ts",
+    );
+    expect(read("apps/api/package.json")).toContain('"@vif/integrations": "workspace:*"');
+    expect(read("packages/integrations/src/index.ts")).not.toContain("PLACEHOLDER");
+    expect(read("packages/integrations/src/index.ts")).not.toContain("PACKAGE_ID");
+
+    const integrationPackage = read("packages/integrations/src/index.ts");
+    for (const contract of [
+      'export * from "./crypto.js"',
+      'export * from "./lightspeed-sandbox.js"',
+      'export * from "./reconciliation.js"',
+      'export * from "./retry.js"',
+      'export * from "./types.js"',
+    ]) {
+      expect(integrationPackage, contract).toContain(contract);
+    }
+    const sandbox = read("packages/integrations/src/lightspeed-sandbox.ts");
+    for (const contract of [
+      "LightspeedSandboxClient",
+      "exchangeAuthorizationCode",
+      "refreshAccessToken",
+      "syncMenu",
+      "syncTables",
+      "injectOrder",
+      "syncCheck",
+      "getSalesReport",
+      "signLightspeedWebhook",
+      "verifyLightspeedWebhookSignature",
+      "DEFAULT_CATALOG_ITEM_NAMES",
+      "no_lightspeed_match",
+      "timingSafeEqual",
+    ]) {
+      expect(sandbox, contract).toContain(contract);
+    }
+    const crypto = read("packages/integrations/src/crypto.ts");
+    for (const contract of [
+      "aes-256-gcm",
+      "encryptIntegrationSecret",
+      "decryptIntegrationSecret",
+      "randomBytes",
+      "IntegrationSecretError",
+    ]) {
+      expect(crypto, contract).toContain(contract);
+    }
+    const retry = read("packages/integrations/src/retry.ts");
+    for (const contract of [
+      "INTEGRATION_MAX_ATTEMPTS = 6",
+      "INTEGRATION_RETRY_BASE_MS = 1000",
+      "INTEGRATION_RETRY_MAX_MS = 300_000",
+      "integrationRetryDelayMs",
+      "integrationFailureOutcome",
+      "deadLettered",
+    ]) {
+      expect(retry, contract).toContain(contract);
+    }
+    const reconciliation = read("packages/integrations/src/reconciliation.ts");
+    for (const contract of [
+      "SALES_RECONCILIATION_TOLERANCE_BPS = 100",
+      "reconcileSalesTotals",
+      "varianceBps",
+      "discrepancies",
+    ]) {
+      expect(reconciliation, contract).toContain(contract);
+    }
+
+    const migration = read("packages/db/migrations/0012_lightspeed_integration.sql");
+    for (const table of [
+      "integration_oauth_token",
+      "integration_entity_map",
+      "integration_job",
+      "integration_sales_reconciliation",
+    ]) {
+      expect(migration, table).toContain(`CREATE TABLE "${table}"`);
+      expect(migration, `${table} RLS`).toContain(
+        `ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY`,
+      );
+      expect(migration, `${table} grant`).toContain(
+        `GRANT SELECT, INSERT, UPDATE, DELETE ON "${table}" TO vif_app`,
+      );
+    }
+    expect(migration).toContain('CONSTRAINT "integration_job_status_valid" CHECK');
+    expect(migration).toContain('CONSTRAINT "integration_sales_reconciliation_status_valid" CHECK');
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of [
+      "integrationOauthToken",
+      "integrationEntityMap",
+      "integrationJob",
+      "integrationSalesReconciliation",
+      "tokenCiphertext",
+      "idempotencyKey",
+      "varianceBps",
+    ]) {
+      expect(schema, contract).toContain(contract);
+    }
+
+    const env = read("apps/api/src/env.ts");
+    for (const contract of [
+      "LIGHTSPEED_MODE",
+      "INTEGRATION_ENCRYPTION_KEY",
+      "LIGHTSPEED_WEBHOOK_SECRET",
+      "resolveIntegrationsConfig",
+      "integrations: IntegrationsConfig",
+    ]) {
+      expect(env, contract).toContain(contract);
+    }
+    const envExample = read(".env.example");
+    for (const contract of [
+      "LIGHTSPEED_MODE=sandbox",
+      "LIGHTSPEED_WEBHOOK_SECRET=",
+      "INTEGRATION_ENCRYPTION_KEY=",
+    ]) {
+      expect(envExample, contract).toContain(contract);
+    }
+
+    const service = read("apps/api/src/integrations/lightspeed.service.ts");
+    for (const contract of [
+      "manage_integrations",
+      "LightspeedSandboxClient",
+      "encryptTokens",
+      "decryptTokens",
+      "ensureAccessToken",
+      "reauth_required",
+      "integration.lightspeed.connected",
+      "integration.lightspeed.disconnected",
+      "integration.lightspeed.token_refreshed",
+      "integration.lightspeed.reauth_required",
+      "integration.lightspeed.menu_synced",
+      "integration.lightspeed.tables_synced",
+      "integration.lightspeed.order_injected",
+      "integration.lightspeed.check_synced",
+      "integration.lightspeed.sales_reconciled",
+      "integration.lightspeed.resynced",
+      "integration.lightspeed.retried",
+      "integration.lightspeed.job_dlq",
+      "integration.webhook.rejected",
+      "integration.webhook.processed",
+      "reconcileSalesTotals",
+      "verifyLightspeedWebhookSignature",
+      "order.inject:",
+      "menu.publish:",
+      "onMenuPublished",
+      "onOrderSent",
+      "onCheckTransition",
+      "vault://encrypted/",
+      "serviceDayBounds",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/integrations/lightspeed.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues/:venueId/integrations/lightspeed")',
+      '@Post("connect")',
+      '@Post("disconnect")',
+      '@Get("status")',
+      '@Post("sync")',
+      '@Post("retry")',
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const webhookController = read("apps/api/src/integrations/lightspeed-webhook.controller.ts");
+    for (const contract of [
+      '@Controller("v1/webhooks")',
+      '@Post("lightspeed")',
+      "x-lightspeed-signature",
+      "handleWebhook",
+    ]) {
+      expect(webhookController, contract).toContain(contract);
+    }
+    for (const file of [
+      "apps/api/src/menus/menus.service.ts",
+      "apps/api/src/ordering/ordering.service.ts",
+      "apps/api/src/checks/checks.service.ts",
+    ]) {
+      expect(read(file), file).toContain("LightspeedService");
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("IntegrationsModule");
+    expect(read("apps/api/src/menus/menus.module.ts")).toContain("IntegrationsModule");
+    expect(read("apps/api/src/ordering/ordering.module.ts")).toContain("IntegrationsModule");
+    expect(read("apps/api/src/checks/checks.module.ts")).toContain("IntegrationsModule");
+
+    const model = read("apps/web/src/features/integrations/model.ts");
+    for (const contract of [
+      "parseLightspeedStatus",
+      "lightspeedStateLabelKey",
+      "lightspeedStateTone",
+      "lightspeedJobTypeKey",
+      "lightspeedJobStatusKey",
+      "lightspeedErrorKey",
+      "discrepancyFieldKey",
+      "formatVariancePercent",
+      "formatMoneyCents",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    const client = read("apps/web/src/features/integrations/client.ts");
+    for (const contract of [
+      "fetchLightspeedStatus",
+      "connectLightspeed",
+      "disconnectLightspeed",
+      "syncLightspeed",
+      "retryLightspeed",
+      "LightspeedApiError",
+    ]) {
+      expect(client, contract).toContain(contract);
+    }
+    const panel = read("apps/web/src/components/integrations/lightspeed-panel.tsx");
+    for (const contract of [
+      "LightspeedPanel",
+      'data-testid="lightspeed-panel"',
+      'data-testid="lightspeed-status"',
+      'data-testid="lightspeed-connect"',
+      'data-testid="lightspeed-disconnect"',
+      'data-testid="lightspeed-sync"',
+      'data-testid="lightspeed-retry"',
+      'data-testid="lightspeed-errors"',
+      'data-testid="lightspeed-unmatched"',
+      'data-testid="lightspeed-reconciliation"',
+      'data-testid="lightspeed-discrepancies"',
+      'useTranslations("integrations")',
+    ]) {
+      expect(panel, contract).toContain(contract);
+    }
+    for (const route of ["status", "connect", "disconnect", "sync", "retry"]) {
+      const file = `apps/web/src/app/api/venues/[venueId]/integrations/lightspeed/${route}/route.ts`;
+      expect(read(file), route).toContain("proxyApiRequest");
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "integrations: {",
+      "title:",
+      "sandboxBadge:",
+      "stateConnected:",
+      "stateDisconnected:",
+      "stateWarning:",
+      "stateReauth:",
+      "connect:",
+      "disconnect:",
+      "sync:",
+      "retry:",
+      "menuSyncTitle:",
+      "unmatchedTitle:",
+      "tablesTitle:",
+      "reconciliationTitle:",
+      "reconciliationMatched:",
+      "reconciliationDiscrepancy:",
+      "discrepancyTitle:",
+      "errorsTitle:",
+      "errorReauth:",
+      "errorUnavailable:",
+      "jobStatusDlq:",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(key);
+      expect(en, `en ${key}`).toContain(key);
+    }
+    expect(fr).toContain("Réautorisation requise");
+    expect(en).toContain("Reauthorization required");
+
+    const integration = read("tests/integration/lightspeed.test.mjs");
+    for (const contract of [
+      "AT-INT-01",
+      "AT-INT-02",
+      "AT-INT-03",
+      "AT-INT-04",
+      "AT-INT-05",
+      "AT-INT-06",
+      "AT-INT-12",
+      "lightspeed_unavailable",
+      "integration.lightspeed.job_dlq",
+      "integration.webhook.rejected",
+      "integration.lightspeed.sales_reconciled",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/pos-sync.spec.ts");
+    for (const contract of [
+      "lightspeed-panel",
+      "lightspeed-connect",
+      "lightspeed-disconnect",
+      "lightspeed-sync",
+      "lightspeed-retry",
+      "lightspeed-reconciliation",
+      "lightspeed-discrepancies",
+      "Aucune correspondance dans Lightspeed",
+      "Lightspeed est indisponible",
+      "AT-INT-01/02",
+      "AT-INT-03/05/06",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+
+    const docs = read("docs/lightspeed.md");
+    for (const contract of [
+      "STEP-022",
+      "Lightspeed",
+      "AES-256-GCM",
+      "reauth_required",
+      "0012_lightspeed_integration.sql",
+      "integration_oauth_token",
+      "integration_entity_map",
+      "integration_job",
+      "integration_sales_reconciliation",
+      "x-lightspeed-signature",
+      "No test or local run makes a live Lightspeed call",
+      "1%",
+      "dead-letter queue",
+      "test:integration -- lightspeed",
+      "test:e2e -- pos-sync",
+    ]) {
+      expect(docs, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("STEP-001` through `STEP-022` complete (2026-12-30)");
+    expect(read("README.md")).toContain("docs/lightspeed.md");
   });
 });

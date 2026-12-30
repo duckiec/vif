@@ -1,7 +1,11 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
-  "globalPassThroughEnv": ["VIF_WSL_DISTRO"],
+  "globalPassThroughEnv": [
+    "VIF_WSL_DISTRO",
+    "LIGHTSPEED_WEBHOOK_SECRET",
+    "INTEGRATION_ENCRYPTION_KEY"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
