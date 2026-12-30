@@ -45,6 +45,11 @@ export interface IntegrationsConfig {
   lightspeedClientId: string | null;
   lightspeedClientSecret: string | null;
   lightspeedApiUrl: string | null;
+  monerisMode: "sandbox";
+  monerisWebhookSecret: string;
+  monerisOfflineLimitCents: number;
+  monerisStoreId: string | null;
+  monerisApiToken: string | null;
 }
 
 export interface ApiConfig {
@@ -59,6 +64,8 @@ export interface ApiConfig {
 
 const LOCAL_INTEGRATION_ENCRYPTION_KEY = "vif-local-only-integration-encryption-key-change-me";
 const LOCAL_LIGHTSPEED_WEBHOOK_SECRET = "vif-local-only-lightspeed-webhook-secret";
+const LOCAL_MONERIS_WEBHOOK_SECRET = "vif-local-only-moneris-webhook-secret";
+const DEFAULT_MONERIS_OFFLINE_LIMIT_CENTS = 10_000;
 
 function parsePort(raw: string | undefined): number {
   if (raw === undefined || raw === "") {
@@ -165,6 +172,22 @@ export function resolveIntegrationsConfig(
   if (!webhookSecret) {
     throw new Error("LIGHTSPEED_WEBHOOK_SECRET is required when NODE_ENV=production");
   }
+  const monerisModeRaw = (env.MONERIS_MODE ?? "sandbox").trim().toLowerCase();
+  if (monerisModeRaw !== "sandbox") {
+    throw new Error(
+      "MONERIS_MODE must be sandbox (contract fake; no live Moneris calls in tests).",
+    );
+  }
+  const monerisWebhookSecret =
+    env.MONERIS_WEBHOOK_SECRET ?? (production ? undefined : LOCAL_MONERIS_WEBHOOK_SECRET);
+  if (!monerisWebhookSecret) {
+    throw new Error("MONERIS_WEBHOOK_SECRET is required when NODE_ENV=production");
+  }
+  const monerisOfflineLimitCents = parsePositiveInt(
+    env.MONERIS_OFFLINE_LIMIT_CENTS,
+    DEFAULT_MONERIS_OFFLINE_LIMIT_CENTS,
+    "MONERIS_OFFLINE_LIMIT_CENTS",
+  );
   const optional = (value: string | undefined): string | null => {
     const trimmed = value?.trim();
     return trimmed && trimmed.length > 0 ? trimmed : null;
@@ -176,6 +199,11 @@ export function resolveIntegrationsConfig(
     lightspeedClientId: optional(env.LIGHTSPEED_CLIENT_ID),
     lightspeedClientSecret: optional(env.LIGHTSPEED_CLIENT_SECRET),
     lightspeedApiUrl: optional(env.LIGHTSPEED_API_URL),
+    monerisMode: "sandbox",
+    monerisWebhookSecret,
+    monerisOfflineLimitCents,
+    monerisStoreId: optional(env.MONERIS_STORE_ID),
+    monerisApiToken: optional(env.MONERIS_API_TOKEN),
   };
 }
 

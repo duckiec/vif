@@ -1197,6 +1197,208 @@ export const payment = pgTable(
 export type Payment = typeof payment.$inferSelect;
 export type NewPayment = typeof payment.$inferInsert;
 
+/**
+ * Paired Moneris terminals (STEP-023). Only terminal identity, labels, health,
+ * and sandbox simulator behavior are stored — never card data or secrets.
+ */
+export const paymentTerminal = pgTable(
+  "payment_terminal",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull().default("moneris"),
+    terminalId: text("terminal_id").notNull(),
+    label: text("label").notNull(),
+    status: text("status").notNull().default("paired"),
+    health: text("health").notNull().default("unknown"),
+    sandboxOutcome: text("sandbox_outcome").notNull().default("approved"),
+    lastHealthCheckAt: timestamp("last_health_check_at", { withTimezone: true, mode: "date" }),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: "date" }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("payment_terminal_venue_terminal_idx").on(t.venueId, t.provider, t.terminalId),
+    index("payment_terminal_tenant_id_idx").on(t.tenantId),
+    index("payment_terminal_venue_status_idx").on(t.venueId, t.status, t.health),
+    pgCheck("payment_terminal_status_valid", sql`status in ('paired', 'unpaired')`),
+    pgCheck(
+      "payment_terminal_health_valid",
+      sql`health in ('healthy', 'degraded', 'offline', 'unknown')`,
+    ),
+    pgCheck(
+      "payment_terminal_sandbox_outcome_valid",
+      sql`sandbox_outcome in ('approved', 'declined', 'timeout', 'offline')`,
+    ),
+  ],
+);
+
+export type PaymentTerminal = typeof paymentTerminal.$inferSelect;
+export type NewPaymentTerminal = typeof paymentTerminal.$inferInsert;
+
+/**
+ * Idempotent card-present payment requests to Moneris (BR-P-02/BR-P-11).
+ * Only provider references, authorization codes, and non-card metadata are
+ * stored; no PAN, expiry, CVV, or track data columns exist.
+ */
+export const paymentIntent = pgTable(
+  "payment_intent",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    checkId: text("check_id")
+      .notNull()
+      .references(() => check.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull().default("moneris"),
+    terminalId: text("terminal_id"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    tipCents: integer("tip_cents").notNull().default(0),
+    status: text("status").notNull().default("sent"),
+    providerRef: text("provider_ref"),
+    authCode: text("auth_code"),
+    failureCode: text("failure_code"),
+    failureMessage: text("failure_message"),
+    manualReference: text("manual_reference"),
+    paymentId: text("payment_id").references(() => payment.id, { onDelete: "set null" }),
+    statusHistory: jsonb("status_history")
+      .$type<Array<Record<string, unknown>>>()
+      .notNull()
+      .default([]),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("payment_intent_venue_idempotency_idx").on(t.venueId, t.provider, t.idempotencyKey),
+    index("payment_intent_check_id_idx").on(t.checkId),
+    index("payment_intent_venue_status_idx").on(t.venueId, t.provider, t.status),
+    index("payment_intent_provider_ref_idx").on(t.venueId, t.provider, t.providerRef),
+    index("payment_intent_tenant_id_idx").on(t.tenantId),
+    pgCheck("payment_intent_amounts_valid", sql`amount_cents > 0 AND tip_cents >= 0`),
+    pgCheck(
+      "payment_intent_status_valid",
+      sql`status in ('pending', 'sent', 'waiting', 'approved', 'declined', 'timeout', 'queued_offline', 'failed')`,
+    ),
+  ],
+);
+
+export type PaymentIntent = typeof paymentIntent.$inferSelect;
+export type NewPaymentIntent = typeof paymentIntent.$inferInsert;
+
+/** Moneris approved refunds with manager reason/approval trail. */
+export const paymentRefund = pgTable(
+  "payment_refund",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    paymentId: text("payment_id")
+      .notNull()
+      .references(() => payment.id, { onDelete: "cascade" }),
+    checkId: text("check_id")
+      .notNull()
+      .references(() => check.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull().default("moneris"),
+    providerRef: text("provider_ref").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    tipCents: integer("tip_cents").notNull().default(0),
+    reason: text("reason").notNull(),
+    status: text("status").notNull().default("approved"),
+    authCode: text("auth_code"),
+    requestedBy: text("requested_by").references(() => appUser.id, { onDelete: "set null" }),
+    approvedBy: text("approved_by").references(() => appUser.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("payment_refund_venue_idempotency_idx").on(t.venueId, t.provider, t.idempotencyKey),
+    uniqueIndex("payment_refund_provider_ref_idx").on(t.venueId, t.provider, t.providerRef),
+    index("payment_refund_payment_id_idx").on(t.paymentId),
+    index("payment_refund_venue_created_idx").on(t.venueId, t.createdAt),
+    index("payment_refund_tenant_id_idx").on(t.tenantId),
+    pgCheck(
+      "payment_refund_amounts_valid",
+      sql`amount_cents > 0 AND tip_cents >= 0 AND tip_cents <= amount_cents`,
+    ),
+    pgCheck("payment_refund_status_valid", sql`status in ('approved', 'declined', 'failed')`),
+  ],
+);
+
+export type PaymentRefund = typeof paymentRefund.$inferSelect;
+export type NewPaymentRefund = typeof paymentRefund.$inferInsert;
+
+/**
+ * Daily Moneris settlement batch readback reconciled against Vif card payments
+ * and, when available, the POS sales readback (AT-PAY-15/BR-P-07).
+ */
+export const paymentSettlement = pgTable(
+  "payment_settlement",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull().default("moneris"),
+    businessDate: text("business_date").notNull(),
+    batchRef: text("batch_ref").notNull(),
+    status: text("status").notNull(),
+    remoteGrossCents: integer("remote_gross_cents").notNull(),
+    remoteRefundCents: integer("remote_refund_cents").notNull(),
+    remoteNetCents: integer("remote_net_cents").notNull(),
+    remoteTipsCents: integer("remote_tips_cents").notNull().default(0),
+    localGrossCents: integer("local_gross_cents").notNull(),
+    localRefundCents: integer("local_refund_cents").notNull(),
+    localNetCents: integer("local_net_cents").notNull(),
+    localTipsCents: integer("local_tips_cents").notNull().default(0),
+    posSalesCents: integer("pos_sales_cents"),
+    varianceCents: integer("variance_cents").notNull(),
+    toleranceCents: integer("tolerance_cents").notNull().default(1),
+    discrepancies: jsonb("discrepancies")
+      .$type<Array<Record<string, unknown>>>()
+      .notNull()
+      .default([]),
+    readbackAt: timestamp("readback_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("payment_settlement_venue_date_idx").on(t.venueId, t.provider, t.businessDate),
+    index("payment_settlement_tenant_id_idx").on(t.tenantId),
+    pgCheck("payment_settlement_status_valid", sql`status in ('matched', 'discrepancy')`),
+    pgCheck(
+      "payment_settlement_amounts_valid",
+      sql`remote_gross_cents >= 0 AND remote_refund_cents >= 0 AND remote_net_cents >= 0 AND remote_tips_cents >= 0 AND local_gross_cents >= 0 AND local_refund_cents >= 0 AND local_net_cents >= 0 AND local_tips_cents >= 0 AND (pos_sales_cents IS NULL OR pos_sales_cents >= 0) AND tolerance_cents >= 0`,
+    ),
+  ],
+);
+
+export type PaymentSettlement = typeof paymentSettlement.$inferSelect;
+export type NewPaymentSettlement = typeof paymentSettlement.$inferInsert;
+
 export const discount = pgTable(
   "discount",
   {

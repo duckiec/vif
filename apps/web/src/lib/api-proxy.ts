@@ -13,6 +13,7 @@ export interface ApiProxyOptions {
   body?: boolean;
   forwardSearch?: boolean;
   forwardCookie?: boolean;
+  forwardHeaders?: ReadonlyArray<string>;
 }
 
 /**
@@ -33,11 +34,19 @@ export async function proxyApiRequest(
       return validationProblem("Request body must be JSON.");
     }
   }
+  const headers: Record<string, string> = {};
+  for (const name of options.forwardHeaders ?? []) {
+    const value = request.headers.get(name);
+    if (value) {
+      headers[name] = value;
+    }
+  }
   try {
     const response = await apiRequest(`${options.path}${search}`, {
       method,
       ...(body !== undefined ? { body } : {}),
       ...(options.forwardCookie ? { cookie: request.headers.get("cookie") } : {}),
+      ...(Object.keys(headers).length > 0 ? { headers } : {}),
     });
     return forwardApiResponse(response);
   } catch {

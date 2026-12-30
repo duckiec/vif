@@ -10,13 +10,18 @@ import {
   signLightspeedWebhook,
   verifyLightspeedWebhookSignature,
 } from "./lightspeed-sandbox.js";
+import {
+  MonerisSandboxClient,
+  signMonerisWebhook,
+  verifyMonerisWebhookSignature,
+} from "./moneris-sandbox.js";
 import { reconcileSalesTotals, varianceBps } from "./reconciliation.js";
 import {
   INTEGRATION_MAX_ATTEMPTS,
   integrationFailureOutcome,
   integrationRetryDelayMs,
 } from "./retry.js";
-import { LightspeedOAuthError } from "./types.js";
+import { LightspeedOAuthError, MonerisAuthError, MonerisIntegrationError } from "./types.js";
 
 const KEY = "test-integration-encryption-key-32-bytes";
 const WEBHOOK_SECRET = "test-webhook-secret";
@@ -304,5 +309,140 @@ describe("sales reconciliation", () => {
     expect(discrepancy.status).toBe("discrepancy");
     expect(discrepancy.discrepancies.map((item) => item.field)).toEqual(["netCents", "totalCents"]);
     expect(discrepancy.varianceBps).toBe(870);
+  });
+});
+
+describe("Moneris sandbox contract fake", () => {
+  it("connects partners, refreshes or rejects revoked credentials, and pairs terminals with health", async () => {
+    const client = new MonerisSandboxClient();
+    const credentials = await client.connect({ code: "sandbox-partner" });
+    expect(credentials.storeId).toMatch(/^sbx_store_/);
+    expect(credentials.accessToken).toMatch(/^mon_sbx_at_/);
+    expect(credentials.refreshToken).toMatch(/^mon_sbx_rt_/);
+    const refreshed = await client.refreshAccessToken(credentials.refreshToken);
+    expect(refreshed.accessToken).not.toBe(credentials.accessToken);
+    const revoked = await client.connect({ code: "revoked-code" });
+    await expect(client.refreshAccessToken(revoked.refreshToken)).rejects.toBeInstanceOf(
+      MonerisAuthError,
+    );
+    await expect(client.connect({ code: "denied" })).rejects.toBeInstanceOf(MonerisAuthError);
+
+    const paired = await client.pairTerminal(credentials.accessToken, {
+      venueId: "ven_test",
+      terminalId: "term-1",
+      label: "Comptoir",
+    });
+    expect(paired).toMatchObject({ terminalId: "term-1", health: "healthy" });
+    const offline = await client.pairTerminal(credentials.accessToken, {
+      venueId: "ven_test",
+      terminalId: "term-2",
+      label: "Terrasse",
+      sandboxOutcome: "offline",
+    });
+    expect(offline.health).toBe("offline");
+    expect(
+      await client.terminalHealth(credentials.accessToken, {
+        venueId: "ven_test",
+        terminalId: "term-2",
+        sandboxOutcome: "offline",
+      }),
+    ).toMatchObject({ health: "offline" });
+  });
+
+  it("charges approved/declined/timeout idempotently, refunds, and reads settlement", async () => {
+    const client = new MonerisSandboxClient();
+    const credentials = await client.connect({ code: "sandbox-orders" });
+    const base = {
+      venueId: "ven_test",
+      storeId: credentials.storeId,
+      terminalId: "term-1",
+      intentId: "pit_1",
+      businessDate: "2027-03-21",
+      amountCents: 10000,
+      tipCents: 500,
+      idempotencyKey: "moneris.intent:pit_1",
+    };
+    const approved = await client.charge(credentials.accessToken, {
+      ...base,
+      sandboxOutcome: "approved",
+    });
+    expect(approved.status).toBe("approved");
+    expect(approved.providerRef).toMatch(/^mon_sbx_/);
+    const duplicate = await client.charge(credentials.accessToken, {
+      ...base,
+      sandboxOutcome: "declined",
+    });
+    expect(duplicate).toEqual(approved);
+    const declined = await client.charge(credentials.accessToken, {
+      ...base,
+      intentId: "pit_2",
+      idempotencyKey: "moneris.intent:pit_2",
+      sandboxOutcome: "declined",
+    });
+    expect(declined).toMatchObject({ status: "declined", failureCode: "DECLINED" });
+    const timeout = await client.charge(credentials.accessToken, {
+      ...base,
+      intentId: "pit_3",
+      idempotencyKey: "moneris.intent:pit_3",
+      sandboxOutcome: "timeout",
+    });
+    expect(timeout).toMatchObject({ status: "timeout" });
+    expect(timeout.providerRef).toMatch(/^mon_sbx_pending_/);
+    await expect(
+      client.charge(credentials.accessToken, {
+        ...base,
+        intentId: "pit_4",
+        idempotencyKey: "moneris.intent:pit_4",
+        sandboxOutcome: "offline",
+      }),
+    ).rejects.toBeInstanceOf(MonerisIntegrationError);
+
+    const refund = await client.refund(credentials.accessToken, {
+      venueId: "ven_test",
+      storeId: credentials.storeId,
+      terminalId: "term-1",
+      paymentRef: approved.providerRef ?? "",
+      businessDate: "2027-03-21",
+      amountCents: 10500,
+      tipCents: 500,
+      reason: "Test",
+      idempotencyKey: "moneris.refund:1",
+    });
+    expect(refund).toMatchObject({ status: "approved" });
+    expect(refund.refundRef).toMatch(/^mon_sbx_ref_/);
+    const refundRetry = await client.refund(credentials.accessToken, {
+      venueId: "ven_test",
+      storeId: credentials.storeId,
+      terminalId: "term-1",
+      paymentRef: approved.providerRef ?? "",
+      businessDate: "2027-03-21",
+      amountCents: 10500,
+      tipCents: 500,
+      reason: "Test",
+      idempotencyKey: "moneris.refund:1",
+    });
+    expect(refundRetry).toEqual(refund);
+    const settlement = await client.readSettlement(credentials.accessToken, {
+      venueId: "ven_test",
+      storeId: credentials.storeId,
+      businessDate: "2027-03-21",
+    });
+    expect(settlement).toMatchObject({
+      grossCents: 10500,
+      refundCents: 10500,
+      netCents: 0,
+      tipsCents: 0,
+      transactionCount: 2,
+    });
+    expect(settlement.batchRef).toMatch(/^mon_sbx_batch_/);
+  });
+
+  it("signs and verifies Moneris webhook payloads", () => {
+    const body = JSON.stringify({ id: "evt_1", type: "payment.approved", venueId: "ven_test" });
+    const signature = signMonerisWebhook(body, "secret");
+    expect(verifyMonerisWebhookSignature(body, signature, "secret")).toBe(true);
+    expect(verifyMonerisWebhookSignature(body, `sha256=${signature}`, "secret")).toBe(true);
+    expect(verifyMonerisWebhookSignature(body, "deadbeef", "secret")).toBe(false);
+    expect(verifyMonerisWebhookSignature(body, signature, "other")).toBe(false);
   });
 });

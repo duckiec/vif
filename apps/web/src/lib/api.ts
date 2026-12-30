@@ -37,6 +37,7 @@ export interface ApiRequestInit {
   body?: unknown;
   cookie?: string | null;
   token?: string | null;
+  headers?: Record<string, string>;
 }
 
 function apiBaseUrl(): string {
@@ -58,6 +59,13 @@ export async function apiRequest(path: string, init: ApiRequestInit = {}): Promi
   }
   if (init.token) {
     headers.set("authorization", `Bearer ${init.token}`);
+  }
+  if (init.headers) {
+    for (const [name, value] of Object.entries(init.headers)) {
+      if (value) {
+        headers.set(name, value);
+      }
+    }
   }
   const requestInit: RequestInit = {
     method: init.method ?? "GET",

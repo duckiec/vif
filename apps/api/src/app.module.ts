@@ -15,6 +15,7 @@ import { KdsModule } from "./kds/kds.module.js";
 import { MenusModule } from "./menus/menus.module.js";
 import { ObservabilityController } from "./observability/observability.controller.js";
 import { OrderingModule } from "./ordering/ordering.module.js";
+import { PaymentsModule } from "./payments/payments.module.js";
 import { RealtimeModule } from "./realtime/realtime.module.js";
 import { RedisModule } from "./redis/redis.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
@@ -42,6 +43,7 @@ import { SyncModule } from "./sync/sync.module.js";
     Board86Module,
     SyncModule,
     IntegrationsModule,
+    PaymentsModule,
     HealthModule,
   ],
   controllers: [ObservabilityController],

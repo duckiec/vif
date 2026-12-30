@@ -153,6 +153,10 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       "integration_entity_map",
       "integration_job",
       "integration_sales_reconciliation",
+      "payment_terminal",
+      "payment_intent",
+      "payment_refund",
+      "payment_settlement",
       "seed_state",
     ];
     const tables = await pool.query(
@@ -226,6 +230,10 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       "integration_entity_map",
       "integration_job",
       "integration_sales_reconciliation",
+      "payment_terminal",
+      "payment_intent",
+      "payment_refund",
+      "payment_settlement",
     ];
     const columns = await pool.query(
       "select table_name, column_name from information_schema.columns where table_schema = 'public'",
@@ -297,6 +305,10 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       "integration_entity_map",
       "integration_job",
       "integration_sales_reconciliation",
+      "payment_terminal",
+      "payment_intent",
+      "payment_refund",
+      "payment_settlement",
     ];
     for (const table of fkTables) {
       const fks = await pool.query(

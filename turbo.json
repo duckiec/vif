@@ -4,6 +4,8 @@
   "globalPassThroughEnv": [
     "VIF_WSL_DISTRO",
     "LIGHTSPEED_WEBHOOK_SECRET",
+    "MONERIS_WEBHOOK_SECRET",
+    "MONERIS_OFFLINE_LIMIT_CENTS",
     "INTEGRATION_ENCRYPTION_KEY"
   ],
   "tasks": {

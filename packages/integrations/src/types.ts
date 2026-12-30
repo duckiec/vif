@@ -273,3 +273,149 @@ export class LightspeedOAuthError extends LightspeedIntegrationError {
     this.name = "LightspeedOAuthError";
   }
 }
+
+export type MonerisTerminalOutcome = "approved" | "declined" | "timeout" | "offline";
+export type MonerisTerminalHealth = "healthy" | "degraded" | "offline";
+
+export interface MonerisCredentials {
+  storeId: string;
+  accessToken: string;
+  refreshToken: string;
+  tokenType: "Bearer";
+  expiresInSeconds: number;
+  scopes: string[];
+}
+
+export interface MonerisTerminalPairInput {
+  venueId: string;
+  terminalId: string;
+  label: string;
+  sandboxOutcome?: MonerisTerminalOutcome;
+}
+
+export interface MonerisTerminalResult {
+  terminalId: string;
+  label: string;
+  health: MonerisTerminalHealth;
+  pairedAt: string;
+}
+
+export interface MonerisTerminalHealthRequest {
+  venueId: string;
+  terminalId: string;
+  sandboxOutcome?: MonerisTerminalOutcome;
+}
+
+export interface MonerisTerminalHealthResult {
+  terminalId: string;
+  health: MonerisTerminalHealth;
+  checkedAt: string;
+}
+
+export interface MonerisChargeRequest {
+  venueId: string;
+  storeId?: string;
+  terminalId: string;
+  intentId: string;
+  businessDate: string;
+  amountCents: number;
+  tipCents: number;
+  idempotencyKey: string;
+  sandboxOutcome?: MonerisTerminalOutcome;
+}
+
+export interface MonerisChargeResult {
+  status: "approved" | "declined" | "timeout";
+  providerRef: string | null;
+  authCode: string | null;
+  failureCode: string | null;
+  failureMessage: string | null;
+}
+
+export interface MonerisRefundRequest {
+  venueId: string;
+  storeId?: string;
+  terminalId: string | null;
+  paymentRef: string;
+  businessDate: string;
+  amountCents: number;
+  tipCents: number;
+  reason: string;
+  idempotencyKey: string;
+}
+
+export interface MonerisRefundResult {
+  status: "approved" | "declined";
+  refundRef: string | null;
+  authCode: string | null;
+  failureCode: string | null;
+  failureMessage: string | null;
+}
+
+export interface MonerisSettlementRequest {
+  venueId: string;
+  storeId?: string;
+  businessDate: string;
+}
+
+export interface MonerisSettlementReport {
+  venueId: string;
+  businessDate: string;
+  batchRef: string;
+  grossCents: number;
+  refundCents: number;
+  netCents: number;
+  tipsCents: number;
+  transactionCount: number;
+  readbackAt: string;
+}
+
+export interface MonerisClient {
+  connect(input: {
+    code: string;
+    storeId?: string;
+    apiToken?: string;
+  }): Promise<MonerisCredentials>;
+  refreshAccessToken(refreshToken: string): Promise<MonerisCredentials>;
+  revokeToken(token: string): Promise<void>;
+  pairTerminal(
+    accessToken: string,
+    input: MonerisTerminalPairInput,
+  ): Promise<MonerisTerminalResult>;
+  terminalHealth(
+    accessToken: string,
+    input: MonerisTerminalHealthRequest,
+  ): Promise<MonerisTerminalHealthResult>;
+  charge(accessToken: string, input: MonerisChargeRequest): Promise<MonerisChargeResult>;
+  refund(accessToken: string, input: MonerisRefundRequest): Promise<MonerisRefundResult>;
+  readSettlement(
+    accessToken: string,
+    input: MonerisSettlementRequest,
+  ): Promise<MonerisSettlementReport>;
+}
+
+export class MonerisIntegrationError extends Error {
+  readonly code: string;
+  readonly retryable: boolean;
+
+  constructor(code: string, message: string, options: { retryable?: boolean } = {}) {
+    super(message);
+    this.name = "MonerisIntegrationError";
+    this.code = code;
+    this.retryable = options.retryable ?? false;
+  }
+}
+
+export class MonerisAuthError extends MonerisIntegrationError {
+  constructor(code = "invalid_grant", message = "Moneris credentials are no longer valid.") {
+    super(code, message, { retryable: false });
+    this.name = "MonerisAuthError";
+  }
+}
+
+export class MonerisUnavailableError extends MonerisIntegrationError {
+  constructor(message = "Moneris is unavailable.") {
+    super("moneris_unavailable", message, { retryable: true });
+    this.name = "MonerisUnavailableError";
+  }
+}

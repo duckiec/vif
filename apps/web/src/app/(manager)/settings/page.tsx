@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { LightspeedPanel } from "@/components/integrations/lightspeed-panel";
+import { MonerisPanel } from "@/components/integrations/moneris-panel";
 import { PageHeader } from "@/components/page-header";
 import { requireServerSession } from "@/lib/session";
 import { venueCookieName } from "@/lib/session-cookies";
@@ -42,6 +43,7 @@ export default async function SettingsPage() {
           </Link>
         </div>
         <LightspeedPanel venueId={venue?.id ?? ""} canManage={canManageIntegrations} />
+        <MonerisPanel venueId={venue?.id ?? ""} canManage={canManageIntegrations} />
       </div>
     </>
   );

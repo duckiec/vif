@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-022` complete (2026-12-30).
+> **Status:** In progress - `STEP-001` through `STEP-023` complete (2026-12-30).
 > **Current milestone:** M3 - Integrations & Payments.
-> **CURRENT STEP:** `STEP-023 - Moneris integration` (`TODO`).
+> **CURRENT STEP:** `STEP-024 - Payment and check presentment` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M3 - Integrations & Payments        |
-| Completed  | `STEP-001`-`STEP-022` (2026-12-30) |
-| Current    | `STEP-023`                          |
+| Completed  | `STEP-001`-`STEP-023` (2026-12-30) |
+| Current    | `STEP-024`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1372,7 +1372,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 020 | Venue Hub                         | M2        |    8 |   2d | 019           | `DONE`        | 2026-12-28  |
 | 021 | Printing                          | M3        |    9 |   2d | 020           | `DONE`        | 2026-12-29 |
 | 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `DONE`        | 2026-12-30 |
-| 023 | Moneris integration               | M3        |   10 |   3d | 020           | `TODO`        | —          |
+| 023 | Moneris integration               | M3        |   10 |   3d | 020           | `DONE`        | 2026-12-30 |
 | 024 | Payment and check presentment     | M3        |   10 |   2d | 016, 023      | `TODO`        | —          |
 | 025 | Reports v2                        | M3        |   11 |   2d | 016, 022      | `TODO`        | —          |
 | 026 | QuickBooks and daily close        | M3        |   11 |   2d | 024, 025      | `TODO`        | —          |
@@ -2037,7 +2037,7 @@ pnpm test:e2e -- pos-sync
 
 #### STEP-023 - Moneris integration
 
-- **Milestone:** M3 · **Week:** 10 · **Estimate:** 3 days · **Depends on:** 020 · **Status:** `TODO`
+- **Milestone:** M3 · **Week:** 10 · **Estimate:** 3 days · **Depends on:** 020 · **Status:** `DONE` · **Started:** 2026-12-30 · **Completed:** 2026-12-30
 
 **Objective:** Take card-present payments through Moneris terminals with reconciliation.
 
@@ -2045,11 +2045,11 @@ pnpm test:e2e -- pos-sync
 
 **Acceptance criteria:**
 
-- [ ] Terminal pairs and reports health.
-- [ ] Payment request returns approved/declined.
-- [ ] Refund works with approval.
-- [ ] Settlement batch readback.
-- [ ] No card data stored.
+- [x] Terminal pairs and reports health.
+- [x] Payment request returns approved/declined.
+- [x] Refund works with approval.
+- [x] Settlement batch readback.
+- [x] No card data stored.
 
 **Verification:**
 
@@ -2058,9 +2058,11 @@ pnpm test:integration -- moneris
 pnpm test:e2e -- payment
 ```
 
+**Completed (2026-12-30):** Migration `0013_moneris_integration.sql` adds four forced-RLS tables with `vif_app` grants — `payment_terminal` (paired terminal identity/label/status/health/sandbox simulator outcome/last health check, unique per venue/provider/terminal and no card columns), `payment_intent` (unique venue/provider `Idempotency-Key` + request hash, check link, terminal id, amount/tip cents, status timeline/history, provider ref, auth code, failure code/message, manual reference, payment link, checks for positive amount/status), `payment_refund` (unique provider ref and idempotency key, payment/check links, amount/tip, reason, status, auth code, requested/approved by), and `payment_settlement` (unique venue/provider/business date, batch ref, remote/local gross/refund/net/tips cents, optional POS sales, signed variance cents, 1-cent tolerance, discrepancy JSONB) — bringing the schema to 63 tables through `0013`. `@vif/integrations` extends with `MonerisSandboxClient` and types/errors (no live Moneris calls, no card data): partner connect issuing `mon_sbx_at_`/`mon_sbx_rt_` credentials, silent refresh and revoked-token failure, terminal pairing/health with approved/declined/timeout/offline outcomes, idempotent charges (per intent key), approved refunds, per-store/business-date settlement ledger readback, and HMAC-SHA256 `signMonerisWebhook`/`verifyMonerisWebhookSignature`; reusable AES-256-GCM encryption stores partner credentials in `integration_oauth_token` (`provider='moneris'`, `vault://encrypted/tok_…` pointer) with lazy auto-provisioning for seeded `vault://local-sandbox/moneris` connections. `PaymentsModule` (`apps/api/src/payments/`) exposes `POST /v1/venues/:venueId/integrations/moneris/connect|disconnect|terminals|sync|retry`, `DELETE .../terminals/:terminalId`, `POST .../terminals/:terminalId/health`, `GET .../status`, `POST /v1/venues/:venueId/payments/intent`, `POST .../payments/:id/refund`, `GET .../payments`, and `POST /v1/webhooks/moneris` under auth/venue access, tenant RLS, and RBAC (`manage_integrations` for management; `take_payment` for payment intents/list; `refund_void_payment` owner/manager for refunds with audited 403 for servers). Payment intents accept only strict non-card fields (unknown `pan`/`cvv` fields rejected 422 and never stored/audited), require `Idempotency-Key` (header or body), default amount to remaining check balance, enforce positive/within-balance amounts, resolve paired terminal, and record timeline transitions; sandbox returns approved/declined/timeout in under 5 s, approved creates a `moneris` payment via `recordPayment` and updates check tips, declined/timeout leave no payment, and duplicate keys replay the original intent while different bodies return 409 `idempotency_conflict`. Offline terminals queue intents under `MONERIS_OFFLINE_LIMIT_CENTS` (default 10000) as `payment_forward` integration jobs with idempotent retries/DLQ or record a `moneris_manual` standalone payment with required `standaloneReference` above the limit; terminal health/sync/retry forwards queued payments once. Refunds require manager/owner plus a reason, support full/partial idempotent refunds, call Moneris sandbox, insert `payment_refund`, mark the payment `partially_refunded`/`refunded`, and audit `payment.refunded` with actor, reason, amounts, provider ref, auth code, and remaining balance. `sync` queues/processes `settlement_readback`, compares Moneris batch gross/refunds/net with Vif Moneris payments/refunds and latest Lightspeed POS sales when present (1-cent tolerance, `moneris_vs_vif`/`pos_vs_vif` discrepancies), persists `payment_settlement`, and audits; retries reuse 6-attempt exponential backoff (1 s to 5 min), DLQ audit `integration.moneris.job_dlq`, and manual retry. `/v1/webhooks/moneris` rejects invalid `x-moneris-signature` with 401 + `integration.webhook.rejected` audit, dedupes valid events via `external_order` (`webhook:<eventId>`), sanitizes stored data to an allowlist with no card fields, reconciles `payment.approved` after timeout into one payment, closes declined intents, and audits processed events once. `/settings` adds the FR/EN `MonerisPanel` (connect/reauthorize/disconnect/refresh, terminal pairing form + health/unpair actions, offline queue, settlement readback table/discrepancies, error retry rows, payments list with inline manager refund reason form, intents list) plus Next.js proxies for Moneris/payments routes, with `@vif/i18n` `moneris.*` catalog and `.env.example` updates. Tests: `packages/integrations/src/integrations.test.ts` (+3 Moneris sandbox tests), `apps/web/src/features/integrations/moneris-model.test.ts` (3), `tests/integration/moneris.test.mjs` (7 API tests covering AT-INT-07/08/12, AT-PAY-04/05/07/08/10/11/12/13/15, RBAC/RLS, token encryption/refresh/reauth, idempotency, card-data rejection, offline queue/fallback, settlement matched/discrepancy), `tests/e2e/payment.spec.ts` (1 Playwright test), and STEP-023 smoke contracts.
+
 ---
 
-#### STEP-024 — Payment and check presentment
+#### STEP-024 - Payment and check presentment
 
 - **Milestone:** M3 · **Week:** 10 · **Estimate:** 2 days · **Depends on:** 016, 023 · **Status:** `TODO`
 
@@ -2767,6 +2769,9 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 
 | 2026-12-30 | Lightspeed integration runs against a deterministic contract fake until partner credentials are verified; OAuth tokens stay AES-256-GCM encrypted with silent refresh and `reauth_required` on revocation | `@vif/integrations` owns `LightspeedSandboxClient` (no live vendor calls), crypto/retry/reconciliation helpers and the `LightspeedClient` boundary; `integration_oauth_token` stores only `v1.` ciphertext with a `vault://encrypted/` pointer, auto-refreshes expired access tokens, and marks revoked/missing tokens `reauth_required`. Menu publish, order send, and check close/reopen enqueue durable `integration_job` rows with idempotency keys mapped through `integration_entity_map`/`external_order`; menus map by catalog name or `metadata.lightspeedItemId` with unmatched items listed; order retries are idempotent and sales readback reconciles within 100 bps while storing discrepancies | Agent |
 | 2026-12-30 | Lightspeed webhooks reject invalid signatures with 401 + audit and dedupe valid events; failed jobs back off then DLQ and surface in `/settings` with retry | `x-lightspeed-signature` HMAC-SHA256 is verified before any mutation; rejected events append `integration.webhook.rejected` and valid events dedupe through `external_order` (`webhook:<eventId>`). `integration_job` retries 6 times with 1 s-to-5 min exponential backoff then `dlq` + `integration.lightspeed.job_dlq` audit; outage sends still commit orders/checks and recover via `POST .../retry` with no duplicates. Manager `/settings` renders the FR/EN `LightspeedPanel` (connect/reauthorize/disconnect/sync/retry, errors, unmatched items, tables, reconciliation) over Next.js proxies; manual resync/retry are audited | Agent |
+
+| 2026-12-30 | Moneris uses encrypted partner credentials and a deterministic sandbox terminal fake; no card data enters Vif or the database | `MonerisSandboxClient` supports terminal `sandboxOutcome` approved/declined/timeout/offline, token refresh/revocation, idempotent charges/refunds, and per-store settlement batches; credentials are AES-256-GCM ciphertext in `integration_oauth_token` (`provider='moneris'`) with a `vault://encrypted/` pointer and `reauth_required` on revoked tokens. Payment intent/refund/webhook schemas strictly reject or strip card fields (`pan`/`cvv`/expiry/track), new tables have no card columns, and audits/logs store only provider ref/auth code/amounts/terminal/reason | Agent |
+| 2026-12-30 | Payment intents are idempotent per `Idempotency-Key`, offline store-and-forward is queued as integration jobs, and settlement reconciles Moneris vs Vif vs POS within 1 cent | `payment_intent` unique key/request hash returns the original result on replay and 409 on body mismatch; approved non-card requests create `payment` rows via `recordPayment` with check tips updated, declined/timeout return status results without payment, and offline amounts under `MONERIS_OFFLINE_LIMIT_CENTS` queue `payment_forward` jobs (above limit requires `standaloneReference` → `moneris_manual`). Manager/owner refunds require a reason and idempotent `payment_refund` rows; `settlement_readback` compares `payment_settlement` remote/local gross/refunds/net plus optional Lightspeed POS total with `toleranceCents=1` and `moneris_vs_vif`/`pos_vs_vif` discrepancy entries, retrying/DLQing failures and surfacing terminals/payments/refunds/reconciliation in `/settings` `MonerisPanel` | Agent |
 
 **Open decisions**
 

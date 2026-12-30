@@ -92,6 +92,13 @@
       "when": 1798651055048,
       "tag": "0012_lightspeed_integration",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798654183410,
+      "tag": "0013_moneris_integration",
+      "breakpoints": true
     }
   ]
 }

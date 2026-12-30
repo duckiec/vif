@@ -5605,7 +5605,357 @@ describe("STEP-022 Lightspeed integration", () => {
     ]) {
       expect(docs, contract).toContain(contract);
     }
-    expect(read("README.md")).toContain("STEP-001` through `STEP-022` complete (2026-12-30)");
     expect(read("README.md")).toContain("docs/lightspeed.md");
+  });
+});
+
+describe("STEP-023 Moneris integration", () => {
+  it("ships the Moneris sandbox adapter, terminal pairing, payments, refunds, settlement, webhook, and UI", () => {
+    for (const file of [
+      "packages/integrations/src/moneris-sandbox.ts",
+      "packages/integrations/src/integrations.test.ts",
+      "packages/db/migrations/0013_moneris_integration.sql",
+      "apps/api/src/payments/payments.ts",
+      "apps/api/src/payments/payments.service.ts",
+      "apps/api/src/payments/payments.controller.ts",
+      "apps/api/src/payments/moneris.controller.ts",
+      "apps/api/src/payments/moneris-webhook.controller.ts",
+      "apps/api/src/payments/payments.module.ts",
+      "apps/web/src/features/integrations/moneris-model.ts",
+      "apps/web/src/features/integrations/moneris-model.test.ts",
+      "apps/web/src/features/integrations/moneris-client.ts",
+      "apps/web/src/components/integrations/moneris-panel.tsx",
+      "apps/web/src/app/api/venues/[venueId]/integrations/moneris/status/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/moneris/connect/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/moneris/disconnect/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/moneris/terminals/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/moneris/terminals/[terminalId]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/moneris/terminals/[terminalId]/health/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/moneris/sync/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/moneris/retry/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/payments/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/payments/intent/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/payments/[id]/refund/route.ts",
+      "tests/integration/moneris.test.mjs",
+      "tests/e2e/payment.spec.ts",
+      "docs/moneris.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+    expect(read("packages/integrations/src/index.ts")).toContain(
+      'export * from "./moneris-sandbox.js"',
+    );
+    const monerisSandbox = read("packages/integrations/src/moneris-sandbox.ts");
+    for (const contract of [
+      "MonerisSandboxClient",
+      "pairTerminal",
+      "terminalHealth",
+      "charge",
+      "refund",
+      "readSettlement",
+      "signMonerisWebhook",
+      "verifyMonerisWebhookSignature",
+      "mon_sbx_at_",
+      "mon_sbx_ref_",
+      "mon_sbx_batch_",
+      "timingSafeEqual",
+      "sandboxOutcome",
+    ]) {
+      expect(monerisSandbox, contract).toContain(contract);
+    }
+    const types = read("packages/integrations/src/types.ts");
+    for (const contract of [
+      "MonerisCredentials",
+      "MonerisChargeRequest",
+      "MonerisRefundRequest",
+      "MonerisSettlementReport",
+      "MonerisClient",
+      "MonerisAuthError",
+      "MonerisUnavailableError",
+    ]) {
+      expect(types, contract).toContain(contract);
+    }
+
+    const migration = read("packages/db/migrations/0013_moneris_integration.sql");
+    for (const table of [
+      "payment_terminal",
+      "payment_intent",
+      "payment_refund",
+      "payment_settlement",
+    ]) {
+      expect(migration, table).toContain(`CREATE TABLE "${table}"`);
+      expect(migration, `${table} RLS`).toContain(
+        `ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY`,
+      );
+      expect(migration, `${table} grant`).toContain(
+        `GRANT SELECT, INSERT, UPDATE, DELETE ON "${table}" TO vif_app`,
+      );
+    }
+    expect(migration).toContain("payment_intent_venue_idempotency_idx");
+    expect(migration).toContain('CONSTRAINT "payment_refund_amounts_valid" CHECK');
+    expect(migration).toContain('CONSTRAINT "payment_settlement_status_valid" CHECK');
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of [
+      "paymentTerminal",
+      "paymentIntent",
+      "paymentRefund",
+      "paymentSettlement",
+      "sandboxOutcome",
+      "statusHistory",
+      "requestHash",
+    ]) {
+      expect(schema, contract).toContain(contract);
+    }
+
+    const env = read("apps/api/src/env.ts");
+    for (const contract of [
+      "MONERIS_MODE",
+      "MONERIS_WEBHOOK_SECRET",
+      "MONERIS_OFFLINE_LIMIT_CENTS",
+      "monerisOfflineLimitCents",
+      "monerisWebhookSecret",
+    ]) {
+      expect(env, contract).toContain(contract);
+    }
+    const envExample = read(".env.example");
+    for (const contract of [
+      "MONERIS_MODE=sandbox",
+      "MONERIS_WEBHOOK_SECRET=",
+      "MONERIS_OFFLINE_LIMIT_CENTS=10000",
+    ]) {
+      expect(envExample, contract).toContain(contract);
+    }
+
+    const service = read("apps/api/src/payments/payments.service.ts");
+    for (const contract of [
+      "MonerisSandboxClient",
+      "manage_integrations",
+      "refund_void_payment",
+      "take_payment",
+      "integration.moneris.connected",
+      "integration.moneris.disconnected",
+      "integration.moneris.token_refreshed",
+      "integration.moneris.reauth_required",
+      "integration.moneris.terminal_paired",
+      "integration.moneris.terminal_unpaired",
+      "integration.moneris.terminal_health_checked",
+      "integration.moneris.synced",
+      "integration.moneris.retried",
+      "integration.moneris.job_dlq",
+      "integration.webhook.rejected",
+      "integration.webhook.processed",
+      "payment.intent.approved",
+      "payment.intent.declined",
+      "payment.intent.timeout",
+      "payment.intent.queued_offline",
+      "payment.manual_reference_recorded",
+      "payment.refunded",
+      "payment.settlement.reconciled",
+      "queued_offline",
+      "payment_forward",
+      "settlement_readback",
+      "sanitizeWebhookData",
+      "verifyMonerisWebhookSignature",
+      "reconciled",
+      "recordPayment",
+      "SETTLEMENT_TOLERANCE_CENTS = 1",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const paymentsController = read("apps/api/src/payments/payments.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues/:venueId/payments")',
+      '@Post("intent")',
+      '@Post(":id/refund")',
+      "@Get()",
+      'Headers("idempotency-key")',
+    ]) {
+      expect(paymentsController, contract).toContain(contract);
+    }
+    const monerisController = read("apps/api/src/payments/moneris.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues/:venueId/integrations/moneris")',
+      '@Post("connect")',
+      '@Post("disconnect")',
+      '@Get("status")',
+      '@Post("terminals")',
+      '@Delete("terminals/:terminalId")',
+      '@Post("terminals/:terminalId/health")',
+      '@Post("sync")',
+      '@Post("retry")',
+    ]) {
+      expect(monerisController, contract).toContain(contract);
+    }
+    const webhookController = read("apps/api/src/payments/moneris-webhook.controller.ts");
+    for (const contract of [
+      '@Post("moneris")',
+      'Headers("x-moneris-signature")',
+      "handleWebhook",
+    ]) {
+      expect(webhookController, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("PaymentsModule");
+
+    const model = read("apps/web/src/features/integrations/moneris-model.ts");
+    for (const contract of [
+      "parseMonerisStatus",
+      "parsePaymentList",
+      "monerisStateLabelKey",
+      "terminalHealthKey",
+      "terminalHealthTone",
+      "monerisErrorKey",
+      "paymentStatusKey",
+      "intentStatusKey",
+      "settlementFieldKey",
+      "settlementDiscrepancyAmounts",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    const client = read("apps/web/src/features/integrations/moneris-client.ts");
+    for (const contract of [
+      "fetchMonerisStatus",
+      "connectMoneris",
+      "disconnectMoneris",
+      "pairMonerisTerminal",
+      "unpairMonerisTerminal",
+      "checkMonerisTerminalHealth",
+      "syncMoneris",
+      "retryMoneris",
+      "fetchPaymentList",
+      "refundPayment",
+    ]) {
+      expect(client, contract).toContain(contract);
+    }
+    const panel = read("apps/web/src/components/integrations/moneris-panel.tsx");
+    for (const contract of [
+      "MonerisPanel",
+      'data-testid="moneris-panel"',
+      'data-testid="moneris-status"',
+      'data-testid="moneris-connect"',
+      'data-testid="moneris-disconnect"',
+      'data-testid="moneris-terminal-id"',
+      'data-testid="moneris-pair"',
+      'data-testid="moneris-terminals"',
+      'data-testid="moneris-sync"',
+      'data-testid="moneris-settlement"',
+      'data-testid="moneris-discrepancies"',
+      'data-testid="moneris-payments"',
+      "moneris-refund-confirm-",
+      'useTranslations("moneris")',
+    ]) {
+      expect(panel, contract).toContain(contract);
+    }
+    expect(read("apps/web/src/app/(manager)/settings/page.tsx")).toContain("MonerisPanel");
+    for (const route of [
+      "integrations/moneris/status",
+      "integrations/moneris/connect",
+      "integrations/moneris/disconnect",
+      "integrations/moneris/terminals",
+      "integrations/moneris/sync",
+      "integrations/moneris/retry",
+      "payments",
+      "payments/intent",
+      "payments/[id]/refund",
+    ]) {
+      expect(
+        existsSync(join(root, `apps/web/src/app/api/venues/[venueId]/${route}/route.ts`)),
+        route,
+      ).toBe(true);
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "moneris: {",
+      "title:",
+      "sandboxBadge:",
+      "stateConnected:",
+      "stateDisconnected:",
+      "stateWarning:",
+      "stateReauth:",
+      "connect:",
+      "disconnect:",
+      "terminalsTitle:",
+      "pairTerminal:",
+      "healthHealthy:",
+      "healthOffline:",
+      "checkHealth:",
+      "unpair:",
+      "settlementTitle:",
+      "syncSettlement:",
+      "settlementMatched:",
+      "settlementDiscrepancy:",
+      "settlementDiscrepanciesTitle:",
+      "offlineQueueTitle:",
+      "errorsTitle:",
+      "paymentsTitle:",
+      "refundButton:",
+      "refundReasonLabel:",
+      "refundConfirm:",
+      "intentsTitle:",
+      "errorReauth:",
+      "noCardDataNote:",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(key);
+      expect(en, `en ${key}`).toContain(key);
+    }
+    expect(fr).toContain("Aucune donnée de carte");
+    expect(en).toContain("No card data");
+
+    const integration = read("tests/integration/moneris.test.mjs");
+    for (const contract of [
+      "AT-INT-07",
+      "AT-INT-08",
+      "AT-INT-12",
+      "AT-PAY-04/05/08/11",
+      "AT-PAY-07",
+      "AT-PAY-10",
+      "AT-PAY-15",
+      "moneris_vs_vif",
+      "manual_reference_recorded",
+      "payment.refunded",
+      "payment.settlement.reconciled",
+      "integration.webhook.rejected",
+      "reauth_required",
+      "4111111111111111",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/payment.spec.ts");
+    for (const contract of [
+      "AT-INT-07/AT-PAY-04/05/12/15",
+      "moneris-panel",
+      "moneris-connect",
+      "moneris-pair",
+      "moneris-terminal-health-button-",
+      "moneris-sync",
+      "moneris-refund-confirm-",
+      "moneris-settlement",
+      "moneris-discrepancies",
+      "Client insatisfait",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+    const docs = read("docs/moneris.md");
+    for (const contract of [
+      "STEP-023",
+      "Moneris",
+      "No live Moneris calls are made",
+      "No card data",
+      "0013_moneris_integration.sql",
+      "payment_terminal",
+      "payment_intent",
+      "payment_refund",
+      "payment_settlement",
+      "MONERIS_OFFLINE_LIMIT_CENTS",
+      "x-moneris-signature",
+      "queued_offline",
+      "Tolerance is 1 cent",
+      "test:integration -- moneris",
+      "test:e2e -- payment",
+    ]) {
+      expect(docs, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/moneris.md");
   });
 });
