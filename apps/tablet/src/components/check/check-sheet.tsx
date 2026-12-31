@@ -34,6 +34,7 @@ import {
   type AdjustmentSubmission,
   adjustmentErrorText,
 } from "./adjustment-sheet";
+import { PaymentSheet } from "./payment-sheet";
 
 type Translate = ReturnType<typeof useI18n>["t"];
 
@@ -119,6 +120,7 @@ export function CheckSheet({
     item: CheckItem | null;
   } | null>(null);
   const [reopenOpen, setReopenOpen] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const initializedCheckRef = useRef<string | null>(null);
   const amountFocusGuardRef = useRef<number | null>(null);
 
@@ -325,6 +327,27 @@ export function CheckSheet({
     );
   }
 
+  if (detail && paymentOpen) {
+    return (
+      <PaymentSheet
+        token={token}
+        venueId={venueId}
+        checkId={checkId}
+        detail={detail}
+        closeCheck={check.closeCheck}
+        refreshCheck={check.refresh}
+        onClose={() => setPaymentOpen(false)}
+        onClosed={(next) => {
+          setPaymentOpen(false);
+          setDraft(defaultSplitDraft(next));
+          setHistory([]);
+          setNotice(t("checks.closeSaved"));
+        }}
+        onUnauthorized={onUnauthorized}
+      />
+    );
+  }
+
   if (check.loading && !detail) {
     return (
       <HostSheet
@@ -385,16 +408,28 @@ export function CheckSheet({
         <View style={styles.footer}>
           <HostButton label={t("checks.closeSheet")} variant="secondary" onPress={onClose} />
           {open ? (
-            <HostButton
-              label={t("checks.closeCheck")}
-              icon="lock-closed-outline"
-              variant="primary"
-              size="lg"
-              disabled={detail.totals.balanceCents !== 0 || check.pending}
-              onPress={() => {
-                void handleCloseCheck();
-              }}
-            />
+            <>
+              {detail.totals.balanceCents > 0 ? (
+                <HostButton
+                  label={t("checks.pay")}
+                  icon="card-outline"
+                  variant="primary"
+                  size="lg"
+                  disabled={check.pending}
+                  onPress={() => setPaymentOpen(true)}
+                />
+              ) : null}
+              <HostButton
+                label={t("checks.closeCheck")}
+                icon="lock-closed-outline"
+                variant={detail.totals.balanceCents === 0 ? "primary" : "secondary"}
+                size="lg"
+                disabled={detail.totals.balanceCents !== 0 || check.pending}
+                onPress={() => {
+                  void handleCloseCheck();
+                }}
+              />
+            </>
           ) : isManager ? (
             <HostButton
               label={t("checks.reopenCheck")}

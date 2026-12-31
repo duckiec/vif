@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-023` complete (2026-12-30).
+> **Status:** In progress - `STEP-001` through `STEP-024` complete (2026-12-30).
 > **Current milestone:** M3 - Integrations & Payments.
-> **CURRENT STEP:** `STEP-024 - Payment and check presentment` (`TODO`).
+> **CURRENT STEP:** `STEP-025 - Reports v2` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M3 - Integrations & Payments        |
-| Completed  | `STEP-001`-`STEP-023` (2026-12-30) |
-| Current    | `STEP-024`                          |
+| Completed  | `STEP-001`-`STEP-024` (2026-12-30) |
+| Current    | `STEP-025`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1373,7 +1373,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 021 | Printing                          | M3        |    9 |   2d | 020           | `DONE`        | 2026-12-29 |
 | 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `DONE`        | 2026-12-30 |
 | 023 | Moneris integration               | M3        |   10 |   3d | 020           | `DONE`        | 2026-12-30 |
-| 024 | Payment and check presentment     | M3        |   10 |   2d | 016, 023      | `TODO`        | —          |
+| 024 | Payment and check presentment     | M3        |   10 |   2d | 016, 023      | `DONE`        | 2026-12-30 |
 | 025 | Reports v2                        | M3        |   11 |   2d | 016, 022      | `TODO`        | —          |
 | 026 | QuickBooks and daily close        | M3        |   11 |   2d | 024, 025      | `TODO`        | —          |
 | 027 | Notifications                     | M3        |   11 |   1d | 010, 011      | `TODO`        | —          |
@@ -2065,7 +2065,7 @@ pnpm test:e2e -- payment
 
 #### STEP-024 - Payment and check presentment
 
-- **Milestone:** M3 · **Week:** 10 · **Estimate:** 2 days · **Depends on:** 016, 023 · **Status:** `TODO`
+- **Milestone:** M3 · **Week:** 10 · **Estimate:** 2 days · **Depends on:** 016, 023 · **Status:** `DONE` · **Started:** 2026-12-30 · **Completed:** 2026-12-30
 
 **Objective:** Present the check, take split tender, tips, and close the check.
 
@@ -2073,11 +2073,11 @@ pnpm test:e2e -- payment
 
 **Acceptance criteria:**
 
-- [ ] Tip presets pre-tax and neutral; custom visible.
-- [ ] Split tender totals match.
-- [ ] Payment result under 5 seconds.
-- [ ] Failure/retry states safe.
-- [ ] Check closes only at zero balance.
+- [x] Tip presets pre-tax and neutral; custom visible.
+- [x] Split tender totals match.
+- [x] Payment result under 5 seconds.
+- [x] Failure/retry states safe.
+- [x] Check closes only at zero balance.
 
 **Verification:**
 
@@ -2086,9 +2086,11 @@ pnpm test -- payments
 pnpm test:e2e -- pay-split
 ```
 
+**Completed (2026-12-30):** No migration is required: STEP-024 reuses `payment`, `payment_intent`, `payment_terminal`, `check`, and `audit_event` (63 tables through `0013`), storing payment method (`terminal`/`cash`/`standalone`), cash tender/change, masked sandbox `last4`, and non-fiscal receipt channel in `payment_intent.metadata` JSONB while `payment.provider` distinguishes `moneris`, `cash`, and `moneris_manual` tenders. `@vif/domain` (`packages/domain/src/payments.ts`) and the tablet payments model (`apps/tablet/src/features/payments/`) own neutral equal-weight 15/18/20 % tip presets computed only on the pre-tax discounted subtotal, custom tip live percentage, exact integer-cent cash change/quick amounts, split-tender summaries that balance to the cent, strict non-card payload builders, and form validation. `PaymentsModule` adds `GET /v1/venues/:venueId/payments/context` (connection state, paired terminals/effective health, offline limit; `take_payment` RBAC, no secrets), extends `POST .../payments/intent` with `method` (`terminal`/`cash`/`standalone`), `cashTenderedCents` (must cover amount + tip; defaults exact; returns change), cash payments with provider ref `cash:<ref>` and standalone fallbacks with `moneris_manual`/`manual:<ref>` that work offline or unpaired, adds masked sandbox `last4` (`4242`) to approved card responses, and hardens idempotency with insert-reserve `on conflict` plus after-lock re-reads in preflight and the transaction so five concurrent identical requests return one intent/one charge/one payment. `POST .../payments/intent/:id/receipt` records only a `none`/`email`/`sms`/`print` channel on an approved intent (destinations validated in transit, never persisted/audited); `GET .../payments?checkId=` remains server readback; close stays `POST .../checks/:checkId/close` with `409 balance_outstanding` until approved tender amounts equal the check total. The tablet `/server` app adds `PaymentSheet` opened from `Encaisser` with tabular check summary (service charge separate and treated as tip, never taxed), equal-weight neutral tip presets with none preselected and visible `Calculé avant taxes — {tip} sur {base}` basis, `Autre` custom tip with live percentage and charge total, editable split-tender amount and remaining balance, Terminal/Cash/Autre methods, paired terminal selection with health labels, offline warning + inline manual-reference fallback, cash quick amounts/tendered/change, sent→waiting with elapsed/cancel, approved (moss check, masked last4, auth code, ref), declined (plain reason, `Réessayer` with fresh key, `Autre méthode`), timeout/queued/cancelled amber state with no auto-retry and `Vérifier le statut` server readback, reopen/server readback recovery, explicit non-fiscal confirmation and non-fiscal receipt channel choice, payment history, and zero-balance close confirmation; CheckSheet keeps its existing zero-balance-gated direct close and adds the `Encaisser` entry point. `@vif/i18n` adds parity `payments.*` FR/EN catalogs and `checks.pay`; all UI copy uses `t()` with no hard-coded JSX copy. Tests: `packages/domain/src/payments.test.ts` + `apps/tablet/src/features/payments/model.test.ts` (10 unit tests covering AT-PAY-01/02/03/09/16), `tests/integration/payments.test.mjs` (3 API tests covering split card+card+cash, cash tender/change, receipt choice, RBAC/RLS, close gate/audit, concurrent idempotency, declined/timeout safe retry, standalone fallback), `tests/e2e/pay-split.spec.ts` (5 Playwright tests covering tips, split tender, decline/retry, offline/service charge, timeout/webhook/readback/reopen/close), and STEP-024 smoke contracts.
+
 ---
 
-#### STEP-025 — Reports v2
+#### STEP-025 - Reports v2
 
 - **Milestone:** M3 · **Week:** 11 · **Estimate:** 2 days · **Depends on:** 016, 022 · **Status:** `TODO`
 
@@ -2773,6 +2775,9 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 
 | 2026-12-30 | Moneris uses encrypted partner credentials and a deterministic sandbox terminal fake; no card data enters Vif or the database | `MonerisSandboxClient` supports terminal `sandboxOutcome` approved/declined/timeout/offline, token refresh/revocation, idempotent charges/refunds, and per-store settlement batches; credentials are AES-256-GCM ciphertext in `integration_oauth_token` (`provider='moneris'`) with a `vault://encrypted/` pointer and `reauth_required` on revoked tokens. Payment intent/refund/webhook schemas strictly reject or strip card fields (`pan`/`cvv`/expiry/track), new tables have no card columns, and audits/logs store only provider ref/auth code/amounts/terminal/reason | Agent |
 | 2026-12-30 | Payment intents are idempotent per `Idempotency-Key`, offline store-and-forward is queued as integration jobs, and settlement reconciles Moneris vs Vif vs POS within 1 cent | `payment_intent` unique key/request hash returns the original result on replay and 409 on body mismatch; approved non-card requests create `payment` rows via `recordPayment` with check tips updated, declined/timeout return status results without payment, and offline amounts under `MONERIS_OFFLINE_LIMIT_CENTS` queue `payment_forward` jobs (above limit requires `standaloneReference` → `moneris_manual`). Manager/owner refunds require a reason and idempotent `payment_refund` rows; `settlement_readback` compares `payment_settlement` remote/local gross/refunds/net plus optional Lightspeed POS total with `toleranceCents=1` and `moneris_vs_vif`/`pos_vs_vif` discrepancy entries, retrying/DLQing failures and surfacing terminals/payments/refunds/reconciliation in `/settings` `MonerisPanel` | Agent |
+
+| 2026-12-30 | Payment presentment reuses the existing payment/check schema and metadata JSONB; cash, standalone, and concurrent idempotency are first-class without a migration | `payment_intent.metadata` stores `method` (`terminal`/`cash`/`standalone`), cash tendered/change, masked sandbox `last4`, and receipt channel while `payment.provider` distinguishes `moneris`, `cash`, and `moneris_manual`; `GET .../payments/context` exposes paired terminals/health with `take_payment` RBAC, intent insert reserves the unique idempotency key with `on conflict do nothing` and after-lock re-reads return one charge/payment for concurrent retries, `POST .../intent/:id/receipt` persists only the non-fiscal channel (destinations validated in transit, never stored/audited), and close remains zero-balance-gated through the existing check close endpoint | Agent |
+| 2026-12-30 | The tablet payment sheet presents the check without card data or legal-bill styling and resolves uncertainty only from server truth | `PaymentSheet` opens from `Encaisser` with neutral equal-weight pre-tax 15/18/20 % presets (none preselected), visible `Calculé avant taxes` basis, custom tip live percentage, editable split amount, Terminal/Cash/Autre methods, terminal health labels, offline warning + inline manual-reference fallback, cash quick amounts/change, sent/waiting cancel path, approved/declined/timeout/queued states with no auto-retry, `Vérifier le statut` readback + reopen recovery, non-fiscal confirmation and receipt channel choice, and zero-balance close confirmation; FR/EN `payments.*` + `checks.pay` keys stay in parity and CheckSheet keeps its zero-balance-gated close | Agent |
 
 **Open decisions**
 

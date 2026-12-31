@@ -5,6 +5,9 @@ reconciles them with settlement batches. STEP-023 ships the Moneris sandbox
 contract fake, encrypted partner credentials, terminal pairing/health, payment
 intents, manager-approved refunds, webhook verification, settlement readback,
 offline store-and-forward queueing, and the `/settings` Moneris panel.
+Check presentment, split tender, pre-tax tips, cash/standalone tenders,
+non-fiscal receipt choice, readback, and zero-balance close are covered in
+[`docs/payments.md`](./payments.md) (STEP-024).
 
 **No live Moneris calls are made in tests, and no card data is collected,
 logged, or stored.** The terminal handles card-present data (P2PE/semi-integrated

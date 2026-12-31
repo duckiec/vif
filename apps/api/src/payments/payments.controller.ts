@@ -17,7 +17,13 @@ import { AuthGuard, CurrentActor } from "../auth/auth.guard.js";
 import type { Actor } from "../auth/auth.types.js";
 import { requestMeta } from "../auth/request-meta.js";
 import { parseInput } from "../problem.js";
-import { paymentIntentSchema, paymentRefundSchema, paymentsListQuerySchema } from "./payments.js";
+import {
+  paymentContextQuerySchema,
+  paymentIntentSchema,
+  paymentReceiptSchema,
+  paymentRefundSchema,
+  paymentsListQuerySchema,
+} from "./payments.js";
 import { PaymentsService } from "./payments.service.js";
 
 @Controller("v1/venues/:venueId/payments")
@@ -36,6 +42,30 @@ export class PaymentsController {
   ) {
     const input = parseInput(paymentIntentSchema, body);
     return this.payments.createIntent(actor, venueId, input, idempotencyKey, requestMeta(request));
+  }
+
+  @Get("context")
+  context(
+    @CurrentActor() actor: Actor,
+    @Param("venueId") venueId: string,
+    @Query() query: unknown,
+    @Req() request: FastifyRequest,
+  ) {
+    const input = parseInput(paymentContextQuerySchema, query ?? {});
+    return this.payments.paymentContext(actor, venueId, input, requestMeta(request));
+  }
+
+  @Post("intent/:id/receipt")
+  @HttpCode(HttpStatus.OK)
+  receipt(
+    @CurrentActor() actor: Actor,
+    @Param("venueId") venueId: string,
+    @Param("id") intentId: string,
+    @Body() body: unknown,
+    @Req() request: FastifyRequest,
+  ) {
+    const input = parseInput(paymentReceiptSchema, body);
+    return this.payments.recordReceipt(actor, venueId, intentId, input, requestMeta(request));
   }
 
   @Post(":id/refund")

@@ -5958,4 +5958,208 @@ describe("STEP-023 Moneris integration", () => {
     }
     expect(read("README.md")).toContain("docs/moneris.md");
   });
+
+  it("ships the payment and check presentment sheet with pre-tax tips, split tender, readback, and zero-balance close (STEP-024)", () => {
+    for (const file of [
+      "packages/domain/src/payments.ts",
+      "packages/domain/src/payments.test.ts",
+      "apps/tablet/src/features/payments/types.ts",
+      "apps/tablet/src/features/payments/model.ts",
+      "apps/tablet/src/features/payments/model.test.ts",
+      "apps/tablet/src/features/payments/api.ts",
+      "apps/tablet/src/components/check/payment-sheet.tsx",
+      "tests/integration/payments.test.mjs",
+      "tests/e2e/pay-split.spec.ts",
+      "docs/payments.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const domain = read("packages/domain/src/payments.ts");
+    for (const contract of [
+      "preTaxSubtotalCents",
+      "tipPresetOptions",
+      "customTipPercentBps",
+      "validateCashTender",
+      "summarizeSplitTender",
+      "PAYMENT_METHODS",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    const tabletModel = read("apps/tablet/src/features/payments/model.ts");
+    for (const contract of [
+      "TIP_PRESETS_BPS",
+      "tipPresets",
+      "customTipCents",
+      "customTipPercentBps",
+      "quickCashAmounts",
+      "validatePaymentForm",
+      "buildPaymentIntentPayload",
+      "createPaymentIdempotencyKey",
+    ]) {
+      expect(tabletModel, contract).toContain(contract);
+    }
+    const sheet = read("apps/tablet/src/components/check/payment-sheet.tsx");
+    for (const contract of [
+      "export function PaymentSheet",
+      'testID="payment-sheet"',
+      "tip-preset-",
+      "preset.percentBps",
+      "tip-preset-custom",
+      "payment-tip-basis",
+      "payment-custom-percent",
+      "payment-method-",
+      "handleMethodPress",
+      "payment-terminal-",
+      "payment-manual-reference",
+      "payment-cash-tendered",
+      "payment-change",
+      "payment-submit",
+      "payment-cancel-wait",
+      "payment-retry",
+      "payment-other-method",
+      "payment-verify-status",
+      "payment-continue",
+      "payment-confirmed",
+      "payment-receipt-options",
+      "payment-close-confirm",
+      "payment-close-confirm-yes",
+      "aria-selected",
+      "fetchPaymentContext",
+      "fetchPaymentList",
+      "savePaymentReceipt",
+      "refreshCheck",
+    ]) {
+      expect(sheet, contract).toContain(contract);
+    }
+    const checkSheet = read("apps/tablet/src/components/check/check-sheet.tsx");
+    for (const contract of ["PaymentSheet", "paymentOpen", "checks.pay", "handleCloseCheck"]) {
+      expect(checkSheet, contract).toContain(contract);
+    }
+    const paymentApi = read("apps/tablet/src/features/payments/api.ts");
+    for (const contract of ["function paymentsPath", "/context", "Idempotency-Key", "/receipt"]) {
+      expect(paymentApi, contract).toContain(contract);
+    }
+    const schemas = read("apps/api/src/payments/payments.ts");
+    for (const contract of [
+      "paymentReceiptSchema",
+      "paymentContextQuerySchema",
+      '"terminal", "cash", "standalone"',
+      "cashTenderedCents",
+      "receiptChannel",
+      "PaymentContextDto",
+    ]) {
+      expect(schemas, contract).toContain(contract);
+    }
+    const service = read("apps/api/src/payments/payments.service.ts");
+    for (const contract of [
+      "async paymentContext",
+      "async recordReceipt",
+      'method === "cash"',
+      "cash_tendered_insufficient",
+      "cashTenderedCents",
+      "last4",
+      "payment.receipt.selected",
+      "insertIntentOrGet",
+      "on conflict (venue_id, provider, idempotency_key) do nothing",
+      "afterLockPreflight",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/payments/payments.controller.ts");
+    for (const contract of ['@Get("context")', '@Post("intent/:id/receipt")']) {
+      expect(controller, contract).toContain(contract);
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "payments: {",
+      "title:",
+      "amountDue:",
+      "remainingBalance:",
+      "summaryService:",
+      "tipTitle:",
+      "tipNone:",
+      "tipPresetLabel:",
+      "tipCustom:",
+      "tipBasis:",
+      "tipNeutral:",
+      "tipCustomLabel:",
+      "tipCustomPercent:",
+      "methodTerminal:",
+      "methodCash:",
+      "methodOther:",
+      "terminalOfflineNotice:",
+      "standaloneReferenceLabel:",
+      "cashTenderedLabel:",
+      "cashChange:",
+      "sendTerminal:",
+      "recordCash:",
+      "statusWaiting:",
+      "statusDeclined:",
+      "statusTimeout:",
+      "timeoutHelp:",
+      "verifyStatus:",
+      "confirmationBody:",
+      "receiptTitle:",
+      "receiptEmail:",
+      "closeCheck:",
+      "closeConfirmYes:",
+      "pay:",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(key);
+      expect(en, `en ${key}`).toContain(key);
+    }
+    expect(fr).toContain("Calculé avant taxes");
+    expect(en).toContain("Calculated before tax");
+    expect(fr).toContain(
+      "Paiement enregistré. La facture officielle est émise par le système certifié.",
+    );
+    expect(en).toContain(
+      "Payment recorded. The official invoice is issued by the certified system.",
+    );
+
+    const integration = read("tests/integration/payments.test.mjs");
+    for (const contract of [
+      "AT-PAY-05",
+      "cash_tendered_insufficient",
+      "cash_tendered_insufficient",
+      "payment.receipt.selected",
+      "balance_outstanding",
+      "manual:MAN-42",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/pay-split.spec.ts");
+    for (const contract of [
+      "AT-PAY-01/02",
+      "AT-PAY-03",
+      "AT-PAY-04",
+      "AT-PAY-06",
+      "AT-PAY-07",
+      "AT-PAY-09",
+      "AT-PAY-10",
+      "AT-PAY-16",
+      "AT-PAY-17",
+      "Paiement enregistré. La facture officielle est émise par le système certifié.",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+    const docs = read("docs/payments.md");
+    for (const contract of [
+      "STEP-024",
+      "No migration is required",
+      "pre-tax",
+      "GET /v1/venues/:venueId/payments/context",
+      "cashTenderedCents",
+      "No card data",
+      "non-fiscal",
+      "pnpm test -- payments",
+      "pnpm test:e2e -- pay-split",
+    ]) {
+      expect(docs, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/payments.md");
+  });
 });

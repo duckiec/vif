@@ -188,6 +188,7 @@ export class MonerisSandboxClient implements MonerisClient {
         status: "declined",
         providerRef: null,
         authCode: null,
+        last4: null,
         failureCode: "DECLINED",
         failureMessage: "Card declined by issuer",
       };
@@ -196,6 +197,7 @@ export class MonerisSandboxClient implements MonerisClient {
         status: "timeout",
         providerRef: `mon_sbx_pending_${shortHash(`${input.venueId}|${input.intentId}`)}`,
         authCode: null,
+        last4: null,
         failureCode: null,
         failureMessage: null,
       };
@@ -204,6 +206,9 @@ export class MonerisSandboxClient implements MonerisClient {
         status: "approved",
         providerRef: `mon_sbx_${shortHash(`${input.venueId}|${input.intentId}`)}`,
         authCode: `AUTH${shortHash(`${input.venueId}|${input.intentId}|auth`, 6).toUpperCase()}`,
+        // Card data never enters Vif; the sandbox exposes only a non-sensitive
+        // masked suffix for the approval receipt, matching AT-PAY-11.
+        last4: "4242",
         failureCode: null,
         failureMessage: null,
       };

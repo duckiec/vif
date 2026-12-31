@@ -37,14 +37,19 @@ import {
   type MonerisSyncInput,
   type MonerisTerminalPairInput,
   monerisWebhookSchema,
+  type PaymentContextDto,
+  type PaymentContextQuery,
   type PaymentDto,
   type PaymentIntentDto,
   type PaymentIntentInput,
+  type PaymentIntentMethod,
   type PaymentIntentTimelineEntry,
   type PaymentListDto,
+  type PaymentReceiptInput,
   type PaymentRefundDto,
   type PaymentRefundInput,
   type PaymentsListQuery,
+  type ReceiptChannel,
   type SettlementDiscrepancy,
   type SettlementDto,
   type TerminalDto,
@@ -358,7 +363,30 @@ function mapIntentRow(row: IntentRow, duplicate: boolean): PaymentIntentDto {
       ? "standalone"
       : modeRaw === "offline_queue"
         ? "offline_queue"
+        : modeRaw === "cash"
+          ? "cash"
+          : "terminal";
+  const methodRaw = metadata.method ?? modeRaw;
+  const method: PaymentIntentMethod =
+    methodRaw === "cash"
+      ? "cash"
+      : methodRaw === "standalone" || mode === "standalone"
+        ? "standalone"
         : "terminal";
+  const receipt = isRecord(metadata.receipt) ? metadata.receipt : {};
+  const receiptRaw = receipt.channel;
+  const receiptChannel: ReceiptChannel =
+    receiptRaw === "email" || receiptRaw === "sms" || receiptRaw === "print" ? receiptRaw : "none";
+  const last4 =
+    typeof metadata.last4 === "string" && /^\d{4}$/.test(metadata.last4) ? metadata.last4 : null;
+  const cashTenderedCents =
+    typeof metadata.cashTenderedCents === "number" && Number.isInteger(metadata.cashTenderedCents)
+      ? metadata.cashTenderedCents
+      : null;
+  const changeCents =
+    typeof metadata.changeCents === "number" && Number.isInteger(metadata.changeCents)
+      ? metadata.changeCents
+      : null;
   const timeline: PaymentIntentTimelineEntry[] = parseJsonArray(row.status_history).map(
     (entry) => ({
       status: typeof entry.status === "string" ? entry.status : "unknown",
@@ -369,6 +397,7 @@ function mapIntentRow(row: IntentRow, duplicate: boolean): PaymentIntentDto {
     id: row.id,
     checkId: row.check_id,
     provider: "moneris",
+    method,
     terminalId: row.terminal_id,
     amountCents: row.amount_cents,
     tipCents: row.tip_cents,
@@ -376,10 +405,14 @@ function mapIntentRow(row: IntentRow, duplicate: boolean): PaymentIntentDto {
     status: row.status,
     providerRef: row.provider_ref,
     authCode: row.auth_code,
+    last4,
     failureCode: row.failure_code,
     failureMessage: row.failure_message,
     paymentId: row.payment_id,
     manualReference: row.manual_reference,
+    cashTenderedCents,
+    changeCents,
+    receiptChannel,
     mode,
     duplicate,
     timeline,
@@ -1067,6 +1100,20 @@ export class PaymentsService {
       venueId,
       checkId: input.checkId,
     });
+    const method: PaymentIntentMethod =
+      input.method ?? (input.standaloneReference ? "standalone" : "terminal");
+    if (method === "standalone" && !input.standaloneReference) {
+      throw new ProblemException("validation", {
+        detail: "A manual reference is required for standalone payments.",
+        errors: [
+          {
+            field: "standaloneReference",
+            code: "manual_reference_required",
+            message: "Provide a manual reference (3 to 80 characters).",
+          },
+        ],
+      });
+    }
     const idempotencyKey = (headerKey ?? input.idempotencyKey ?? "").trim();
     if (idempotencyKey.length < 8 || idempotencyKey.length > 200) {
       throw new ProblemException("validation", {
@@ -1083,10 +1130,12 @@ export class PaymentsService {
     const requestHash = sha256(
       stableStringify({
         checkId: input.checkId,
+        method,
         amountCents: input.amountCents ?? null,
         tipCents: input.tipCents ?? 0,
         terminalId: input.terminalId ?? null,
         standaloneReference: input.standaloneReference ?? null,
+        cashTenderedCents: input.cashTenderedCents ?? null,
       }),
     );
     const preflight = await this.database.withAppContext(
@@ -1114,36 +1163,88 @@ export class PaymentsService {
           return { kind: "existing" as const, intent: mapIntentRow(existing.rows[0], true) };
         }
         const check = await this.loadCheckForPayment(client, venueId, input.checkId, true);
+        // Preflight also waits on the check lock; re-read the idempotency key
+        // after acquiring it so a committed concurrent intent replays cleanly.
+        const afterLockPreflight = await client.query<IntentRow>(
+          `select * from payment_intent
+           where venue_id = $1 and provider = 'moneris' and idempotency_key = $2
+           limit 1`,
+          [venueId, idempotencyKey],
+        );
+        if (afterLockPreflight.rows[0]) {
+          if (afterLockPreflight.rows[0].request_hash !== requestHash) {
+            throw new ProblemException("conflict", {
+              detail: "Idempotency-Key was already used with a different payment request.",
+              errors: [
+                {
+                  field: "Idempotency-Key",
+                  code: "idempotency_conflict",
+                  message: "Idempotency-Key was already used with a different request body.",
+                },
+              ],
+            });
+          }
+          return {
+            kind: "existing" as const,
+            intent: mapIntentRow(afterLockPreflight.rows[0], true),
+          };
+        }
         const balanceCents = check.total_cents - (await this.paidCents(client, check.id));
         const amountCents = input.amountCents ?? balanceCents;
         this.validatePaymentAmount(amountCents, balanceCents, input.amountCents !== undefined);
         const tipCents = input.tipCents ?? 0;
-        const terminal = await this.resolveTerminal(client, venueId, input.terminalId);
-        const connection = await this.loadConnectionRow(client, venueId);
-        if (!connection || connection.status === "disconnected") {
-          throw new ProblemException("conflict", {
-            detail: "Moneris is not connected.",
-            errors: [
-              { field: "provider", code: "not_connected", message: "Connect Moneris first." },
-            ],
-          });
+        let terminal: TerminalRow | null = null;
+        let connection: ConnectionRow | null = null;
+        let offline = false;
+        if (method === "terminal") {
+          terminal = await this.resolveTerminal(client, venueId, input.terminalId);
+          connection = await this.loadConnectionRow(client, venueId);
+          if (!connection || connection.status === "disconnected") {
+            throw new ProblemException("conflict", {
+              detail: "Moneris is not connected.",
+              errors: [
+                { field: "provider", code: "not_connected", message: "Connect Moneris first." },
+              ],
+            });
+          }
+          if (connection.status === "reauth_required") {
+            throw new ProblemException("conflict", {
+              detail: "Moneris credentials expired. Reconnect Moneris to continue.",
+              errors: [
+                { field: "provider", code: "reauth_required", message: "Reconnect Moneris." },
+              ],
+            });
+          }
+          offline =
+            isSimulatedOutage(connection.credentials_ref) ||
+            terminal.sandbox_outcome === "offline" ||
+            terminal.health === "offline";
+        } else if (method === "standalone") {
+          terminal = await this.findPairedTerminal(client, venueId, input.terminalId);
         }
-        if (connection.status === "reauth_required") {
-          throw new ProblemException("conflict", {
-            detail: "Moneris credentials expired. Reconnect Moneris to continue.",
-            errors: [{ field: "provider", code: "reauth_required", message: "Reconnect Moneris." }],
-          });
+        if (method === "cash") {
+          const chargeCents = amountCents + tipCents;
+          const tenderedCents = input.cashTenderedCents ?? chargeCents;
+          if (tenderedCents < chargeCents) {
+            throw new ProblemException("validation", {
+              detail: "Cash tendered must cover the payment amount and tip.",
+              errors: [
+                {
+                  field: "cashTenderedCents",
+                  code: "cash_tendered_insufficient",
+                  message: "Cash tendered must cover the payment amount and tip.",
+                },
+              ],
+            });
+          }
         }
-        const offline =
-          isSimulatedOutage(connection.credentials_ref) ||
-          terminal.sandbox_outcome === "offline" ||
-          terminal.health === "offline";
         return {
           kind: "new" as const,
+          method,
           amountCents,
           tipCents,
           terminal,
-          connectionId: connection.id,
+          connectionId: connection?.id ?? null,
           offline,
           timezone: check.timezone,
         };
@@ -1153,7 +1254,7 @@ export class PaymentsService {
       return preflight.intent;
     }
     let credentials: { accessToken: string; storeId: string } | null = null;
-    if (!preflight.offline && !input.standaloneReference) {
+    if (preflight.method === "terminal" && !preflight.offline) {
       try {
         credentials = await this.ensureMonerisAccessToken(
           actor.tenantId,
@@ -1190,36 +1291,195 @@ export class PaymentsService {
           return mapIntentRow(existing.rows[0], true);
         }
         const check = await this.loadCheckForPayment(client, venueId, input.checkId, true);
+        // Waiting on the check row lock may have let a concurrent identical
+        // request commit; re-read the idempotency key before balance checks.
+        const afterLock = await client.query<IntentRow>(
+          `select * from payment_intent
+           where venue_id = $1 and provider = 'moneris' and idempotency_key = $2
+           limit 1`,
+          [venueId, idempotencyKey],
+        );
+        if (afterLock.rows[0]) {
+          if (afterLock.rows[0].request_hash !== requestHash) {
+            throw new ProblemException("conflict", {
+              detail: "Idempotency-Key was already used with a different payment request.",
+              errors: [
+                {
+                  field: "Idempotency-Key",
+                  code: "idempotency_conflict",
+                  message: "Idempotency-Key was already used with a different request body.",
+                },
+              ],
+            });
+          }
+          return mapIntentRow(afterLock.rows[0], true);
+        }
         const balanceCents = check.total_cents - (await this.paidCents(client, check.id));
         const amountCents = input.amountCents ?? balanceCents;
         this.validatePaymentAmount(amountCents, balanceCents, input.amountCents !== undefined);
         const tipCents = input.tipCents ?? 0;
-        const terminal = await this.resolveTerminal(client, venueId, input.terminalId);
-        const connection = await this.loadConnectionRow(client, venueId);
-        if (!connection || connection.status === "disconnected") {
-          throw new ProblemException("conflict", {
-            detail: "Moneris is not connected.",
-            errors: [
-              { field: "provider", code: "not_connected", message: "Connect Moneris first." },
-            ],
-          });
+        let terminal: TerminalRow | null = null;
+        let connection: ConnectionRow | null = null;
+        let offline = false;
+        if (method === "terminal") {
+          terminal = await this.resolveTerminal(client, venueId, input.terminalId);
+          connection = await this.loadConnectionRow(client, venueId);
+          if (!connection || connection.status === "disconnected") {
+            throw new ProblemException("conflict", {
+              detail: "Moneris is not connected.",
+              errors: [
+                { field: "provider", code: "not_connected", message: "Connect Moneris first." },
+              ],
+            });
+          }
+          if (connection.status === "reauth_required") {
+            throw new ProblemException("conflict", {
+              detail: "Moneris credentials expired. Reconnect Moneris to continue.",
+              errors: [
+                { field: "provider", code: "reauth_required", message: "Reconnect Moneris." },
+              ],
+            });
+          }
+          offline =
+            isSimulatedOutage(connection.credentials_ref) ||
+            terminal.sandbox_outcome === "offline" ||
+            terminal.health === "offline";
+        } else if (method === "standalone") {
+          terminal = await this.findPairedTerminal(client, venueId, input.terminalId);
         }
-        if (connection.status === "reauth_required") {
-          throw new ProblemException("conflict", {
-            detail: "Moneris credentials expired. Reconnect Moneris to continue.",
-            errors: [{ field: "provider", code: "reauth_required", message: "Reconnect Moneris." }],
-          });
-        }
-        const offline =
-          isSimulatedOutage(connection.credentials_ref) ||
-          terminal.sandbox_outcome === "offline" ||
-          terminal.health === "offline";
         const nowIso = new Date().toISOString();
         const intentId = newId("pit");
 
-        if (input.standaloneReference) {
-          const ref = input.standaloneReference;
+        if (method === "cash") {
+          const chargeCents = amountCents + tipCents;
+          const tenderedCents = input.cashTenderedCents ?? chargeCents;
+          if (tenderedCents < chargeCents) {
+            throw new ProblemException("validation", {
+              detail: "Cash tendered must cover the payment amount and tip.",
+              errors: [
+                {
+                  field: "cashTenderedCents",
+                  code: "cash_tendered_insufficient",
+                  message: "Cash tendered must cover the payment amount and tip.",
+                },
+              ],
+            });
+          }
+          const changeCents = tenderedCents - chargeCents;
+          const ref =
+            input.standaloneReference?.trim() || `CASH-${intentId.slice(-8).toUpperCase()}`;
+          const providerRef = `cash:${ref}`;
+          const inserted = await this.insertIntentOrGet(client, {
+            id: intentId,
+            tenantId: actor.tenantId,
+            venueId,
+            checkId: check.id,
+            terminalId: null,
+            idempotencyKey,
+            requestHash,
+            amountCents,
+            tipCents,
+            status: "sent",
+            providerRef,
+            authCode: null,
+            failureCode: null,
+            failureMessage: null,
+            manualReference: ref,
+            paymentId: null,
+            statusHistory: [{ status: "sent", at: nowIso }],
+            metadata: {
+              mode: "cash",
+              method: "cash",
+              manualReference: ref,
+              cashTenderedCents: tenderedCents,
+              changeCents,
+            },
+            completedAt: null,
+          });
+          if (inserted.duplicate) {
+            return mapIntentRow(inserted.row, true);
+          }
+          const paymentId = newId("pay");
+          await recordPayment(client, {
+            id: paymentId,
+            tenantId: actor.tenantId,
+            venueId,
+            checkId: check.id,
+            provider: "cash",
+            providerRef,
+            amountCents,
+            tipCents,
+            status: "approved",
+          });
+          const history: PaymentIntentTimelineEntry[] = [
+            { status: "sent", at: nowIso },
+            { status: "approved", at: nowIso },
+          ];
+          const row = await this.updateIntent(client, intentId, {
+            status: "approved",
+            providerRef,
+            authCode: null,
+            failureCode: null,
+            failureMessage: null,
+            paymentId,
+            statusHistory: history,
+            completedAt: new Date(),
+          });
+          await appendAudit(client, {
+            tenantId: actor.tenantId,
+            venueId,
+            actorId: actor.userId,
+            action: "payment.intent.approved",
+            entity: "payment_intent",
+            entityId: intentId,
+            after: {
+              provider: PROVIDER,
+              method: "cash",
+              intentId,
+              checkId: check.id,
+              paymentId,
+              amountCents,
+              tipCents,
+              chargeCents,
+              cashTenderedCents: tenderedCents,
+              changeCents,
+              providerRef,
+              authCode: null,
+              mode: "cash",
+            },
+            meta,
+          });
+          return mapIntentRow(row, false);
+        }
+
+        if (method === "standalone") {
+          const ref = input.standaloneReference as string;
           const providerRef = `manual:${ref}`;
+          const terminalId = terminal?.terminal_id ?? null;
+          const inserted = await this.insertIntentOrGet(client, {
+            id: intentId,
+            tenantId: actor.tenantId,
+            venueId,
+            checkId: check.id,
+            terminalId,
+            idempotencyKey,
+            requestHash,
+            amountCents,
+            tipCents,
+            status: "sent",
+            providerRef,
+            authCode: null,
+            failureCode: null,
+            failureMessage: null,
+            manualReference: ref,
+            paymentId: null,
+            statusHistory: [{ status: "sent", at: nowIso }],
+            metadata: { mode: "standalone", method: "standalone", manualReference: ref },
+            completedAt: null,
+          });
+          if (inserted.duplicate) {
+            return mapIntentRow(inserted.row, true);
+          }
           const paymentId = newId("pay");
           await recordPayment(client, {
             id: paymentId,
@@ -1236,25 +1496,14 @@ export class PaymentsService {
             { status: "sent", at: nowIso },
             { status: "approved", at: nowIso },
           ];
-          const row = await this.insertIntent(client, {
-            id: intentId,
-            tenantId: actor.tenantId,
-            venueId,
-            checkId: check.id,
-            terminalId: terminal.terminal_id,
-            idempotencyKey,
-            requestHash,
-            amountCents,
-            tipCents,
+          const row = await this.updateIntent(client, intentId, {
             status: "approved",
             providerRef,
             authCode: null,
             failureCode: null,
             failureMessage: null,
-            manualReference: ref,
             paymentId,
             statusHistory: history,
-            metadata: { mode: "standalone", manualReference: ref },
             completedAt: new Date(),
           });
           await appendAudit(client, {
@@ -1272,7 +1521,7 @@ export class PaymentsService {
               manualReference: ref,
               amountCents,
               tipCents,
-              terminalId: terminal.terminal_id,
+              terminalId,
             },
             meta,
           });
@@ -1285,10 +1534,11 @@ export class PaymentsService {
             entityId: intentId,
             after: {
               provider: PROVIDER,
+              method: "standalone",
               intentId,
               checkId: check.id,
               paymentId,
-              terminalId: terminal.terminal_id,
+              terminalId,
               amountCents,
               tipCents,
               chargeCents: amountCents + tipCents,
@@ -1301,6 +1551,7 @@ export class PaymentsService {
           return mapIntentRow(row, false);
         }
 
+        const activeTerminal = terminal as TerminalRow;
         if (offline) {
           const chargeCents = amountCents + tipCents;
           if (chargeCents > this.offlineLimitCents) {
@@ -1324,12 +1575,12 @@ export class PaymentsService {
             { status: "sent", at: nowIso },
             { status: "queued_offline", at: nowIso },
           ];
-          const row = await this.insertIntent(client, {
+          const inserted = await this.insertIntentOrGet(client, {
             id: intentId,
             tenantId: actor.tenantId,
             venueId,
             checkId: check.id,
-            terminalId: terminal.terminal_id,
+            terminalId: activeTerminal.terminal_id,
             idempotencyKey,
             requestHash,
             amountCents,
@@ -1342,9 +1593,17 @@ export class PaymentsService {
             manualReference: null,
             paymentId: null,
             statusHistory: history,
-            metadata: { mode: "offline_queue", terminalId: terminal.terminal_id },
+            metadata: {
+              mode: "offline_queue",
+              method: "terminal",
+              terminalId: activeTerminal.terminal_id,
+            },
             completedAt: null,
           });
+          if (inserted.duplicate) {
+            return mapIntentRow(inserted.row, true);
+          }
+          const row = inserted.row;
           await client.query(
             `insert into integration_job
                (id, tenant_id, venue_id, provider, job_type, aggregate_type, aggregate_id,
@@ -1357,7 +1616,7 @@ export class PaymentsService {
               venueId,
               intentId,
               `moneris.payment_forward:${intentId}`,
-              JSON.stringify({ intentId, terminalId: terminal.terminal_id }),
+              JSON.stringify({ intentId, terminalId: activeTerminal.terminal_id }),
               INTEGRATION_RETRY_POLICY.maxAttempts,
             ],
           );
@@ -1372,7 +1631,7 @@ export class PaymentsService {
               provider: PROVIDER,
               intentId,
               checkId: check.id,
-              terminalId: terminal.terminal_id,
+              terminalId: activeTerminal.terminal_id,
               amountCents,
               tipCents,
               chargeCents,
@@ -1385,12 +1644,12 @@ export class PaymentsService {
 
         const activeCredentials = credentials as { accessToken: string; storeId: string };
         const businessDate = serviceDateForInstant(new Date(), check.timezone);
-        await this.insertIntent(client, {
+        const inserted = await this.insertIntentOrGet(client, {
           id: intentId,
           tenantId: actor.tenantId,
           venueId,
           checkId: check.id,
-          terminalId: terminal.terminal_id,
+          terminalId: activeTerminal.terminal_id,
           idempotencyKey,
           requestHash,
           amountCents,
@@ -1403,21 +1662,28 @@ export class PaymentsService {
           manualReference: null,
           paymentId: null,
           statusHistory: [{ status: "sent", at: nowIso }],
-          metadata: { mode: "terminal", terminalId: terminal.terminal_id },
+          metadata: {
+            mode: "terminal",
+            method: "terminal",
+            terminalId: activeTerminal.terminal_id,
+          },
           completedAt: null,
         });
+        if (inserted.duplicate) {
+          return mapIntentRow(inserted.row, true);
+        }
         let chargeResult: MonerisChargeResult;
         try {
           chargeResult = await this.client.charge(activeCredentials.accessToken, {
             venueId,
             storeId: activeCredentials.storeId,
-            terminalId: terminal.terminal_id,
+            terminalId: activeTerminal.terminal_id,
             intentId,
             businessDate,
             amountCents,
             tipCents,
             idempotencyKey: `moneris.intent:${intentId}`,
-            sandboxOutcome: terminal.sandbox_outcome as MonerisTerminalOutcome,
+            sandboxOutcome: activeTerminal.sandbox_outcome as MonerisTerminalOutcome,
           });
         } catch (error) {
           if (error instanceof MonerisIntegrationError && error.retryable) {
@@ -1443,7 +1709,7 @@ export class PaymentsService {
                 venueId,
                 intentId,
                 `moneris.payment_forward:${intentId}`,
-                JSON.stringify({ intentId, terminalId: terminal.terminal_id }),
+                JSON.stringify({ intentId, terminalId: activeTerminal.terminal_id }),
                 INTEGRATION_RETRY_POLICY.maxAttempts,
               ],
             );
@@ -1458,7 +1724,7 @@ export class PaymentsService {
                 provider: PROVIDER,
                 intentId,
                 checkId: check.id,
-                terminalId: terminal.terminal_id,
+                terminalId: activeTerminal.terminal_id,
                 amountCents,
                 tipCents,
                 reason: error.code,
@@ -1499,6 +1765,7 @@ export class PaymentsService {
             failureMessage: null,
             paymentId,
             statusHistory: history,
+            metadata: { last4: chargeResult.last4 ?? null },
             completedAt,
           });
           await appendAudit(client, {
@@ -1510,15 +1777,17 @@ export class PaymentsService {
             entityId: intentId,
             after: {
               provider: PROVIDER,
+              method: "terminal",
               intentId,
               checkId: check.id,
               paymentId,
-              terminalId: terminal.terminal_id,
+              terminalId: activeTerminal.terminal_id,
               amountCents,
               tipCents,
               chargeCents: amountCents + tipCents,
               providerRef,
               authCode: chargeResult.authCode,
+              last4: chargeResult.last4 ?? null,
               mode: "terminal",
             },
             meta,
@@ -1551,7 +1820,7 @@ export class PaymentsService {
               provider: PROVIDER,
               intentId,
               checkId: check.id,
-              terminalId: terminal.terminal_id,
+              terminalId: activeTerminal.terminal_id,
               amountCents,
               tipCents,
               chargeCents: amountCents + tipCents,
@@ -1587,7 +1856,7 @@ export class PaymentsService {
             provider: PROVIDER,
             intentId,
             checkId: check.id,
-            terminalId: terminal.terminal_id,
+            terminalId: activeTerminal.terminal_id,
             amountCents,
             tipCents,
             providerRef: chargeResult.providerRef,
@@ -1595,6 +1864,130 @@ export class PaymentsService {
           meta,
         });
         return mapIntentRow(row, false);
+      },
+    );
+  }
+
+  async paymentContext(
+    actor: Actor,
+    venueId: string,
+    _query: PaymentContextQuery,
+    meta: RequestMeta,
+  ): Promise<PaymentContextDto> {
+    await this.policies.assertVenueAccess(actor, venueId, meta);
+    await this.policies.assert(actor, "take_payment", { readOnly: true }, meta, { venueId });
+    return this.database.withAppContext(
+      { tenantId: actor.tenantId, userId: actor.userId },
+      async (client) => {
+        const connection = await this.loadConnectionRow(client, venueId);
+        const connectionStatus = connection?.status ?? "disconnected";
+        const outage = connection ? isSimulatedOutage(connection.credentials_ref) : false;
+        const terminalsResult = await client.query<TerminalRow>(
+          `select * from payment_terminal
+           where venue_id = $1 and provider = 'moneris'
+           order by created_at asc, id asc`,
+          [venueId],
+        );
+        const terminals: TerminalDto[] = terminalsResult.rows
+          .filter((row) => row.status === "paired")
+          .map((row) => {
+            const effective: TerminalHealth =
+              connectionStatus !== "connected" || outage
+                ? "offline"
+                : row.sandbox_outcome === "offline" || row.health === "offline"
+                  ? "offline"
+                  : (row.health as TerminalHealth) || "healthy";
+            return mapTerminalRow(row, effective);
+          });
+        const state: PaymentContextDto["state"] =
+          connectionStatus === "reauth_required"
+            ? "reauth_required"
+            : connectionStatus === "connected"
+              ? "connected"
+              : "disconnected";
+        return {
+          venueId,
+          serverTime: new Date().toISOString(),
+          provider: "moneris",
+          mode: "sandbox",
+          state,
+          connected: connectionStatus === "connected",
+          reauthRequired: connectionStatus === "reauth_required",
+          terminals,
+          offlineLimitCents: this.offlineLimitCents,
+        };
+      },
+    );
+  }
+
+  async recordReceipt(
+    actor: Actor,
+    venueId: string,
+    intentId: string,
+    input: PaymentReceiptInput,
+    meta: RequestMeta,
+  ): Promise<PaymentIntentDto> {
+    await this.policies.assertVenueAccess(actor, venueId, meta);
+    await this.policies.assert(actor, "take_payment", {}, meta, {
+      venueId,
+      checkId: intentId,
+    });
+    return this.database.withAppContext(
+      { tenantId: actor.tenantId, userId: actor.userId },
+      async (client) => {
+        const result = await client.query<IntentRow>(
+          `select * from payment_intent
+           where id = $1 and venue_id = $2 and provider = 'moneris' limit 1 for update`,
+          [intentId, venueId],
+        );
+        const intent = result.rows[0];
+        if (!intent) {
+          throw new ProblemException("not_found", {
+            detail: "Payment intent not found.",
+            errors: [{ field: "id", code: "payment_intent_not_found", message: "Not found." }],
+          });
+        }
+        if (intent.status !== "approved") {
+          throw new ProblemException("conflict", {
+            detail: "Only approved payments can select a receipt option.",
+            errors: [
+              {
+                field: "id",
+                code: "payment_not_approved",
+                message: "Payment is not approved.",
+              },
+            ],
+          });
+        }
+        const metadata = {
+          ...parseJsonRecord(intent.metadata),
+          // Only the non-fiscal receipt channel is stored. Destinations are
+          // validated in transit and never persisted or audited.
+          receipt: { channel: input.channel },
+        };
+        const updated = await client.query<IntentRow>(
+          `update payment_intent
+           set metadata = $2::jsonb, updated_at = now()
+           where id = $1 returning *`,
+          [intentId, JSON.stringify(metadata)],
+        );
+        await appendAudit(client, {
+          tenantId: actor.tenantId,
+          venueId,
+          actorId: actor.userId,
+          action: "payment.receipt.selected",
+          entity: "payment_intent",
+          entityId: intentId,
+          after: {
+            provider: PROVIDER,
+            intentId,
+            checkId: intent.check_id,
+            channel: input.channel,
+            paymentId: intent.payment_id,
+          },
+          meta,
+        });
+        return mapIntentRow(updated.rows[0] as IntentRow, false);
       },
     );
   }
@@ -3183,6 +3576,24 @@ export class PaymentsService {
     return terminal;
   }
 
+  private async findPairedTerminal(
+    client: PoolClient,
+    venueId: string,
+    terminalId: string | undefined,
+  ): Promise<TerminalRow | null> {
+    const result = await client.query<TerminalRow>(
+      terminalId
+        ? `select * from payment_terminal
+           where venue_id = $1 and provider = 'moneris' and terminal_id = $2 and status = 'paired'
+           limit 1`
+        : `select * from payment_terminal
+           where venue_id = $1 and provider = 'moneris' and status = 'paired'
+           order by created_at asc, id asc limit 1`,
+      terminalId ? [venueId, terminalId] : [venueId],
+    );
+    return result.rows[0] ?? null;
+  }
+
   private async findTerminal(
     client: PoolClient,
     venueId: string,
@@ -3276,7 +3687,12 @@ export class PaymentsService {
     return result.rows[0] ?? null;
   }
 
-  private async insertIntent(
+  /**
+   * Reserves the idempotency key with an insert-before-side-effects pattern.
+   * Concurrent retries with the same key wait on the unique index, then
+   * receive the committed intent instead of charging or recording twice.
+   */
+  private async insertIntentOrGet(
     client: PoolClient,
     input: {
       id: string;
@@ -3299,7 +3715,7 @@ export class PaymentsService {
       metadata: Record<string, unknown>;
       completedAt: Date | null;
     },
-  ): Promise<IntentRow> {
+  ): Promise<{ row: IntentRow; duplicate: boolean }> {
     const result = await client.query<IntentRow>(
       `insert into payment_intent
          (id, tenant_id, venue_id, check_id, provider, terminal_id, idempotency_key, request_hash,
@@ -3307,6 +3723,7 @@ export class PaymentsService {
           manual_reference, payment_id, status_history, metadata, completed_at)
        values ($1, $2, $3, $4, 'moneris', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
                $17::jsonb, $18::jsonb, $19)
+       on conflict (venue_id, provider, idempotency_key) do nothing
        returning *`,
       [
         input.id,
@@ -3330,7 +3747,35 @@ export class PaymentsService {
         input.completedAt,
       ],
     );
-    return result.rows[0] as IntentRow;
+    const inserted = result.rows[0];
+    if (inserted) {
+      return { row: inserted, duplicate: false };
+    }
+    const existing = await client.query<IntentRow>(
+      `select * from payment_intent
+       where venue_id = $1 and provider = 'moneris' and idempotency_key = $2
+       limit 1`,
+      [input.venueId, input.idempotencyKey],
+    );
+    const row = existing.rows[0];
+    if (!row) {
+      throw new ProblemException("conflict", {
+        detail: "This payment request conflicted with another request.",
+      });
+    }
+    if (row.request_hash !== input.requestHash) {
+      throw new ProblemException("conflict", {
+        detail: "Idempotency-Key was already used with a different payment request.",
+        errors: [
+          {
+            field: "Idempotency-Key",
+            code: "idempotency_conflict",
+            message: "Idempotency-Key was already used with a different request body.",
+          },
+        ],
+      });
+    }
+    return { row, duplicate: true };
   }
 
   private async updateIntent(
@@ -3344,6 +3789,7 @@ export class PaymentsService {
       failureMessage?: string | null;
       paymentId?: string | null;
       statusHistory: PaymentIntentTimelineEntry[];
+      metadata?: Record<string, unknown>;
       completedAt?: Date | null;
     },
   ): Promise<IntentRow> {
@@ -3356,6 +3802,7 @@ export class PaymentsService {
            failure_message = $6,
            payment_id = coalesce($7, payment_id),
            status_history = $8::jsonb,
+           metadata = metadata || coalesce($10::jsonb, '{}'::jsonb),
            completed_at = $9,
            updated_at = now()
        where id = $1
@@ -3370,6 +3817,7 @@ export class PaymentsService {
         input.paymentId ?? null,
         JSON.stringify(input.statusHistory),
         input.completedAt ?? null,
+        input.metadata ? JSON.stringify(input.metadata) : null,
       ],
     );
     return result.rows[0] as IntentRow;

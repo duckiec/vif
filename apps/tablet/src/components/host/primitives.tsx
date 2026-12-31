@@ -140,6 +140,7 @@ export interface HostButtonProps {
   fullWidth?: boolean;
   icon?: IoniconName;
   selected?: boolean;
+  testID?: string;
 }
 
 export function HostButton({
@@ -151,6 +152,7 @@ export function HostButton({
   fullWidth = false,
   icon,
   selected = false,
+  testID,
 }: HostButtonProps) {
   const { colors } = usePreferences();
   const height = size === "lg" ? touch.primary : size === "sm" ? touch.minimum : touch.minimum;
@@ -186,6 +188,7 @@ export function HostButton({
             : colors.ink;
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled, selected: variant === "ghost" ? selected : undefined }}

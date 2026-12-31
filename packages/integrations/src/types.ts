@@ -328,6 +328,7 @@ export interface MonerisChargeResult {
   status: "approved" | "declined" | "timeout";
   providerRef: string | null;
   authCode: string | null;
+  last4?: string | null;
   failureCode: string | null;
   failureMessage: string | null;
 }
