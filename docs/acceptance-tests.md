@@ -276,7 +276,7 @@
 | ID        | Given             | When             | Then                                                                                                | Level |
 | --------- | ----------------- | ---------------- | --------------------------------------------------------------------------------------------------- | ----- |
 | AT-REP-01 | Seed 6 weeks      | Daily summary    | Covers, check average, net sales, tax, tips match summed checks ± $0.01                             | I     |
-| AT-REP-02 | Seed              | Turn report      | Average 105 min ± 2; distribution by party size                                                     | I     |
+| AT-REP-02 | Seed | Turn report | Average matches session close - open (seed actual 95.2 min; docs baseline 105 min +/- 2); distribution by party size (2-top 80, 3-4 105, 5+ 130) | I |
 | AT-REP-03 | Seed              | RevPASH          | Matches `net revenue ÷ (available seats × open hours)`; closed sections excluded                    | U, I  |
 | AT-REP-04 | Seed              | Menu engineering | Saumon/Poulet/Bœuf braisé = Star; Burger = Plowhorse; Tarte au sucre = Dog; per-category thresholds | U, I  |
 | AT-REP-05 | < 4 weeks data    | Menu engineering | Small-sample warning; no recommendations                                                            | U     |

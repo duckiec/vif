@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   availableSeatsFromFloors,
   buildCoversByHour,
+  buildMenuEngineering,
   buildSalesMix,
   buildServiceInsights,
   buildTurnDistribution,
@@ -12,8 +13,12 @@ import {
   computeDeltaValue,
   computeRateOrNull,
   computeRevPashCents,
+  computeRevPashFromSeatHoursCents,
   DASHBOARD_TARGETS,
+  listReportDates,
   previousComparableDateIso,
+  REPORT_EXPORT_TTL_SECONDS,
+  reportRangeDayCount,
   reportWindow,
   SERVICE_DAY_BOUNDARY_HOUR,
   type ServiceInsightInput,
@@ -436,5 +441,128 @@ describe("deterministic service insights", () => {
       waitlistConversionRate: 0.24,
       revPashCents: 2900,
     });
+  });
+});
+
+describe("reports v2 range and menu engineering rules", () => {
+  it("lists inclusive local dates and computes RevPASH from seat-hours", () => {
+    expect(reportRangeDayCount("2027-03-13", "2027-03-15")).toBe(3);
+    expect(reportRangeDayCount("2027-03-15", "2027-03-13")).toBeNull();
+    expect(reportRangeDayCount("2027-02-30", "2027-03-01")).toBeNull();
+    expect(listReportDates("2027-03-13", "2027-03-15")).toEqual([
+      "2027-03-13",
+      "2027-03-14",
+      "2027-03-15",
+    ]);
+    expect(listReportDates("2027-03-15", "2027-03-13")).toEqual([]);
+    expect(computeRevPashFromSeatHoursCents(514_080_00, 19_800)).toBe(2596);
+    expect(computeRevPashFromSeatHoursCents(1000, 0)).toBeNull();
+    expect(REPORT_EXPORT_TTL_SECONDS).toBe(900);
+  });
+
+  it("classifies seeded menu items per category with contribution-margin and popularity thresholds", () => {
+    const mains = [
+      ["saumon", "Saumon grillé", 3400, 1100, 1746],
+      ["burger", "Burger Maison Orme", 2400, 650, 1466],
+      ["poulet", "Poulet rôti", 3200, 900, 1310],
+      ["boeuf", "Bœuf braisé", 3600, 1300, 1012],
+      ["risotto", "Risotto aux champignons", 2800, 700, 721],
+      ["pates", "Pâtes fraîches", 2700, 600, 649],
+      ["canard", "Canard confit", 3500, 1150, 623],
+      ["truite", "Truite meunière", 3300, 1050, 326],
+      ["agneau", "Épaule d'agneau", 3800, 1400, 260],
+      ["curry", "Curry de légumes", 2600, 600, 239],
+      ["boudin", "Boudin noir", 2900, 850, 84],
+      ["fletan", "Flétan du Groenland", 3900, 1500, 71],
+    ] as const;
+    const desserts = [
+      ["brulee", "Crème brûlée", 1100, 320, 197],
+      ["gateau", "Gâteau au chocolat", 1300, 400, 191],
+      ["pudding", "Pudding chômeur", 1200, 380, 160],
+      ["sorbet", "Sorbet du jour", 900, 200, 116],
+      ["fromages", "Assiette de fromages", 1600, 650, 114],
+      ["tarte", "Tarte au sucre", 1200, 450, 49],
+    ] as const;
+    const toInput =
+      (categoryId: string, categoryNameFr: string, categoryNameEn: string) =>
+      (entry: readonly [string, string, number, number, number]) => ({
+        id: entry[0],
+        categoryId,
+        categoryNameFr,
+        categoryNameEn,
+        nameFr: entry[1],
+        nameEn: entry[1],
+        priceCents: entry[2],
+        costCents: entry[3],
+        qtySold: entry[4],
+        revenueCents: entry[2] * entry[4],
+      });
+    const result = buildMenuEngineering([
+      ...mains.map(toInput("mains", "Plats principaux", "Mains")),
+      ...desserts.map(toInput("desserts", "Desserts", "Desserts")),
+    ]);
+    expect(result.smallSample).toBe(false);
+    expect(result.categories.map((category) => category.categoryId)).toEqual(["mains", "desserts"]);
+    const mainCategory = result.categories[0];
+    expect(mainCategory?.itemCount).toBe(12);
+    expect(mainCategory?.popularityThresholdShare).toBe(0.0583);
+    expect(mainCategory?.avgCmCents).toBeCloseTo(2191.7, 1);
+    const classOf = (categoryId: string, itemId: string) =>
+      result.categories
+        .find((category) => category.categoryId === categoryId)
+        ?.items.find((item) => item.id === itemId)?.classification;
+    expect(classOf("mains", "saumon")).toBe("star");
+    expect(classOf("mains", "poulet")).toBe("star");
+    expect(classOf("mains", "boeuf")).toBe("star");
+    expect(classOf("mains", "burger")).toBe("plowhorse");
+    expect(classOf("desserts", "tarte")).toBe("dog");
+    expect(classOf("desserts", "brulee")).toBe("plowhorse");
+    expect(result.recommendations.length).toBeGreaterThan(0);
+    expect(result.recommendations.find((entry) => entry.itemId === "burger")).toMatchObject({
+      classification: "plowhorse",
+      action: "reprice",
+    });
+    expect(result.recommendations.find((entry) => entry.itemId === "tarte")).toMatchObject({
+      classification: "dog",
+      action: "remove",
+    });
+  });
+
+  it("withholds recommendations when the range is under four weeks", () => {
+    const result = buildMenuEngineering(
+      [
+        {
+          id: "item_a",
+          categoryId: "cat_a",
+          categoryNameFr: "Plats",
+          categoryNameEn: "Mains",
+          nameFr: "Plat A",
+          nameEn: "Dish A",
+          priceCents: 2000,
+          costCents: 500,
+          qtySold: 40,
+          revenueCents: 80000,
+        },
+        {
+          id: "item_b",
+          categoryId: "cat_a",
+          categoryNameFr: "Plats",
+          categoryNameEn: "Mains",
+          nameFr: "Plat B",
+          nameEn: "Dish B",
+          priceCents: 1800,
+          costCents: 900,
+          qtySold: 5,
+          revenueCents: 9000,
+        },
+      ],
+      { smallSample: true },
+    );
+    expect(result.smallSample).toBe(true);
+    expect(result.recommendations).toEqual([]);
+    expect(result.categories[0]?.items.every((item) => item.recommendation === null)).toBe(true);
+    expect(result.categories[0]?.items.find((item) => item.id === "item_a")?.classification).toBe(
+      "star",
+    );
   });
 });

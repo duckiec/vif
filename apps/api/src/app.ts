@@ -22,7 +22,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<NestFas
   const telemetry = createTelemetry(config.observability);
   const errorReporter = createErrorReporter(config.observability);
 
-  const adapter = new FastifyAdapter({ logger: false });
+  const adapter = new FastifyAdapter({ logger: false, routerOptions: { maxParamLength: 1024 } });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     logger: new PinoNestLogger(logger),
   });

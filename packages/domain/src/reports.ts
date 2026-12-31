@@ -626,3 +626,263 @@ export function buildServiceInsights(input: ServiceInsightInput): ServiceInsight
   }
   return picked.map((candidate) => candidate.insight);
 }
+
+/** Inclusive YYYY-MM-DD range length (days) or null when invalid/reversed. */
+export function reportRangeDayCount(from: string, to: string): number | null {
+  if (!isValidDateIso(from) || !isValidDateIso(to) || from > to) {
+    return null;
+  }
+  const start = Date.parse(`${from}T00:00:00.000Z`);
+  const end = Date.parse(`${to}T00:00:00.000Z`);
+  return Math.round((end - start) / 86_400_000) + 1;
+}
+
+/** Every ISO calendar date from `from` through `to`, inclusive. Empty when invalid or reversed. */
+export function listReportDates(from: string, to: string): string[] {
+  const count = reportRangeDayCount(from, to);
+  if (count === null || count <= 0) {
+    return [];
+  }
+  return Array.from({ length: count }, (_, index) => addDaysIso(from, index));
+}
+
+/** RevPASH over an already-multiplied seat-hour denominator (multi-day ranges). */
+export function computeRevPashFromSeatHoursCents(
+  netSalesCents: number,
+  seatHours: number,
+): number | null {
+  if (seatHours <= 0) {
+    return null;
+  }
+  return Math.round(netSalesCents / seatHours);
+}
+
+export const REPORT_EXPORT_TTL_SECONDS = 15 * 60;
+export const REPORT_RANGE_DEFAULT_DAYS = 28;
+export const REPORT_RANGE_MAX_DAYS = 366;
+export const MENU_ENGINEERING_SMALL_SAMPLE_DAYS = 28;
+export const MENU_ENGINEERING_POPULARITY_FACTOR = 0.7;
+
+export type MenuEngineeringClass = "star" | "plowhorse" | "puzzle" | "dog";
+export type MenuEngineeringAction = "protect" | "reprice" | "promote" | "remove";
+
+export interface MenuEngineeringInputItem {
+  id: string;
+  categoryId: string;
+  categoryNameFr: string;
+  categoryNameEn: string;
+  nameFr: string;
+  nameEn: string;
+  priceCents: number;
+  costCents: number;
+  qtySold: number;
+  revenueCents: number;
+}
+
+export interface MenuEngineeringItemResult extends MenuEngineeringInputItem {
+  cmCents: number;
+  cmPercent: number;
+  marginCents: number;
+  popularityShare: number;
+  popularityThresholdShare: number;
+  popularityAboveThreshold: boolean;
+  marginAboveAverage: boolean;
+  classification: MenuEngineeringClass;
+  recommendation: MenuEngineeringAction | null;
+}
+
+export interface MenuEngineeringCategoryResult {
+  categoryId: string;
+  nameFr: string;
+  nameEn: string;
+  itemCount: number;
+  totalQty: number;
+  totalRevenueCents: number;
+  totalMarginCents: number;
+  averageQty: number;
+  popularityThresholdQty: number;
+  popularityThresholdShare: number;
+  avgCmCents: number;
+  items: MenuEngineeringItemResult[];
+}
+
+export interface MenuEngineeringRecommendation {
+  itemId: string;
+  categoryId: string;
+  categoryNameFr: string;
+  categoryNameEn: string;
+  nameFr: string;
+  nameEn: string;
+  classification: MenuEngineeringClass;
+  action: MenuEngineeringAction;
+}
+
+export interface MenuEngineeringResult {
+  smallSample: boolean;
+  categories: MenuEngineeringCategoryResult[];
+  totals: {
+    itemCount: number;
+    qtySold: number;
+    revenueCents: number;
+    marginCents: number;
+  };
+  recommendations: MenuEngineeringRecommendation[];
+}
+
+const MENU_ENGINEERING_ACTIONS: Record<MenuEngineeringClass, MenuEngineeringAction> = {
+  star: "protect",
+  plowhorse: "reprice",
+  puzzle: "promote",
+  dog: "remove",
+};
+
+const MENU_ENGINEERING_CLASS_ORDER: Record<MenuEngineeringClass, number> = {
+  star: 0,
+  plowhorse: 1,
+  puzzle: 2,
+  dog: 3,
+};
+
+/**
+ * Menu engineering matrix (PLAN 6.9 BR-RP-04): contribution margin is price
+ * minus recipe cost, popularity is units sold, and both thresholds are
+ * calculated per category - popular if quantity >= 70 % of the category
+ * average, high margin if unit contribution margin >= the category average.
+ * Under four weeks of data the matrix is still calculated but recommendations
+ * are withheld (AT-REP-05).
+ */
+export function buildMenuEngineering(
+  sourceItems: ReadonlyArray<MenuEngineeringInputItem>,
+  options: { smallSample?: boolean; maxRecommendationsPerClass?: number } = {},
+): MenuEngineeringResult {
+  const smallSample = options.smallSample === true;
+  const maxPerClass = Math.max(0, options.maxRecommendationsPerClass ?? 5);
+  const byCategory = new Map<string, MenuEngineeringInputItem[]>();
+  for (const item of sourceItems) {
+    if (item.qtySold <= 0) {
+      continue;
+    }
+    const list = byCategory.get(item.categoryId) ?? [];
+    list.push(item);
+    byCategory.set(item.categoryId, list);
+  }
+
+  const categories: MenuEngineeringCategoryResult[] = [];
+  for (const group of byCategory.values()) {
+    const first = group[0];
+    if (!first) {
+      continue;
+    }
+    const itemCount = group.length;
+    const totalQty = group.reduce((sum, item) => sum + item.qtySold, 0);
+    const totalRevenueCents = group.reduce((sum, item) => sum + item.revenueCents, 0);
+    const cmValues = group.map((item) => item.priceCents - item.costCents);
+    const totalCmCents = cmValues.reduce((sum, cm) => sum + cm, 0);
+    const avgCmRaw = totalCmCents / itemCount;
+    const avgQtyRaw = totalQty / itemCount;
+    const thresholdQtyRaw = MENU_ENGINEERING_POPULARITY_FACTOR * avgQtyRaw;
+    const thresholdShareRaw = MENU_ENGINEERING_POPULARITY_FACTOR / itemCount;
+    let totalMarginCents = 0;
+
+    const items: MenuEngineeringItemResult[] = group.map((item, index) => {
+      const cmCents = cmValues[index] ?? item.priceCents - item.costCents;
+      const rise = 1e-9;
+      const highPopularity = item.qtySold + rise >= thresholdQtyRaw;
+      const highMargin = cmCents + rise >= avgCmRaw;
+      const classification: MenuEngineeringClass =
+        highPopularity && highMargin
+          ? "star"
+          : highPopularity && !highMargin
+            ? "plowhorse"
+            : !highPopularity && highMargin
+              ? "puzzle"
+              : "dog";
+      const marginCents = item.qtySold * cmCents;
+      totalMarginCents += marginCents;
+      return {
+        ...item,
+        cmCents,
+        cmPercent: item.priceCents > 0 ? round1((cmCents / item.priceCents) * 100) : 0,
+        marginCents,
+        popularityShare: totalQty > 0 ? round4(item.qtySold / totalQty) : 0,
+        popularityThresholdShare: round4(thresholdShareRaw),
+        popularityAboveThreshold: highPopularity,
+        marginAboveAverage: highMargin,
+        classification,
+        recommendation: smallSample ? null : MENU_ENGINEERING_ACTIONS[classification],
+      };
+    });
+
+    items.sort(
+      (a, b) =>
+        MENU_ENGINEERING_CLASS_ORDER[a.classification] -
+          MENU_ENGINEERING_CLASS_ORDER[b.classification] ||
+        b.marginCents - a.marginCents ||
+        a.nameFr.localeCompare(b.nameFr, "fr-CA"),
+    );
+
+    categories.push({
+      categoryId: first.categoryId,
+      nameFr: first.categoryNameFr,
+      nameEn: first.categoryNameEn,
+      itemCount,
+      totalQty,
+      totalRevenueCents,
+      totalMarginCents,
+      averageQty: round4(avgQtyRaw),
+      popularityThresholdQty: round1(thresholdQtyRaw),
+      popularityThresholdShare: round4(thresholdShareRaw),
+      avgCmCents: round1(avgCmRaw),
+      items,
+    });
+  }
+
+  categories.sort(
+    (a, b) =>
+      b.totalRevenueCents - a.totalRevenueCents || a.nameFr.localeCompare(b.nameFr, "fr-CA"),
+  );
+
+  const allItems = categories.flatMap((category) => category.items);
+  const recommendations: MenuEngineeringRecommendation[] = [];
+  if (!smallSample && maxPerClass > 0) {
+    for (const classification of ["star", "plowhorse", "puzzle", "dog"] as const) {
+      const pool = allItems.filter((item) => item.classification === classification);
+      pool.sort((a, b) => {
+        if (classification === "dog") {
+          return a.qtySold - b.qtySold || a.marginCents - b.marginCents;
+        }
+        if (classification === "puzzle") {
+          return b.marginCents - a.marginCents;
+        }
+        if (classification === "plowhorse") {
+          return b.qtySold - a.qtySold;
+        }
+        return b.revenueCents - a.revenueCents;
+      });
+      for (const item of pool.slice(0, maxPerClass)) {
+        recommendations.push({
+          itemId: item.id,
+          categoryId: item.categoryId,
+          categoryNameFr: item.categoryNameFr,
+          categoryNameEn: item.categoryNameEn,
+          nameFr: item.nameFr,
+          nameEn: item.nameEn,
+          classification,
+          action: MENU_ENGINEERING_ACTIONS[classification],
+        });
+      }
+    }
+  }
+
+  return {
+    smallSample,
+    categories,
+    totals: {
+      itemCount: allItems.length,
+      qtySold: allItems.reduce((sum, item) => sum + item.qtySold, 0),
+      revenueCents: allItems.reduce((sum, item) => sum + item.revenueCents, 0),
+      marginCents: allItems.reduce((sum, item) => sum + item.marginCents, 0),
+    },
+    recommendations,
+  };
+}

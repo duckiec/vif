@@ -629,7 +629,8 @@ describe("STEP-004 app shells and i18n", () => {
     expect(manifest.scripts.start).toContain("next start");
 
     const reportsPage = read("apps/web/src/app/(manager)/reports/page.tsx");
-    expect(reportsPage).toContain("PlaceholderPage");
+    expect(reportsPage).toContain("ReportsWorkspace");
+    expect(reportsPage).not.toContain("PlaceholderPage");
     expect(reportsPage).toContain("getTranslations");
     const settingsPage = read("apps/web/src/app/(manager)/settings/page.tsx");
     expect(settingsPage).toContain("LightspeedPanel");
@@ -6161,5 +6162,321 @@ describe("STEP-023 Moneris integration", () => {
       expect(docs, contract).toContain(contract);
     }
     expect(read("README.md")).toContain("docs/payments.md");
+  });
+});
+
+describe("STEP-025 reports v2", () => {
+  it("ships range report rules, menu engineering, signed exports, web workspace, proxies, and tests", () => {
+    for (const file of [
+      "packages/domain/src/reports.ts",
+      "packages/domain/src/reports.test.ts",
+      "apps/api/src/reports/reports.ts",
+      "apps/api/src/reports/report-documents.ts",
+      "apps/api/src/reports/export-token.ts",
+      "apps/api/src/reports/export-token.test.ts",
+      "apps/api/src/reports/reports.service.ts",
+      "apps/api/src/reports/reports-v2.service.ts",
+      "apps/api/src/reports/reports.controller.ts",
+      "apps/api/src/reports/public-report-exports.controller.ts",
+      "apps/api/src/reports/reports.module.ts",
+      "apps/web/src/features/reports/types.ts",
+      "apps/web/src/features/reports/model.ts",
+      "apps/web/src/features/reports/model.test.ts",
+      "apps/web/src/components/reports/reports-workspace.tsx",
+      "apps/web/src/components/reports/reports-charts.tsx",
+      "apps/web/src/app/(manager)/reports/page.tsx",
+      "apps/web/src/app/(manager)/reports/loading.tsx",
+      "apps/web/src/app/api/venues/[venueId]/reports/[report]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/reports/[report]/export/route.ts",
+      "apps/web/src/app/api/reports/exports/[token]/route.ts",
+      "tests/integration/reports-v2.test.mjs",
+      "tests/e2e/reports.spec.ts",
+      "docs/reports.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const domain = read("packages/domain/src/reports.ts");
+    for (const contract of [
+      "REPORT_EXPORT_TTL_SECONDS = 15 * 60",
+      "REPORT_RANGE_DEFAULT_DAYS = 28",
+      "MENU_ENGINEERING_SMALL_SAMPLE_DAYS = 28",
+      "MENU_ENGINEERING_POPULARITY_FACTOR = 0.7",
+      "buildMenuEngineering",
+      "reportRangeDayCount",
+      "listReportDates",
+      "computeRevPashFromSeatHoursCents",
+      "classification: MenuEngineeringClass",
+      "smallSample ? null : MENU_ENGINEERING_ACTIONS[classification]",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+
+    const documents = read("apps/api/src/reports/report-documents.ts");
+    for (const contract of [
+      '"sales"',
+      '"revpash"',
+      '"turns"',
+      '"sales-mix"',
+      '"menu-engineering"',
+      '"voids"',
+      '"discounts"',
+      '"server-performance"',
+      '"waitlist"',
+      '"86-impact"',
+      '"tax"',
+      '"tips"',
+      "smallSample",
+      "matrix",
+    ]) {
+      expect(documents, contract).toContain(contract);
+    }
+
+    const exportToken = read("apps/api/src/reports/export-token.ts");
+    for (const contract of [
+      'typ: "report_export"',
+      "createReportExportToken",
+      "verifyReportExportToken",
+      "timingSafeEqual",
+      "REPORT_EXPORT_TTL_SECONDS",
+      "vif-report-export-v1",
+    ]) {
+      expect(exportToken, contract).toContain(contract);
+    }
+
+    const service = read("apps/api/src/reports/reports-v2.service.ts");
+    for (const contract of [
+      "async getReport",
+      "async createExport",
+      "async downloadExport",
+      "buildMenuEngineering",
+      "buildWaitlistFunnel",
+      "buildSalesMix",
+      "computeRevPashFromSeatHoursCents",
+      "serviceDateSql",
+      "serviceTimeSql",
+      "menu-engineering",
+      "server-performance",
+      "86-impact",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    for (const contract of [
+      "exportFilename",
+      "vif-report-",
+      "estimatedLostRevenue",
+      "popularityThresholdShare",
+      "taxableBase",
+      "noShowRate",
+      "waitlistConversion",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+
+    const controller = read("apps/api/src/reports/reports.controller.ts");
+    for (const contract of [
+      '@Get(":venueId/reports/:report")',
+      '@Post(":venueId/reports/:report/export")',
+      "reportQuerySchema",
+      "reportExportSchema",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const publicController = read("apps/api/src/reports/public-report-exports.controller.ts");
+    for (const contract of [
+      '@Controller("v1/reports/exports")',
+      '@Get(":token")',
+      "x-export-expires-at",
+      "no-store",
+    ]) {
+      expect(publicController, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/reports/reports.module.ts")).toContain(
+      "PublicReportExportsController",
+    );
+    expect(read("apps/api/src/reports/reports.module.ts")).toContain("ReportsV2Service");
+    expect(read("apps/api/src/app.ts")).toContain("maxParamLength: 1024");
+
+    const workspace = read("apps/web/src/components/reports/reports-workspace.tsx");
+    for (const contract of [
+      "export function ReportsWorkspace",
+      "export function ReportsReserved",
+      "lg:w-60",
+      'data-testid="reports-export"',
+      'data-testid="reports-export-locked"',
+      'data-testid="reports-export-status"',
+      'data-testid="report-definition"',
+      'data-testid="report-meta"',
+      'data-testid="report-generated-at"',
+      'data-testid="report-small-sample"',
+      'data-testid="report-empty"',
+      'data-testid="report-kpis"',
+      "report-kpi-info-",
+      "recommendationActionKey",
+      "reports-range-invalid",
+      "data-hydrated",
+      "history.replaceState",
+    ]) {
+      expect(workspace, contract).toContain(contract);
+    }
+    const charts = read("apps/web/src/components/reports/reports-charts.tsx");
+    for (const contract of [
+      "export function ReportCharts",
+      "ReportDataTable",
+      "ariaSummary",
+      "table-toggle",
+      "QuadrantChart",
+      "matrixPointPosition",
+      "MatrixShape",
+      "menu-matrix-category",
+      "aria-pressed",
+      "viewTable",
+      "viewChart",
+    ]) {
+      expect(charts, contract).toContain(contract);
+    }
+    const page = read("apps/web/src/app/(manager)/reports/page.tsx");
+    expect(page).toContain("ReportsWorkspace");
+    expect(page).not.toContain("PlaceholderPage");
+    const model = read("apps/web/src/features/reports/model.ts");
+    for (const contract of [
+      "parseReportFilters",
+      "reportsPageHref",
+      "reportApiPath",
+      "reportExportApiPath",
+      "reportExportDownloadPath",
+      "formatReportCell",
+      "matrixPointPosition",
+      "reportHasSmallSampleWarning",
+      "REPORT_NAV_KEYS",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    for (const file of [
+      "apps/web/src/app/api/venues/[venueId]/reports/[report]/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/reports/[report]/export/route.ts",
+      "apps/web/src/app/api/reports/exports/[token]/route.ts",
+    ]) {
+      expect(read(file), file).toContain("proxyApiRequest");
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "reports: {",
+      "title:",
+      "subtitle:",
+      "filtersLabel:",
+      "fromLabel:",
+      "toLabel:",
+      "rangeInvalid:",
+      "serviceLabel:",
+      "exportCsv:",
+      "exportLocked:",
+      "exportLockedHint:",
+      "exportReady:",
+      "exportError:",
+      "permissionTitle:",
+      "permissionBody:",
+      "loadErrorTitle:",
+      "loadErrorBody:",
+      "retry:",
+      "offlineBanner:",
+      "navLabel:",
+      "reportSales:",
+      "reportRevpash:",
+      "reportTurns:",
+      "reportSalesMix:",
+      "reportMenuEngineering:",
+      "reportVoids:",
+      "reportDiscounts:",
+      "reportServerPerformance:",
+      "reportWaitlist:",
+      "reportImpact86:",
+      "reportTax:",
+      "reportTips:",
+      "definitionLabel:",
+      "venueLabel:",
+      "rangeLabel:",
+      "rangeValue:",
+      "generatedAtLabel:",
+      "generatedAt:",
+      "boundaryNote:",
+      "formulaLabel:",
+      "smallSampleTitle:",
+      "smallSampleBody:",
+      "emptyTitle:",
+      "emptyBody:",
+      "kpiInfoLabel:",
+      "viewTable:",
+      "viewChart:",
+      "tableTotal:",
+      "recommendationsTitle:",
+      "recommendationProtect:",
+      "recommendationReprice:",
+      "recommendationPromote:",
+      "recommendationRemove:",
+      "classStar:",
+      "classPlowhorse:",
+      "classPuzzle:",
+      "classDog:",
+      "matrixCategoryLabel:",
+      "matrixAxisX:",
+      "matrixAxisY:",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(key);
+      expect(en, `en ${key}`).toContain(key);
+    }
+
+    const integration = read("tests/integration/reports-v2.test.mjs");
+    for (const contract of [
+      "AT-REP-01",
+      "AT-REP-02",
+      "AT-REP-03",
+      "AT-REP-04",
+      "AT-REP-05",
+      "AT-REP-06",
+      "AT-REP-07",
+      "AT-REP-08",
+      "AT-REP-09",
+      "AT-REP-10",
+      "AT-REP-13",
+      "menu-engineering",
+      "vif-report-",
+      "p95",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/reports.spec.ts");
+    for (const contract of [
+      "AT-REP-05",
+      "AT-REP-08",
+      "AT-REP-11",
+      "menu-matrix-category",
+      "reports-export-status",
+      "report-kpi-info",
+      "reports-range-invalid",
+      "reports-permission",
+      "data-hydrated",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+    const docs = read("docs/reports.md");
+    for (const contract of [
+      "STEP-025",
+      "No migration",
+      "15 minutes",
+      "report_export",
+      "POST /v1/venues/:venueId/reports/:report/export",
+      "GET /v1/reports/exports/:token",
+      "menu-engineering",
+      "RevPASH",
+      "AT-REP-01",
+      "pnpm test -- reports",
+      "pnpm test:e2e -- reports",
+    ]) {
+      expect(docs, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/reports.md");
   });
 });

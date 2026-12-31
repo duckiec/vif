@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-024` complete (2026-12-30).
+> **Status:** In progress - `STEP-001` through `STEP-025` complete (2026-12-30).
 > **Current milestone:** M3 - Integrations & Payments.
-> **CURRENT STEP:** `STEP-025 - Reports v2` (`TODO`).
+> **CURRENT STEP:** `STEP-026 - QuickBooks and daily close` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M3 - Integrations & Payments        |
-| Completed  | `STEP-001`-`STEP-024` (2026-12-30) |
-| Current    | `STEP-025`                          |
+| Completed  | `STEP-001`-`STEP-025` (2026-12-30) |
+| Current    | `STEP-026`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1374,7 +1374,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 022 | Lightspeed integration            | M3        |    9 |   3d | 012, 020      | `DONE`        | 2026-12-30 |
 | 023 | Moneris integration               | M3        |   10 |   3d | 020           | `DONE`        | 2026-12-30 |
 | 024 | Payment and check presentment     | M3        |   10 |   2d | 016, 023      | `DONE`        | 2026-12-30 |
-| 025 | Reports v2                        | M3        |   11 |   2d | 016, 022      | `TODO`        | —          |
+| 025 | Reports v2                        | M3        |   11 |   2d | 016, 022      | `DONE`        | 2026-12-30 |
 | 026 | QuickBooks and daily close        | M3        |   11 |   2d | 024, 025      | `TODO`        | —          |
 | 027 | Notifications                     | M3        |   11 |   1d | 010, 011      | `TODO`        | —          |
 | 028 | Training mode and demo data       | M4        |   12 |   1d | 026, 027      | `TODO`        | —          |
@@ -2093,7 +2093,7 @@ pnpm test:e2e -- pay-split
 
 #### STEP-025 - Reports v2
 
-- **Milestone:** M3 · **Week:** 11 · **Estimate:** 2 days · **Depends on:** 016, 022 · **Status:** `TODO`
+- **Milestone:** M3 · **Week:** 11 · **Estimate:** 2 days · **Depends on:** 016, 022 · **Status:** `DONE` · **Started:** 2026-12-30 · **Completed:** 2026-12-30
 
 **Objective:** Give managers the reports they need to run the room and the menu.
 
@@ -2101,11 +2101,11 @@ pnpm test:e2e -- pay-split
 
 **Acceptance criteria:**
 
-- [ ] Reports match POS within 1%.
-- [ ] Menu engineering matrix correct.
-- [ ] Export works.
-- [ ] Charts accessible.
-- [ ] Queries p95 under 1 second per venue.
+- [x] Reports match POS within 1%.
+- [x] Menu engineering matrix correct.
+- [x] Export works.
+- [x] Charts accessible.
+- [x] Queries p95 under 1 second per venue.
 
 **Verification:**
 
@@ -2113,6 +2113,8 @@ pnpm test:e2e -- pay-split
 pnpm test -- reports
 pnpm test:e2e -- reports
 ```
+
+**Completed (2026-12-30):** No migration is required: STEP-025 reads the existing reporting tables (63 tables through `0013_moneris_integration.sql`) with sequential SQL on the request transaction client. `@vif/domain` extends `reports.ts` with `reportRangeDayCount`/`listReportDates`, `computeRevPashFromSeatHoursCents`, 15-minute export TTL and 28-day default/small-sample constants, and `buildMenuEngineering`: contribution margin = price − cost, popularity = qty sold, per-category thresholds (quantity ≥ 70% of category average, unit margin ≥ category average), Star/Plowhorse/Puzzle/Dog classification, per-class deterministic recommendations, and no recommendations under 28 days. `ReportsV2Service` exposes 12 range reports (`sales`, `revpash`, `turns`, `sales-mix`, `menu-engineering`, `voids`, `discounts`, `server-performance`, `waitlist`, `86-impact`, `tax`, `tips`) at `GET /v1/venues/:venueId/reports/:report` (`from`, `to`, `service=all|dinner|brunch`, inclusive 04:00 venue-timezone service days with DST-safe bounds, 28-day default ending at the latest closed service, 366-day max), returning bilingual definitions/formulas, venue/range/generated-at, KPI cards, charts with table fallbacks and aria summaries, sections, explicit empty state, and the menu engineering matrix. `POST /v1/venues/:venueId/reports/:report/export` (with `export_reports`) issues a stateless HMAC-SHA-256 signed token (15 minutes, 900 s) served by public `GET /v1/reports/exports/:token` with `text/csv`, `attachment`, `no-store`, `x-export-expires-at`; CSV is built from the same report data as JSON and tampered/expired links return 404. Auth/venue access/RLS and RBAC are enforced on every route; Fastify now allows 1024-character path params for signed tokens. The manager `/reports` route replaces the placeholder with `ReportsWorkspace`: sticky header + primary export action, date-range/service filter bar, 240 px report nav, visible report definition/venue/range/generated-at, 44 px KPI info tooltips with definitions/formulas, menu engineering quadrant chart (category selector, four distinct shapes + legend, threshold lines, table toggle) + matrix/threshold tables + recommendations + small-sample warning, accessible bar/hbar/funnel charts with table toggles and aria summaries, signed-export download via same-origin proxy with 15-minute expiry announcement, loading skeleton, error/retry, offline read-only, invalid-range alert, empty state, host locked-export tooltip, and server permission denial; FR/EN `reports.*` catalogs stay in parity with no hard-coded JSX copy. Tests: `packages/domain/src/reports.test.ts` (21), `apps/web/src/features/reports/model.test.ts` (5), `apps/api/src/reports/export-token.test.ts` (2), `tests/integration/reports-v2.test.mjs` (10 API tests covering AT-REP-01..13 with seeded checks/menu/waitlist/void reconciliations, DST, signed exports for every report, and p95 < 1 s), `tests/e2e/reports.spec.ts` (3 browser tests covering the workspace, definitions/tooltips, charts/tables, quadrant, recommendations, signed download, small-sample, empty, all 12 reports, 390/1024 reflow, range validation, error/retry, offline, host lock + server denial), and STEP-025 smoke contracts.
 
 ---
 

@@ -68,6 +68,14 @@ export interface DashboardSummary {
     netSalesCents: number;
     netSalesPreviousCents: number | null;
     netSalesDeltaPct: number | null;
+    subtotalCents: number;
+    discountsCents: number;
+    gstCents: number;
+    qstCents: number;
+    taxCents: number;
+    tipsCents: number;
+    serviceChargeCents: number;
+    totalCents: number;
     hoursOpen: number;
     availableSeats: number;
     seatHours: number;
@@ -127,6 +135,14 @@ interface CoreMetrics {
   openSessions: number;
   netSalesCents: number;
   checksCount: number;
+  subtotalCents: number;
+  discountsCents: number;
+  gstCents: number;
+  qstCents: number;
+  taxCents: number;
+  tipsCents: number;
+  serviceChargeCents: number;
+  totalCents: number;
   availableSeats: number;
 }
 
@@ -324,9 +340,28 @@ export class ReportsService {
        where venue_id = $1 and opened_at >= $2 and opened_at < $3`,
       [venueId, window.start, window.end],
     );
-    const sales = await client.query<{ net_cents: number; checks: number }>(
+    const sales = await client.query<{
+      net_cents: number;
+      checks: number;
+      subtotal_cents: number;
+      discount_cents: number;
+      gst_cents: number;
+      qst_cents: number;
+      tax_cents: number;
+      tip_cents: number;
+      service_charge_cents: number;
+      total_cents: number;
+    }>(
       `select coalesce(sum((c.subtotal_cents - c.discount_cents)::float8), 0)::float8 as net_cents,
-              count(*)::int as checks
+              count(*)::int as checks,
+              coalesce(sum(c.subtotal_cents), 0)::float8 as subtotal_cents,
+              coalesce(sum(c.discount_cents), 0)::float8 as discount_cents,
+              coalesce(sum(c.gst_cents), 0)::float8 as gst_cents,
+              coalesce(sum(c.qst_cents), 0)::float8 as qst_cents,
+              coalesce(sum(c.tax_cents), 0)::float8 as tax_cents,
+              coalesce(sum(c.tip_cents), 0)::float8 as tip_cents,
+              coalesce(sum(c.service_charge_cents), 0)::float8 as service_charge_cents,
+              coalesce(sum(c.total_cents), 0)::float8 as total_cents
        from table_session s
        join "order" o on o.table_session_id = s.id
        join "check" c on c.order_id = o.id
@@ -355,6 +390,14 @@ export class ReportsService {
       openSessions: Number(sessionRow?.open_sessions ?? 0),
       netSalesCents: Math.round(Number(salesRow?.net_cents ?? 0)),
       checksCount: Number(salesRow?.checks ?? 0),
+      subtotalCents: Math.round(Number(salesRow?.subtotal_cents ?? 0)),
+      discountsCents: Math.round(Number(salesRow?.discount_cents ?? 0)),
+      gstCents: Math.round(Number(salesRow?.gst_cents ?? 0)),
+      qstCents: Math.round(Number(salesRow?.qst_cents ?? 0)),
+      taxCents: Math.round(Number(salesRow?.tax_cents ?? 0)),
+      tipsCents: Math.round(Number(salesRow?.tip_cents ?? 0)),
+      serviceChargeCents: Math.round(Number(salesRow?.service_charge_cents ?? 0)),
+      totalCents: Math.round(Number(salesRow?.total_cents ?? 0)),
       availableSeats: availableSeatsFromFloors(
         floors.rows.map((row) => ({ name: row.name, seats: Number(row.seats) })),
         date,
@@ -682,6 +725,14 @@ export class ReportsService {
         netSalesCents,
         netSalesPreviousCents: previousNet,
         netSalesDeltaPct: computeDeltaPct(netSalesCents, previousNet),
+        subtotalCents: core.subtotalCents,
+        discountsCents: core.discountsCents,
+        gstCents: core.gstCents,
+        qstCents: core.qstCents,
+        taxCents: core.taxCents,
+        tipsCents: core.tipsCents,
+        serviceChargeCents: core.serviceChargeCents,
+        totalCents: core.totalCents,
         hoursOpen: window.hoursOpen,
         availableSeats: core.availableSeats,
         seatHours: core.availableSeats * window.hoursOpen,
@@ -894,6 +945,14 @@ function emptyKpis(): DashboardSummary["kpis"] {
     netSalesCents: 0,
     netSalesPreviousCents: null,
     netSalesDeltaPct: null,
+    subtotalCents: 0,
+    discountsCents: 0,
+    gstCents: 0,
+    qstCents: 0,
+    taxCents: 0,
+    tipsCents: 0,
+    serviceChargeCents: 0,
+    totalCents: 0,
     hoursOpen: 0,
     availableSeats: 0,
     seatHours: 0,
