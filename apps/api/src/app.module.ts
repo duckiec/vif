@@ -14,6 +14,7 @@ import { HostBoardModule } from "./host-board/host-board.module.js";
 import { IntegrationsModule } from "./integrations/integrations.module.js";
 import { KdsModule } from "./kds/kds.module.js";
 import { MenusModule } from "./menus/menus.module.js";
+import { NotificationsModule } from "./notifications/notifications.module.js";
 import { ObservabilityController } from "./observability/observability.controller.js";
 import { OrderingModule } from "./ordering/ordering.module.js";
 import { PaymentsModule } from "./payments/payments.module.js";
@@ -32,6 +33,7 @@ import { SyncModule } from "./sync/sync.module.js";
     FeatureFlagsModule,
     FloorsModule,
     HostBoardModule,
+    NotificationsModule,
     ReservationsModule,
     GuestsModule,
     MenusModule,

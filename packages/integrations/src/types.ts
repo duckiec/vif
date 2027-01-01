@@ -508,3 +508,100 @@ export class QuickBooksUnavailableError extends QuickBooksIntegrationError {
     this.name = "QuickBooksUnavailableError";
   }
 }
+
+export interface NotificationProviderCredentials {
+  provider: "twilio" | "postmark";
+  accessToken: string;
+  refreshToken: string;
+  tokenType: "Bearer";
+  expiresInSeconds: number;
+  scopes: string[];
+  fromAddress: string;
+}
+
+export interface TwilioSendSmsRequest {
+  venueId: string;
+  to: string;
+  from: string;
+  body: string;
+  statusCallbackUrl?: string;
+  idempotencyKey: string;
+  template: string;
+  purpose: "transactional" | "marketing";
+}
+
+export interface TwilioSendSmsResult {
+  sid: string;
+  status: "queued" | "delivered";
+  to: string;
+  segments: number;
+}
+
+export interface TwilioClient {
+  sendSms(accessToken: string, request: TwilioSendSmsRequest): Promise<TwilioSendSmsResult>;
+}
+
+export interface PostmarkSendEmailRequest {
+  venueId: string;
+  to: string;
+  fromEmail: string;
+  fromName: string;
+  subject: string;
+  textBody: string;
+  htmlBody?: string;
+  tag?: string;
+  metadata?: Record<string, string>;
+  idempotencyKey: string;
+  purpose: "transactional" | "marketing";
+}
+
+export interface PostmarkSendEmailResult {
+  messageId: string;
+  status: "delivered";
+  to: string;
+  submittedAt: string;
+}
+
+export interface PostmarkClient {
+  sendEmail(
+    accessToken: string,
+    request: PostmarkSendEmailRequest,
+  ): Promise<PostmarkSendEmailResult>;
+}
+
+export class NotificationProviderError extends Error {
+  readonly provider: "twilio" | "postmark";
+  readonly code: string;
+  readonly retryable: boolean;
+
+  constructor(
+    provider: "twilio" | "postmark",
+    code: string,
+    message: string,
+    options: { retryable?: boolean } = {},
+  ) {
+    super(message);
+    this.name = "NotificationProviderError";
+    this.provider = provider;
+    this.code = code;
+    this.retryable = options.retryable ?? false;
+  }
+}
+
+export class NotificationAuthError extends NotificationProviderError {
+  constructor(
+    provider: "twilio" | "postmark",
+    code = "invalid_token",
+    message = "Notification provider credentials are no longer valid.",
+  ) {
+    super(provider, code, message, { retryable: false });
+    this.name = "NotificationAuthError";
+  }
+}
+
+export class NotificationUnavailableError extends NotificationProviderError {
+  constructor(provider: "twilio" | "postmark", message = "Notification provider is unavailable.") {
+    super(provider, "provider_unavailable", message, { retryable: true });
+    this.name = "NotificationUnavailableError";
+  }
+}

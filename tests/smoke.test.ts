@@ -6774,3 +6774,355 @@ describe("STEP-026 QuickBooks and daily close", () => {
     expect(read("README.md")).toContain("docs/close.md");
   });
 });
+
+describe("STEP-027 Notifications", () => {
+  it("ships Twilio/Postmark sandbox adapters, consent/opt-out rules, delivery events, retries, rate limits, API, settings panel, and docs", () => {
+    for (const file of [
+      "packages/domain/src/notifications.ts",
+      "packages/domain/src/notifications.test.ts",
+      "packages/integrations/src/notifications-sandbox.ts",
+      "packages/integrations/src/notifications-sandbox.test.ts",
+      "packages/db/migrations/0015_notifications.sql",
+      "apps/api/src/notifications/notifications.ts",
+      "apps/api/src/notifications/notifications.service.ts",
+      "apps/api/src/notifications/notifications.controller.ts",
+      "apps/api/src/notifications/notifications-webhook.controller.ts",
+      "apps/api/src/notifications/notifications.module.ts",
+      "apps/web/src/features/integrations/notifications-model.ts",
+      "apps/web/src/features/integrations/notifications-model.test.ts",
+      "apps/web/src/features/integrations/notifications-client.ts",
+      "apps/web/src/components/integrations/notifications-panel.tsx",
+      "apps/web/src/app/api/venues/[venueId]/integrations/notifications/status/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/notifications/connect/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/notifications/disconnect/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/notifications/retry/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/notifications/process/route.ts",
+      "tests/integration/notifications.test.mjs",
+      "tests/e2e/notifications.spec.ts",
+      "docs/notifications.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const domain = read("packages/domain/src/notifications.ts");
+    for (const contract of [
+      "NOTIFICATION_MAX_ATTEMPTS = 6",
+      "NOTIFICATION_SMS_MAX_LENGTH = 160",
+      "NOTIFICATION_RATE_LIMITS",
+      "evaluateNotificationConsent",
+      "isOptOutKeyword",
+      "mapTwilioStatus",
+      "classifyPostmarkEvent",
+      "notificationFailureOutcome",
+      "notificationRateLimitDelayMs",
+      "fitSmsBody",
+      "marketing_offer",
+      "marketing_consent_required",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./notifications.js"');
+
+    const migration = read("packages/db/migrations/0015_notifications.sql");
+    for (const contract of [
+      'ALTER TABLE "notification" ADD COLUMN "recipient" text',
+      'ALTER TABLE "notification" ADD COLUMN "attempts" integer',
+      'ALTER TABLE "notification" ADD COLUMN "next_attempt_at"',
+      'CREATE TABLE "notification_delivery_event"',
+      'CREATE TABLE "notification_suppression"',
+      'ALTER TABLE "notification_delivery_event" ENABLE ROW LEVEL SECURITY',
+      'ALTER TABLE "notification_delivery_event" FORCE ROW LEVEL SECURITY',
+      'ALTER TABLE "notification_suppression" ENABLE ROW LEVEL SECURITY',
+      'ALTER TABLE "notification_suppression" FORCE ROW LEVEL SECURITY',
+      'GRANT SELECT, INSERT ON "notification_delivery_event" TO vif_app',
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "notification_suppression" TO vif_app',
+      "notification_delivery_provider_event_idx",
+      "notification_suppression_recipient_idx",
+      "notification_purpose_valid",
+      "notification_status_next_idx",
+      "notification_attempts_non_negative",
+      "notification_suppression_reason_valid",
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+    expect(migration).not.toContain(
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "notification_delivery_event"',
+    );
+    expect(read("packages/db/migrations/meta/_journal.json")).toContain("0015_notifications");
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of [
+      "export const notificationDeliveryEvent = pgTable(",
+      "export const notificationSuppression = pgTable(",
+      'recipient: text("recipient")',
+      "nextAttemptAt",
+      "notificationDeliveryEvent",
+      "notificationSuppression",
+    ]) {
+      expect(schema, contract).toContain(contract);
+    }
+
+    const sandbox = read("packages/integrations/src/notifications-sandbox.ts");
+    for (const contract of [
+      "export class TwilioSandboxClient",
+      "export class PostmarkSandboxClient",
+      "exchangeNotificationSandboxCode",
+      "twilio_sbx_",
+      "postmark_sbx_",
+      "NotificationAuthError",
+      "NotificationUnavailableError",
+      "signTwilioWebhook",
+      "verifyTwilioWebhookSignature",
+      "signPostmarkWebhook",
+      "verifyPostmarkWebhookSignature",
+      "outage",
+    ]) {
+      expect(sandbox, contract).toContain(contract);
+    }
+    expect(read("packages/integrations/src/index.ts")).toContain(
+      'export * from "./notifications-sandbox.js"',
+    );
+
+    const service = read("apps/api/src/notifications/notifications.service.ts");
+    for (const contract of [
+      "async sendDetailed",
+      "async sendMarketing",
+      "async handleTwilioWebhook",
+      "async handlePostmarkWebhook",
+      "async runDueNotificationRetries",
+      "async processNotifications",
+      "async retryNotifications",
+      "async connectProvider",
+      "async disconnectProvider",
+      "async getStatus",
+      "rate_limited",
+      "notification.delivery_failed",
+      "notification.delivery_alert",
+      "notification.delivery_updated",
+      "notification.opt_out",
+      "notification.complained",
+      "notification.bounced",
+      "notification.retried",
+      "notification.marketing_attempted",
+      "integration.notifications.connected",
+      "integration.notifications.disconnected",
+      "twilio_stop",
+      "postmark_complaint",
+      "postmark_bounce",
+      "notification_suppression",
+      "notification_delivery_event",
+      "encryptIntegrationSecret",
+      "decryptIntegrationSecret",
+      "verifyTwilioWebhookSignature",
+      "verifyPostmarkWebhookSignature",
+      "evaluateNotificationConsent",
+      "notificationFailureOutcome",
+      "notificationRateLimitDelayMs",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/notifications/notifications.controller.ts");
+    for (const contract of [
+      '@Get("integrations/notifications/status")',
+      '@Post("integrations/notifications/connect")',
+      '@Post("integrations/notifications/disconnect")',
+      '@Post("notifications/process")',
+      '@Post("notifications/retry")',
+      '@Post("notifications/marketing")',
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const webhookController = read(
+      "apps/api/src/notifications/notifications-webhook.controller.ts",
+    );
+    for (const contract of [
+      '@Controller("v1/webhooks")',
+      '@Post("twilio")',
+      '@Post("postmark")',
+      "x-twilio-signature",
+      "x-postmark-signature",
+    ]) {
+      expect(webhookController, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("NotificationsModule");
+    expect(read("apps/api/src/notifications/notifications.module.ts")).toContain(
+      "NotificationsService",
+    );
+    expect(read("apps/api/src/reservations/notifications.service.ts")).toContain(
+      'export * from "../notifications/notifications.service.js"',
+    );
+    expect(read("apps/api/src/reservations/reservations.module.ts")).toContain(
+      "NotificationsModule",
+    );
+    expect(read("apps/api/src/env.ts")).toContain("resolveNotificationsConfig");
+    expect(read("apps/api/src/env.ts")).toContain("TWILIO_MODE");
+    expect(read("apps/api/src/env.ts")).toContain("NOTIFICATION_RECIPIENT_HOURLY_LIMIT");
+    expect(read(".env.example")).toContain("TWILIO_WEBHOOK_SECRET");
+    expect(read(".env.example")).toContain("POSTMARK_WEBHOOK_SECRET");
+
+    const model = read("apps/web/src/features/integrations/notifications-model.ts");
+    for (const contract of [
+      "parseNotificationsStatus",
+      "notificationsStateKey",
+      "notificationsStateTone",
+      "notificationStatusKey",
+      "notificationStatusTone",
+      "notificationChannelKey",
+      "notificationTemplateKey",
+      "notificationProviderKey",
+      "suppressionReasonKey",
+      "notificationsErrorKey",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    const client = read("apps/web/src/features/integrations/notifications-client.ts");
+    for (const contract of [
+      "fetchNotificationsStatus",
+      "connectNotificationProvider",
+      "disconnectNotificationProvider",
+      "retryNotifications",
+      "processDueNotifications",
+    ]) {
+      expect(client, contract).toContain(contract);
+    }
+    const panel = read("apps/web/src/components/integrations/notifications-panel.tsx");
+    for (const contract of [
+      "export function NotificationsPanel",
+      'data-testid="notifications-panel"',
+      'data-testid="notifications-status"',
+      'data-testid="notifications-alerts"',
+      'data-testid="notifications-retry"',
+      'data-testid="notifications-process"',
+      "notifications-connect-",
+      "notifications-disconnect-",
+      'data-testid="notifications-counts"',
+      'data-testid="notifications-limits"',
+      'data-testid="notifications-suppressions"',
+      'data-testid="notifications-recent"',
+      'data-testid="notifications-notice"',
+      "notifications-row-",
+      "notificationsStateKey",
+      "notificationStatusKey",
+      "suppressionReasonKey",
+    ]) {
+      expect(panel, contract).toContain(contract);
+    }
+    expect(read("apps/web/src/app/(manager)/settings/page.tsx")).toContain("NotificationsPanel");
+    for (const file of [
+      "apps/web/src/app/api/venues/[venueId]/integrations/notifications/status/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/notifications/connect/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/notifications/disconnect/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/notifications/retry/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/notifications/process/route.ts",
+    ]) {
+      expect(read(file), file).toContain("proxyApiRequest");
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "notifications: {",
+      "smsConfirmationBody:",
+      "smsPendingBody:",
+      "smsReminderBody:",
+      "smsCancellationBody:",
+      "smsWaitlistReadyBody:",
+      "marketingSubject:",
+      "marketingBody:",
+      "marketingSmsBody:",
+      "marketingUnsubscribe:",
+      "notificationSettings: {",
+      "providerTwilio:",
+      "providerPostmark:",
+      "stateConnected:",
+      "stateReauth:",
+      "actionConnectSuccess:",
+      "actionRetrySuccess:",
+      "alertsTitle:",
+      "alertsNone:",
+      "countDelivered:",
+      "recentTitle:",
+      "recentEmpty:",
+      "rateLimitsTitle:",
+      "rateLimitRecipient:",
+      "retryPolicyLabel:",
+      "suppressionsTitle:",
+      "suppressionStop:",
+      "suppressionComplaint:",
+      "suppressionHardBounce:",
+      "templateMarketingOffer:",
+      "statusComplained:",
+      "fromLabel:",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(key);
+      expect(en, `en ${key}`).toContain(key);
+    }
+
+    const integration = read("tests/integration/notifications.test.mjs");
+    for (const contract of [
+      "AT-INT-09",
+      "AT-INT-10",
+      "AT-RES-15",
+      "AT-RES-16",
+      "AT-RES-21",
+      "AT-COMP-08",
+      "AT-COMP-09",
+      "STOP",
+      "marketing_consent_required",
+      "rate_limited",
+      "not_connected",
+      "provider_unavailable",
+      "twilio_sbx_",
+      "postmark_sbx_",
+      "notification_suppression",
+      "notification_delivery_event",
+      "notification.delivery_alert",
+      "notification.opt_out",
+      "notification.complained",
+      "notification.bounced",
+      "postmark_complaint",
+      "postmark_bounce",
+      "twilio_stop",
+      "integration.notifications.connected",
+      "integration.notifications.disconnected",
+      "outage-code",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/notifications.spec.ts");
+    for (const contract of [
+      "notifications-panel",
+      "notifications-status",
+      "notifications-disconnect-postmark",
+      "notifications-connect-postmark",
+      "notifications-alerts-empty",
+      "notifications-recent",
+      "Fournisseur déconnecté.",
+      "Fournisseur connecté.",
+      "document.documentElement.scrollWidth",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+    const docs = read("docs/notifications.md");
+    for (const contract of [
+      "STEP-027",
+      "0015_notifications.sql",
+      "notification_delivery_event",
+      "notification_suppression",
+      "AT-INT-09",
+      "AT-INT-10",
+      "No live Twilio",
+      "pnpm test:notifications",
+      "pnpm test:e2e -- notifications",
+      "tests/e2e/notifications.spec.ts",
+      "STOP",
+      "rate_limited",
+      "notification.delivery_alert",
+      "postmark_complaint",
+      "twilio_stop",
+    ]) {
+      expect(docs, contract).toContain(contract);
+    }
+    expect(read("package.json")).toContain('"test:notifications"');
+    expect(read("README.md")).toContain("docs/notifications.md");
+  });
+});

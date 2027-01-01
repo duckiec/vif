@@ -8,9 +8,11 @@ export {
   type IntegrationsConfig,
   type LogLevel,
   loadRootEnv,
+  type NotificationsConfig,
   type ObservabilityConfig,
   resolveApiConfig,
   resolveIntegrationsConfig,
+  resolveNotificationsConfig,
   resolveObservabilityConfig,
 } from "./env.js";
 export type { HealthReport } from "./health/health.types.js";

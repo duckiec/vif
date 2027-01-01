@@ -5,6 +5,7 @@ export * from "./close.js";
 export * from "./guests.js";
 export * from "./kds.js";
 export * from "./menu.js";
+export * from "./notifications.js";
 export * from "./ordering.js";
 export * from "./payments.js";
 export * from "./printing.js";

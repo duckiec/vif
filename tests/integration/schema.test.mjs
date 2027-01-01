@@ -149,6 +149,8 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       "fiscal_document",
       "audit_event",
       "notification",
+      "notification_delivery_event",
+      "notification_suppression",
       "integration_oauth_token",
       "integration_entity_map",
       "integration_job",
@@ -227,6 +229,8 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       "sync_conflict",
       "fiscal_document",
       "notification",
+      "notification_delivery_event",
+      "notification_suppression",
       "integration_oauth_token",
       "integration_entity_map",
       "integration_job",
@@ -302,6 +306,8 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       "sync_conflict",
       "fiscal_document",
       "notification",
+      "notification_delivery_event",
+      "notification_suppression",
       "integration_oauth_token",
       "integration_entity_map",
       "integration_job",
@@ -381,7 +387,9 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       );
       expect(privileges.rows[0].can_select, `${row.table_name} SELECT`).toBe(true);
       expect(privileges.rows[0].can_insert, `${row.table_name} INSERT`).toBe(true);
-      if (["fiscal_document", "audit_event"].includes(row.table_name)) {
+      if (
+        ["fiscal_document", "audit_event", "notification_delivery_event"].includes(row.table_name)
+      ) {
         expect(privileges.rows[0].can_update, `${row.table_name} append-only update`).toBe(false);
         expect(privileges.rows[0].can_delete, `${row.table_name} append-only delete`).toBe(false);
       } else if (row.table_name === "realtime_event") {

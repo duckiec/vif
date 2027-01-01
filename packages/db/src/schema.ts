@@ -2079,17 +2079,107 @@ export const notification = pgTable(
     providerRef: text("provider_ref"),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
     sentAt: timestamp("sent_at", { withTimezone: true, mode: "date" }),
+    recipient: text("recipient"),
+    purpose: text("purpose").notNull().default("transactional"),
+    locale: text("locale").notNull().default("fr-CA"),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(6),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    lastError: text("last_error"),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true, mode: "date" }),
+    failedAt: timestamp("failed_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
   (t) => [
     index("notification_guest_id_idx").on(t.guestId),
     index("notification_venue_id_idx").on(t.venueId),
     index("notification_tenant_status_idx").on(t.tenantId, t.status),
+    index("notification_venue_created_idx").on(t.venueId, t.createdAt),
+    index("notification_status_next_idx").on(t.status, t.nextAttemptAt),
+    index("notification_recipient_idx").on(t.tenantId, t.channel, t.recipient),
+    index("notification_provider_ref_idx").on(t.providerRef),
+    pgCheck("notification_purpose_valid", sql`purpose in ('transactional', 'marketing')`),
+    pgCheck("notification_attempts_non_negative", sql`attempts >= 0`),
+    pgCheck("notification_max_attempts_positive", sql`max_attempts > 0`),
   ],
 );
 
 export type Notification = typeof notification.$inferSelect;
 export type NewNotification = typeof notification.$inferInsert;
+
+export const notificationDeliveryEvent = pgTable(
+  "notification_delivery_event",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    notificationId: text("notification_id").references(() => notification.id, {
+      onDelete: "set null",
+    }),
+    provider: text("provider").notNull(),
+    providerEventId: text("provider_event_id"),
+    eventType: text("event_type").notNull(),
+    status: text("status").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("notification_delivery_provider_event_idx").on(t.provider, t.providerEventId),
+    index("notification_delivery_notification_idx").on(t.notificationId),
+    index("notification_delivery_tenant_id_idx").on(t.tenantId),
+    pgCheck("notification_delivery_provider_valid", sql`provider in ('twilio', 'postmark')`),
+  ],
+);
+
+export type NotificationDeliveryEvent = typeof notificationDeliveryEvent.$inferSelect;
+export type NewNotificationDeliveryEvent = typeof notificationDeliveryEvent.$inferInsert;
+
+export const notificationSuppression = pgTable(
+  "notification_suppression",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id").references(() => venue.id, { onDelete: "set null" }),
+    guestId: text("guest_id").references(() => guest.id, { onDelete: "set null" }),
+    channel: text("channel").notNull(),
+    recipientNormalized: text("recipient_normalized").notNull(),
+    scope: text("scope").notNull().default("all"),
+    reason: text("reason").notNull(),
+    source: text("source").notNull().default("staff"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("notification_suppression_recipient_idx").on(
+      t.tenantId,
+      t.channel,
+      t.recipientNormalized,
+      t.scope,
+    ),
+    index("notification_suppression_tenant_id_idx").on(t.tenantId),
+    pgCheck("notification_suppression_channel_valid", sql`channel in ('email', 'sms')`),
+    pgCheck("notification_suppression_scope_valid", sql`scope in ('all', 'marketing')`),
+    pgCheck(
+      "notification_suppression_reason_valid",
+      sql`reason in ('stop', 'complaint', 'hard_bounce', 'manual')`,
+    ),
+  ],
+);
+
+export type NotificationSuppression = typeof notificationSuppression.$inferSelect;
+export type NewNotificationSuppression = typeof notificationSuppression.$inferInsert;
 
 /**
  * Manager field approval issued after verifying a 6-digit manager PIN

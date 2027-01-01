@@ -52,6 +52,21 @@ export interface IntegrationsConfig {
   monerisApiToken: string | null;
 }
 
+export interface NotificationsConfig {
+  twilioMode: "sandbox";
+  twilioAccountSid: string | null;
+  twilioAuthToken: string | null;
+  twilioFromNumber: string;
+  twilioWebhookSecret: string;
+  postmarkMode: "sandbox";
+  postmarkServerToken: string | null;
+  postmarkFromEmail: string;
+  postmarkFromName: string;
+  postmarkWebhookSecret: string;
+  recipientHourlyLimit: number;
+  venueMinuteLimit: number;
+}
+
 export interface ApiConfig {
   host: string;
   port: number;
@@ -60,12 +75,20 @@ export interface ApiConfig {
   auth: AuthConfig;
   observability: ObservabilityConfig;
   integrations: IntegrationsConfig;
+  notifications: NotificationsConfig;
 }
 
 const LOCAL_INTEGRATION_ENCRYPTION_KEY = "vif-local-only-integration-encryption-key-change-me";
 const LOCAL_LIGHTSPEED_WEBHOOK_SECRET = "vif-local-only-lightspeed-webhook-secret";
 const LOCAL_MONERIS_WEBHOOK_SECRET = "vif-local-only-moneris-webhook-secret";
+const LOCAL_TWILIO_WEBHOOK_SECRET = "vif-local-only-twilio-webhook-secret";
+const LOCAL_POSTMARK_WEBHOOK_SECRET = "vif-local-only-postmark-webhook-secret";
+const LOCAL_TWILIO_FROM_NUMBER = "+15145550100";
+const LOCAL_POSTMARK_FROM_EMAIL = "reservations@maison-orme.example";
+const LOCAL_POSTMARK_FROM_NAME = "Maison Orme";
 const DEFAULT_MONERIS_OFFLINE_LIMIT_CENTS = 10_000;
+const DEFAULT_NOTIFICATION_RECIPIENT_HOURLY_LIMIT = 8;
+const DEFAULT_NOTIFICATION_VENUE_MINUTE_LIMIT = 120;
 
 function parsePort(raw: string | undefined): number {
   if (raw === undefined || raw === "") {
@@ -207,6 +230,58 @@ export function resolveIntegrationsConfig(
   };
 }
 
+export function resolveNotificationsConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): NotificationsConfig {
+  const production = env.NODE_ENV === "production";
+  const twilioModeRaw = (env.TWILIO_MODE ?? "sandbox").trim().toLowerCase();
+  if (twilioModeRaw !== "sandbox") {
+    throw new Error("TWILIO_MODE must be sandbox (contract fake; no live Twilio calls in tests).");
+  }
+  const postmarkModeRaw = (env.POSTMARK_MODE ?? "sandbox").trim().toLowerCase();
+  if (postmarkModeRaw !== "sandbox") {
+    throw new Error(
+      "POSTMARK_MODE must be sandbox (contract fake; no live Postmark calls in tests).",
+    );
+  }
+  const twilioWebhookSecret =
+    env.TWILIO_WEBHOOK_SECRET ?? (production ? undefined : LOCAL_TWILIO_WEBHOOK_SECRET);
+  if (!twilioWebhookSecret) {
+    throw new Error("TWILIO_WEBHOOK_SECRET is required when NODE_ENV=production");
+  }
+  const postmarkWebhookSecret =
+    env.POSTMARK_WEBHOOK_SECRET ?? (production ? undefined : LOCAL_POSTMARK_WEBHOOK_SECRET);
+  if (!postmarkWebhookSecret) {
+    throw new Error("POSTMARK_WEBHOOK_SECRET is required when NODE_ENV=production");
+  }
+  const optional = (value: string | undefined): string | null => {
+    const trimmed = value?.trim();
+    return trimmed && trimmed.length > 0 ? trimmed : null;
+  };
+  return {
+    twilioMode: "sandbox",
+    twilioAccountSid: optional(env.TWILIO_ACCOUNT_SID),
+    twilioAuthToken: optional(env.TWILIO_AUTH_TOKEN),
+    twilioFromNumber: optional(env.TWILIO_FROM_NUMBER) ?? LOCAL_TWILIO_FROM_NUMBER,
+    twilioWebhookSecret,
+    postmarkMode: "sandbox",
+    postmarkServerToken: optional(env.POSTMARK_SERVER_TOKEN),
+    postmarkFromEmail: optional(env.POSTMARK_FROM_EMAIL) ?? LOCAL_POSTMARK_FROM_EMAIL,
+    postmarkFromName: optional(env.POSTMARK_FROM_NAME) ?? LOCAL_POSTMARK_FROM_NAME,
+    postmarkWebhookSecret,
+    recipientHourlyLimit: parsePositiveInt(
+      env.NOTIFICATION_RECIPIENT_HOURLY_LIMIT,
+      DEFAULT_NOTIFICATION_RECIPIENT_HOURLY_LIMIT,
+      "NOTIFICATION_RECIPIENT_HOURLY_LIMIT",
+    ),
+    venueMinuteLimit: parsePositiveInt(
+      env.NOTIFICATION_VENUE_MINUTE_LIMIT,
+      DEFAULT_NOTIFICATION_VENUE_MINUTE_LIMIT,
+      "NOTIFICATION_VENUE_MINUTE_LIMIT",
+    ),
+  };
+}
+
 export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const redisUrl = env.REDIS_URL ?? (env.NODE_ENV === "production" ? undefined : LOCAL_REDIS_URL);
   if (!redisUrl) {
@@ -220,5 +295,6 @@ export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfi
     auth: resolveAuthConfig(env),
     observability: resolveObservabilityConfig(env),
     integrations: resolveIntegrationsConfig(env),
+    notifications: resolveNotificationsConfig(env),
   };
 }

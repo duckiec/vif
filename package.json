@@ -2,7 +2,7 @@
   "name": "vif",
   "version": "0.0.0",
   "private": true,
-  "description": "Vif — Restaurant OS. Monorepo for the Quebec full-service restaurant platform.",
+  "description": "Vif \u2014 Restaurant OS. Monorepo for the Quebec full-service restaurant platform.",
   "license": "UNLICENSED",
   "type": "module",
   "packageManager": "pnpm@9.15.9",
@@ -41,7 +41,8 @@
     "deploy:staging": "node scripts/deploy.mjs staging",
     "deploy:staging:local": "node scripts/deploy.mjs staging --local",
     "deploy:production": "node scripts/deploy.mjs production",
-    "clean": "turbo run clean"
+    "clean": "turbo run clean",
+    "test:notifications": "pnpm build && vitest run packages/domain/src/notifications.test.ts packages/integrations/src/notifications-sandbox.test.ts apps/web/src/features/integrations/notifications-model.test.ts && vitest run --config vitest.db.config.ts tests/integration/notifications.test.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

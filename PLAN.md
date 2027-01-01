@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-026` complete (2026-12-31).
-> **Current milestone:** M3 - Integrations & Payments.
-> **CURRENT STEP:** `STEP-027 - Notifications` (`TODO`).
+> **Status:** In progress - `STEP-001` through `STEP-027` complete (2026-12-31).
+> **Current milestone:** M4 - Pilot Hardening.
+> **CURRENT STEP:** `STEP-028 - Training mode and demo data` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M3 - Integrations & Payments        |
-| Completed  | `STEP-001`-`STEP-026` (2026-12-31) |
-| Current    | `STEP-027`                          |
+| Completed  | `STEP-001`-`STEP-027` (2026-12-31) |
+| Current    | `STEP-028`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1375,8 +1375,8 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 023 | Moneris integration               | M3        |   10 |   3d | 020           | `DONE`        | 2026-12-30 |
 | 024 | Payment and check presentment     | M3        |   10 |   2d | 016, 023      | `DONE`        | 2026-12-30 |
 | 025 | Reports v2                        | M3        |   11 |   2d | 016, 022      | `DONE`        | 2026-12-30 |
-| 026 | QuickBooks and daily close        | M3        |   11 |   2d | 024, 025      | `TODO`        | —          |
-| 027 | Notifications                     | M3        |   11 |   1d | 010, 011      | `TODO`        | —          |
+| 026 | QuickBooks and daily close        | M3        |   11 |   2d | 024, 025      | `DONE`        | 2026-12-31 |
+| 027 | Notifications                     | M3        |   11 |   1d | 010, 011      | `DONE`        | 2026-12-31 |
 | 028 | Training mode and demo data       | M4        |   12 |   1d | 026, 027      | `TODO`        | —          |
 | 029 | Security hardening                | M4        |   12 |   2d | 005, 028      | `TODO`        | —          |
 | 030 | Privacy and compliance            | M4        |   12 |   2d | 029           | `TODO`        | —          |
@@ -2149,7 +2149,7 @@ pnpm test:e2e -- end-of-day
 
 #### STEP-027 — Notifications
 
-- **Milestone:** M3 · **Week:** 11 · **Estimate:** 1 day · **Depends on:** 010, 011 · **Status:** `TODO`
+- **Milestone:** M3 · **Week:** 11 · **Estimate:** 1 day · **Depends on:** 010, 011 · **Status:** `DONE` · **Started:** 2026-12-31 · **Completed:** 2026-12-31
 
 **Objective:** Send confirmations, reminders, and waitlist updates compliantly.
 
@@ -2157,17 +2157,19 @@ pnpm test:e2e -- end-of-day
 
 **Acceptance criteria:**
 
-- [ ] Confirmation/reminder send with correct locale.
-- [ ] Consent enforced.
-- [ ] Opt-out works.
-- [ ] Delivery status recorded.
-- [ ] Failures retry and alert.
+- [x] Confirmation/reminder send with correct locale.
+- [x] Consent enforced.
+- [x] Opt-out works.
+- [x] Delivery status recorded.
+- [x] Failures retry and alert.
 
 **Verification:**
 
 ```bash
 pnpm test:notifications
 ```
+
+**Completed (2026-12-31):** Migration `0015_notifications.sql` extends `notification` with recipient/purpose/locale/attempts/max attempts/next attempt/last error/delivered/failed/updated columns, backfills existing rows, and adds forced-RLS `notification_delivery_event` (append-only SELECT/INSERT provider callback + attempt log, unique `(provider, provider_event_id)`) and `notification_suppression` (tenant-scoped STOP/complaint/hard-bounce/manual list with `all` or `marketing` scope) - 67 tables through `0015`. `@vif/domain` `notifications.ts` adds template purposes (`marketing_offer` vs transactional), per-channel/purpose consent evaluation (legitimate-purpose transactional unless explicitly denied; express marketing consent; STOP/hard bounce suppress all, Postmark complaint suppresses marketing), STOP/START keyword parsing, Twilio status mapping, Postmark delivery/bounce/complaint classification, 160-character SMS clamping/segment count, 6-attempt exponential retry outcome (1 min -> 1 h cap, DLQ at 6), and rate-limit delay math. `@vif/integrations` adds deterministic `TwilioSandboxClient` and `PostmarkSandboxClient` (no live calls; idempotent per notification id, `twilio_sbx_*`/`postmark_sbx_*` refs, revoked/denied/outage simulation) and HMAC-SHA256 webhook sign/verify helpers. `NotificationsModule` exposes manager-only `GET /v1/venues/:venueId/integrations/notifications/status` (aggregate state, per-provider connection/token metadata without secrets, counts, alerts, recent masked sends, suppressions, limits, retry policy), `POST .../integrations/notifications/connect|disconnect` (AES-256-GCM encrypted credentials in `integration_oauth_token`), `POST .../notifications/process|retry` (background 60 s retry worker + manual DLQ retry), `POST .../notifications/marketing` (express consent enforced, returns sent/suppressed), plus signed webhooks `/v1/webhooks/twilio|postmark` (401 invalid signature, deduped events, status callbacks stored, Twilio inbound STOP -> SMS suppression + denied consent log + `notification.opt_out`, Postmark complaint -> marketing suppression + denied marketing consent, hard bounce -> all-email suppression). Reservation confirmations/pending/cancellations, 24 h reminders, and waitlist call SMS use the same pipeline inside the existing RLS transaction: FR/EN templates and concise <=160-char SMS bodies from `@vif/i18n`, `rate_limited` queued retry with delay, failure backoff -> `retry`/`dlq` + `notification.delivery_failed`/`notification.delivery_alert` audit + log, reconnect + retry recovery. `/settings` adds the FR/EN `NotificationsPanel` (Twilio/Postmark cards, connect/disconnect, alert list/retry, counters, limits, suppressions, recent masked sends, locked non-manager state); Next proxies cover status/connect/disconnect/retry/process. Tests: domain notifications 4 + integrations notifications sandbox 2 + web notifications model 2 + integration notifications 5 (AT-INT-09/10, AT-RES-15/16/21, AT-COMP-08/09, consent, STOP, bounce/complaint, retry/DLQ/alert, reconnect, rate limits, encryption, RBAC/RLS) + e2e notifications 1 + smoke 88. No live Twilio/Postmark calls in tests; no secrets/PII in logs or audit.
 
 ---
 
@@ -2785,6 +2787,9 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 
 | 2026-12-30 | Payment presentment reuses the existing payment/check schema and metadata JSONB; cash, standalone, and concurrent idempotency are first-class without a migration | `payment_intent.metadata` stores `method` (`terminal`/`cash`/`standalone`), cash tendered/change, masked sandbox `last4`, and receipt channel while `payment.provider` distinguishes `moneris`, `cash`, and `moneris_manual`; `GET .../payments/context` exposes paired terminals/health with `take_payment` RBAC, intent insert reserves the unique idempotency key with `on conflict do nothing` and after-lock re-reads return one charge/payment for concurrent retries, `POST .../intent/:id/receipt` persists only the non-fiscal channel (destinations validated in transit, never stored/audited), and close remains zero-balance-gated through the existing check close endpoint | Agent |
 | 2026-12-30 | The tablet payment sheet presents the check without card data or legal-bill styling and resolves uncertainty only from server truth | `PaymentSheet` opens from `Encaisser` with neutral equal-weight pre-tax 15/18/20 % presets (none preselected), visible `Calculé avant taxes` basis, custom tip live percentage, editable split amount, Terminal/Cash/Autre methods, terminal health labels, offline warning + inline manual-reference fallback, cash quick amounts/change, sent/waiting cancel path, approved/declined/timeout/queued states with no auto-retry, `Vérifier le statut` readback + reopen recovery, non-fiscal confirmation and receipt channel choice, and zero-balance close confirmation; FR/EN `payments.*` + `checks.pay` keys stay in parity and CheckSheet keeps its zero-balance-gated close | Agent |
+| 2026-12-31 | Notifications use deterministic Twilio/Postmark sandbox contract fakes and encrypt provider credentials at rest; no live vendor calls in tests/local | `@vif/integrations` adds `TwilioSandboxClient`/`PostmarkSandboxClient` (idempotent provider refs, outage/revoked/denied simulation) and HMAC-SHA256 webhook signing; `integration_oauth_token` stores `v1.` AES-256-GCM ciphertext for `twilio`/`postmark` with `vault://encrypted/` pointers, auto-provisions sandbox tokens, and deletes them on disconnect. `POST /v1/webhooks/twilio|postmark` verify `x-twilio-signature`/`x-postmark-signature` (401 on mismatch), dedupe delivery events in append-only `notification_delivery_event`, and store provider status/bounces/complaints | Agent |
+| 2026-12-31 | Notification consent is per channel/purpose with tenant suppression scopes; STOP and hard bounce block all channel mail, Postmark complaint blocks marketing only | `evaluateNotificationConsent` keeps transactional sends on the legitimate-purpose basis unless explicitly denied, requires a current express marketing grant, and consults `notification_suppression`. Twilio inbound STOP writes scope `all` + denied SMS consent rows (`twilio_stop`, `notification.opt_out` audit); Postmark complaint writes scope `marketing` + denied marketing consent (`postmark_complaint`, `notification.complained`); hard bounce writes scope `all` + denied email consent (`postmark_bounce`, `notification.bounced`). Suppression wins over newer consent grants | Agent |
+| 2026-12-31 | Outbound notifications retry 6 times with exponential backoff and rate limits, alert at DLQ, and surface in `/settings` | `notification` rows track attempts/next attempt/last error/status (`retry`/`dlq`/`delivered`/`bounced`/`complained`); retryable failures back off 1 min -> 1 h (cap) and dead-letter at attempt 6 with `notification.delivery_failed` + `notification.delivery_alert` audit/log, while a 60 s worker + manager process/retry endpoints recover after reconnect. Recipient-hourly and venue-minute limits store `rate_limited` retry rows; marketing requires express consent and includes STOP/unsubscribe copy. `/settings` renders `NotificationsPanel` (connect/disconnect, alerts/retry, counts, limits, suppressions, masked recent sends, locked non-manager state); FR/EN `notifications.*` + `notificationSettings.*` stay in parity | Agent |
 
 **Open decisions**
 
