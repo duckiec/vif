@@ -1326,7 +1326,7 @@ describe("STEP-006 CI/CD, observability, feature flags, and seed runner", () => 
     expect(app).toContain("createTelemetry");
     expect(app).toContain("telemetry.shutdown()");
     expect(app).toContain("errorReporter.flush");
-    expect(read("apps/api/src/app.module.ts")).toContain("ObservabilityController");
+    expect(read("apps/api/src/app.module.ts")).toContain("ObservabilityModule");
     expect(read("apps/api/src/observability/observability.controller.ts")).toContain(
       "VIF observability test error",
     );
@@ -8570,5 +8570,289 @@ describe("STEP-032 Reliability and chaos tests", () => {
     }
     expect(read("README.md")).toContain("docs/reliability.md");
     expect(read("PLAN.md")).toContain("STEP-032");
+  });
+});
+
+describe("STEP-033 Observability and support tooling", () => {
+  it("ships shared health/alert/redaction contracts, ops APIs, hub heartbeat, dashboard, status/support pages, docs, and tests", () => {
+    for (const file of [
+      "packages/domain/src/observability.ts",
+      "packages/domain/src/observability.test.ts",
+      "packages/db/migrations/0017_observability_support.sql",
+      "apps/api/src/observability/observability.ts",
+      "apps/api/src/observability/observability.service.ts",
+      "apps/api/src/observability/observability.module.ts",
+      "apps/api/src/observability/operations.controller.ts",
+      "apps/api/src/observability/log-buffer.ts",
+      "apps/web/src/features/observability/model.ts",
+      "apps/web/src/features/observability/model.test.ts",
+      "apps/web/src/features/observability/client.ts",
+      "apps/web/src/components/observability/observability-dashboard.tsx",
+      "apps/web/src/components/status/public-status-page.tsx",
+      "apps/web/src/components/support/support-runbook.tsx",
+      "apps/web/src/app/(manager)/observability/page.tsx",
+      "apps/web/src/app/(public)/status/page.tsx",
+      "apps/web/src/app/(public)/support/page.tsx",
+      "scripts/alert-drill.mjs",
+      "tests/e2e/observability.spec.ts",
+      "docs/observability.md",
+      "docs/support-runbook.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const observability = read("packages/domain/src/observability.ts");
+    for (const contract of [
+      "OBSERVABILITY_COMPONENTS",
+      "OBSERVABILITY_THRESHOLDS",
+      "apiErrorRatePct: 5",
+      "syncLagSeconds: 60",
+      "syncLagCriticalSeconds: 180",
+      "paymentFailureWindowMinutes: 15",
+      "paymentFailureSpikeCount: 3",
+      "kdsOfflineMinutes: 5",
+      "kdsLateMinutes: 8",
+      "hubOfflineSeconds: 120",
+      "ALERT_RULE_IDS",
+      "api_down",
+      "api_error_rate",
+      "sync_lag",
+      "sync_dlq",
+      "payment_failure_spike",
+      "kds_offline",
+      "hub_offline",
+      "evaluateAlerts",
+      "evaluateApiHealth",
+      "evaluateSyncHealth",
+      "evaluateKdsHealth",
+      "evaluatePaymentsHealth",
+      "evaluateHubHealth",
+      "overallHealth",
+      "LOG_BUNDLE_POLICY",
+      "vif-log-bundle-v1",
+      "OBSERVABILITY_SENSITIVE_KEY_PATTERN",
+      "sanitizeObservabilityText",
+      "sanitizeLogEntry",
+      "sanitizeLogBundle",
+    ]) {
+      expect(observability, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./observability.js"');
+    expect(read("packages/domain/package.json")).toContain('"./observability"');
+    expect(read("packages/domain/src/rbac.ts")).toContain('"view_observability"');
+    expect(read("packages/domain/src/rbac.ts")).toContain('"manage_observability"');
+
+    const migration = read("packages/db/migrations/0017_observability_support.sql");
+    for (const contract of [
+      'CREATE TABLE "ops_hub_heartbeat"',
+      'CREATE TABLE "ops_alert"',
+      "ENABLE ROW LEVEL SECURITY",
+      "FORCE ROW LEVEL SECURITY",
+      'CREATE POLICY "ops_hub_heartbeat_tenant_isolation"',
+      'CREATE POLICY "ops_alert_tenant_isolation"',
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "ops_alert" TO vif_app',
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+    expect(read("packages/db/src/schema.ts")).toContain('pgTable(\n  "ops_hub_heartbeat"');
+    expect(read("packages/db/src/schema.ts")).toContain('pgTable(\n  "ops_alert"');
+
+    const service = read("apps/api/src/observability/observability.service.ts");
+    for (const contract of [
+      "computeVenueMetrics",
+      "view_observability",
+      "manage_observability",
+      "ops_hub_heartbeat",
+      "ops_alert",
+      "observability.alert.fired",
+      "observability.alert.resolved",
+      "sanitizeLogBundle",
+      "recentApiLogs",
+      "supportRunbook",
+      "docs/support-runbook.md",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/observability/operations.controller.ts");
+    for (const contract of [
+      '@Get("overview")',
+      '@Get("diagnostics")',
+      '@Get("log-bundle")',
+      '@Post("alerts/evaluate")',
+      '@Post("heartbeat")',
+      '@Controller("v1/public/status")',
+      "content-disposition",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    const env = read("apps/api/src/env.ts");
+    for (const contract of [
+      "alertIntervalSeconds",
+      "statusVenueId",
+      "OBSERVABILITY_ALERT_INTERVAL_SECONDS",
+      "OBSERVABILITY_STATUS_VENUE_ID",
+    ]) {
+      expect(env, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/app.ts")).toContain(
+      "teeDestination(options.logDestination, recentApiLogs)",
+    );
+    expect(read("apps/hub/src/server.ts")).toContain("sendHeartbeat");
+    expect(read("apps/hub/src/server.ts")).toContain("/hub/heartbeat");
+
+    const dashboard = read("apps/web/src/components/observability/observability-dashboard.tsx");
+    for (const contract of [
+      'data-testid="observability-dashboard"',
+      "health-card-",
+      'data-testid="observability-evaluate-alerts"',
+      'data-testid="observability-export-bundle"',
+      'data-testid="observability-export-diagnostics"',
+      'data-testid="observability-support-link"',
+      'data-testid="observability-status-link"',
+      "alertRuleKey",
+    ]) {
+      expect(dashboard, contract).toContain(contract);
+    }
+    expect(read("apps/web/src/components/status/public-status-page.tsx")).toContain(
+      'data-testid="status-page"',
+    );
+    expect(read("apps/web/src/components/support/support-runbook.tsx")).toContain(
+      'data-testid="support-runbook"',
+    );
+    expect(read("apps/web/src/components/manager-shell.tsx")).toContain('href: "/observability"');
+    expect(read("apps/web/src/middleware.ts")).toContain('"/status"');
+    expect(read("apps/web/src/middleware.ts")).toContain('"/support"');
+    expect(read("apps/web/src/features/observability/model.ts")).toContain(
+      "parseObservabilityOverview",
+    );
+    expect(read("apps/web/src/features/observability/model.ts")).toContain("parsePublicStatus");
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const contract of [
+      "observability: {",
+      "status: {",
+      "support: {",
+      "alertHubOffline",
+      "diagnosticsRedaction",
+      "escalationTitle",
+      "triageStep3",
+    ]) {
+      expect(fr, contract).toContain(contract);
+      expect(en, `EN ${contract}`).toContain(contract);
+    }
+    expect(fr).toContain('observability: "Supervision"');
+    expect(en).toContain('observability: "Observability"');
+
+    const pkg = JSON.parse(read("package.json"));
+    expect(pkg.scripts["test:observability"]).toContain("tests/integration/observability.test.mjs");
+    expect(pkg.scripts["test:observability"]).toContain("scripts/alert-drill.mjs");
+    expect(pkg.scripts["test:alerts"]).toContain("scripts/alert-drill.mjs");
+    const drill = read("scripts/alert-drill.mjs");
+    for (const contract of [
+      "manual-alert",
+      "sync_lag",
+      "sync_dlq",
+      "payment_failure_spike",
+      "kds_offline",
+      "ops_alert",
+      "cleanupFixtures",
+    ]) {
+      expect(drill, contract).toContain(contract);
+    }
+
+    const integration = read("tests/integration/observability.test.mjs");
+    for (const contract of [
+      "STEP-033",
+      "serves the five-component dashboard with RBAC and tenant isolation",
+      "records hub heartbeats and fires hub_offline",
+      "fires sync, payment, KDS, and DLQ alerts",
+      "exports a redacted log bundle and diagnostics without secrets or PII",
+      "publishes a sanitized public status feed",
+      "observability/overview",
+      "observability/log-bundle",
+      "observability/diagnostics",
+      "observability/alerts/evaluate",
+      "hub/heartbeat",
+      "/v1/public/status",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    expect(read("tests/e2e/observability.spec.ts")).toContain("observability-alert-hub_offline");
+    expect(read("tests/e2e/observability.spec.ts")).toContain("status-page");
+    const a11ySpec = read("tests/e2e/a11y.spec.ts");
+    expect(a11ySpec).toContain('{ label: "status", path: "/status" }');
+    expect(a11ySpec).toContain('{ label: "support", path: "/support" }');
+    expect(a11ySpec).toContain('{ label: "observability", path: "/observability" }');
+
+    const doc = read("docs/observability.md");
+    for (const contract of [
+      "Status:** **PASS**",
+      "pnpm test:observability",
+      "pnpm test:alerts",
+      "AT-OBS-01",
+      "AT-OBS-07",
+      "API, sync, KDS, payments, hub",
+      "sync_lag",
+      "sync_dlq",
+      "payment_failure_spike",
+      "kds_offline",
+      "hub_offline",
+      "60 s",
+      "120 s",
+      "vif-log-bundle-v1",
+      "ops_hub_heartbeat",
+      "ops_alert",
+      "view_observability",
+      "manage_observability",
+      "/status",
+      "/support",
+      "/observability",
+      "docs/support-runbook.md",
+      "0017_observability_support.sql",
+      "scripts/alert-drill.mjs",
+      "log bundle",
+    ]) {
+      expect(doc, contract).toContain(contract);
+    }
+    const runbook = read("docs/support-runbook.md");
+    for (const contract of [
+      "docs/support-runbook",
+      "Alert triage",
+      "hub_offline",
+      "kds_offline",
+      "payment_failure_spike",
+      "sync_lag",
+      "sync_dlq",
+      "api_down",
+      "api_error_rate",
+      "vif-log-bundle-v1",
+      "pnpm test:alerts",
+      "Escalation",
+      "P0",
+      "log bundle",
+    ]) {
+      expect(runbook, contract).toContain(contract);
+    }
+    const ciDoc = read("docs/ci-cd.md");
+    for (const contract of [
+      "Support tooling (STEP-033)",
+      "vif-log-bundle-v1",
+      "/status",
+      "/support",
+      "pnpm test:alerts",
+      "ops_alert",
+    ]) {
+      expect(ciDoc, contract).toContain(contract);
+    }
+    const acceptance = read("docs/acceptance-tests.md");
+    expect(acceptance).toContain("AT-OBS-01");
+    expect(acceptance).toContain("AT-OBS-07");
+    expect(acceptance).toContain("Observability and support (STEP-033)");
+    expect(read("README.md")).toContain("docs/observability.md");
+    expect(read("README.md")).toContain("docs/support-runbook.md");
+    expect(read("README.md")).toContain("STEP-033");
+    expect(read("PLAN.md")).toContain("STEP-033");
+    expect(read("PLAN.md")).toContain("Observability and support tooling");
   });
 });

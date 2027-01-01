@@ -245,6 +245,8 @@ const PUBLIC_ROUTES: ReadonlyArray<{ label: string; path: string; ready?: string
   { label: "login", path: "/login", ready: "Connexion" },
   { label: "invite", path: "/invite/a11y-invalid-token" },
   { label: "privacy", path: "/privacy" },
+  { label: "status", path: "/status" },
+  { label: "support", path: "/support" },
   { label: "booking", path: "/book/maison-orme" },
   {
     label: "booking manage",
@@ -261,6 +263,7 @@ const MANAGER_ROUTES: ReadonlyArray<{ label: string; path: string }> = [
   { label: "guests", path: "/guests" },
   { label: "menu", path: "/menu" },
   { label: "reports", path: "/reports" },
+  { label: "observability", path: "/observability" },
   { label: "close", path: "/close" },
   { label: "training", path: "/training" },
   { label: "settings", path: "/settings" },
@@ -270,6 +273,7 @@ const MANAGER_ROUTES: ReadonlyArray<{ label: string; path: string }> = [
 const DARK_KEY_ROUTES: ReadonlyArray<{ label: string; path: string }> = [
   { label: "login", path: "/login" },
   { label: "privacy", path: "/privacy" },
+  { label: "status", path: "/status" },
   { label: "booking", path: "/book/maison-orme" },
   { label: "qr menu", path: "/qr/maison-orme" },
   { label: "dashboard", path: "/dashboard" },
@@ -533,7 +537,13 @@ test.describe("accessibility and performance (STEP-031)", () => {
       { width: 640, height: 900 },
     ]) {
       await page.setViewportSize(viewport);
-      for (const path of ["/privacy", "/book/maison-orme", "/qr/maison-orme"]) {
+      for (const path of [
+        "/privacy",
+        "/status",
+        "/support",
+        "/book/maison-orme",
+        "/qr/maison-orme",
+      ]) {
         await gotoAndSettle(page, path);
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth > window.innerWidth + 1,

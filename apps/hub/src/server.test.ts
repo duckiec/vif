@@ -94,6 +94,44 @@ function orderEntry(
 }
 
 describe("Venue Hub HTTP server", () => {
+  it("sends a health heartbeat to the cloud with its token and no secrets", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), ...(init ? { init } : {}) });
+      return jsonResponse({
+        venueId: "ven_test",
+        instanceId: "hub_test",
+        recordedAt: "2027-01-01T00:00:00.000Z",
+      });
+    }) as typeof fetch;
+    const fixture = await createFixture({ fetchImpl });
+    const result = await fixture.hub.sendHeartbeat();
+    expect(result).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toBe("http://cloud.test/v1/venues/ven_test/hub/heartbeat");
+    const headers = new Headers(calls[0]?.init?.headers);
+    expect(headers.get("authorization")).toBe("Bearer hub-secret-token");
+    expect(headers.get("content-type")).toBe("application/json");
+    const body = JSON.parse(String(calls[0]?.init?.body)) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      instanceName: "Hub Test",
+      version: HUB_VERSION,
+      status: "ok",
+      checks: {
+        database: "up",
+        disk: "ok",
+        printer: "ok",
+        sync: expect.any(String),
+        realtime: 0,
+      },
+    });
+    expect(JSON.stringify(body)).not.toContain("hub-secret-token");
+    expect(fixture.logs.join("\n")).not.toContain("hub-secret-token");
+
+    const unconfigured = await createFixture({ env: { HUB_SYNC_TOKEN: "" }, fetchImpl });
+    expect(await unconfigured.hub.sendHeartbeat()).toBe(false);
+  });
+
   it("serves health with DB, disk, printer, sync lag, and version, plus discovery and redacted logs", async () => {
     const fixture = await createFixture();
     const health = await fixture.hub.app.inject({

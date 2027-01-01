@@ -13,7 +13,7 @@
 | Required | `lint` | `pnpm lint` | Biome formatting and lint across apps, packages, workflows, and tests |
 | Required | `typecheck` | `pnpm typecheck` | All workspaces + root configs typecheck with strict TypeScript |
 | Required | `unit` | `pnpm test` | Vitest unit/invariant suites (domain, tokens, UI, shells/i18n, observability helpers, STEP-007 schema/repository/seed contracts, floor-plan and host-board models) |
-| Required | `integration` | `pnpm test:db` | Postgres 16.16 + Redis 7.4.12 service containers; migrations, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, host board API, observability pipeline |
+| Required | `integration` | `pnpm test:db` | Postgres 16.16 + Redis 7.4.12 service containers; migrations, schema/RLS/repository invariants, Maison Orme dataset, seed runner, health, auth, feature flags, floor plan API, host board API, observability pipeline and STEP-033 support tooling |
 | Required | `e2e` | `pnpm test:e2e` | Playwright against the running API + web + Expo tablet web dev servers (Chromium in CI; installed Edge locally): auth/RBAC, floor plan editor, and host board flows |
 | Required | `visual` | `pnpm test:visual` | 116 Storybook visual baselines across light/dark at 1×/2× (Chromium in CI; Edge locally) |
 | Required | `build` | `pnpm build` | Turborepo build of all 14 workspaces |
@@ -90,7 +90,23 @@ When `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`) is 
 - **Web:** `@sentry/nextjs` server instrumentation initializes when `NEXT_PUBLIC_SENTRY_DSN` is set; browser Sentry is loaded dynamically only when that DSN exists (so it stays out of the default initial bundle). `error.tsx`, `global-error.tsx`, and `onRequestError` report to Sentry with the same no-PII collection settings.
 - **Test error route:** `POST /internal/observability/test-error` throws `Error("VIF observability test error")` and returns the RFC 7807 500 problem with `traceId`. It is available only when `OBSERVABILITY_TEST_ROUTE=1` and `VIF_ENV` is not `production` (404 otherwise). Use it on staging/preview to confirm Sentry receives the error and the trace backend shows the same trace id.
 
-**Verification:** `pnpm test:observability` builds, starts local mock Sentry and OTLP collectors, runs the API with real env vars, and asserts: structured log fields and redaction; OTLP `/v1/traces` payload with resource attributes, span attributes (`vif.tenant_id`, `vif.user_id`), status codes, and trace ids; Sentry envelope with `VIF observability test error` and the matching `trace_id`. Real Sentry/OTLP backends require the DSN/endpoint secrets above; the tablet React Native Sentry SDK and hub Sentry wiring are deferred to the hub/tablet steps (hub is still a placeholder and the tablet does not yet ship a native Sentry build).
+### Support tooling (STEP-033)
+
+- **Dashboard:** manager `/observability` (nav **Supervision**) shows API, sync, KDS, payments, and hub health from `GET /v1/venues/:venueId/observability/overview`; auto-refreshes every 15 s; shows active alerts, environment/release/uptime, and links to the public status page and support runbook.
+- **Alerts:** shared thresholds in `@vif/domain/observability` (`sync_lag > 60 s`, `sync_dlq`, `payment_failure_spike`, `kds_offline`, `hub_offline > 120 s`, `api_down`, `api_error_rate`). `POST .../observability/alerts/evaluate` and a 60 s background scheduler persist `ops_alert` rows and audit `observability.alert.fired`/`resolved`; `OBSERVABILITY_ALERT_INTERVAL_SECONDS=0` disables the scheduler.
+- **Hub heartbeat:** `/observability` reports hub health from `ops_hub_heartbeat`; the hub posts its checks to `POST /v1/venues/:venueId/hub/heartbeat` with its bearer token (initial + every `max(HUB_SYNC_INTERVAL_MS, 15 s)`), and stale heartbeats mark the hub down + fire `hub_offline`.
+- **Remote diagnostics and log bundle:** `GET .../observability/diagnostics` (summary, no raw logs) and `GET .../observability/log-bundle` (owner/manager attachment) export tenant/venue-scoped diagnostics and bounded pino logs after a second redaction pass: sensitive keys, query strings, emails, phones, card-like numbers, bearer tokens, and JWTs are removed (`LOG_BUNDLE_POLICY = "vif-log-bundle-v1"`); logs from other tenants/venues are excluded.
+- **Status page:** public `/status` (FR-first, EN toggle, 390 px) backed by `GET /v1/public/status` (component states + active alert rule ids, no tenant/venue identifiers or detailed metrics). `OBSERVABILITY_STATUS_VENUE_ID` defaults to `ven_maison_orme`.
+- **Support runbook:** `docs/support-runbook.md` is linked from `/observability`, `/status`, and public `/support` with alert triage, component checks, log bundle/privacy steps, and escalation.
+- **Access/RBAC:** `view_observability` (owner/manager allow, kitchen_manager/accountant read) and `manage_observability` (owner/manager allow) on top of venue access/RLS.
+
+### Observability verification
+
+`pnpm test:observability` builds and runs domain observability unit tests, manager-web model tests, the integration file `tests/integration/observability.test.mjs`, and the manual alert drill `scripts/alert-drill.mjs`. It asserts:
+- structured log fields and redaction; OTLP `/v1/traces` payload with resource attributes, span attributes (`vif.tenant_id`, `vif.user_id`), status codes, and trace ids; Sentry envelope with `VIF observability test error` and the matching `trace_id` (real local mock Sentry/OTLP collectors);
+- five-component overview with RBAC and tenant isolation; hub heartbeat freshness/degradation and stale `hub_offline` alert; threshold alerts (`sync_lag`, `sync_dlq`, `payment_failure_spike`, `kds_offline`) firing/persisting/resolving with audits; log bundle redaction and cross-tenant exclusion; public `/v1/public/status` feed.
+
+`pnpm test:alerts` runs only the manual alert drill and prints the fired rules/thresholds. Real Sentry/OTLP backends require the DSN/endpoint secrets above; no live vendor calls are used. The tablet React Native Sentry SDK and hub Sentry wiring remain future work; the hub heartbeat and logs are implemented.
 
 ---
 

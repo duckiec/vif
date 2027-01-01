@@ -2,6 +2,7 @@
 
 import { Avatar, CommandPalette, Drawer, IconButton } from "@vif/ui";
 import {
+  Activity,
   Ban,
   BarChart3,
   CalendarDays,
@@ -39,6 +40,7 @@ type NavKey =
   | "guests"
   | "menu"
   | "reports"
+  | "observability"
   | "close"
   | "training"
   | "settings";
@@ -77,6 +79,7 @@ const navGroups: ReadonlyArray<NavGroup> = [
       { href: "/guests", navKey: "guests", icon: Users },
       { href: "/menu", navKey: "menu", icon: UtensilsCrossed },
       { href: "/reports", navKey: "reports", icon: BarChart3 },
+      { href: "/observability", navKey: "observability", icon: Activity },
       { href: "/close", navKey: "close", icon: CheckCircle2 },
       { href: "/training", navKey: "training", icon: GraduationCap },
       { href: "/settings", navKey: "settings", icon: SettingsIcon },

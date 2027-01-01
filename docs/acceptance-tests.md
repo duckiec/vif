@@ -51,6 +51,8 @@
 | Edit tax / tip / service-charge config |   ✓   |    ✓    |    ✗    |   ✗    |     ✗     |      ✗      |    ✗    |     ✗      |
 | Manage integrations                    |   ✓   |    ✓    |    ✗    |   ✗    |     ✗     |      ✗      |    ✗    |     ✗      |
 | Manage billing                         |   ✓   |    ✗    |    ✗    |   ✗    |     ✗     |      ✗      |    ✗    |     R      |
+| View observability                     |   ✓   |    ✓    |    ✗    |   ✗    |     ✗     |      R      |    ✗    |     R      |
+| Manage observability (alerts, bundle)  |   ✓   |    ✓    |    ✗    |   ✗    |     ✗     |      ✗      |    ✗    |     ✗      |
 | Reset training venue                   |   ✓   |    ✓    |    ✓    |   ✗    |     ✗     |      ✗      |    ✗    |     ✗      |
 
 **Matrix tests (`AT-RBAC-01…12`)**
@@ -393,7 +395,23 @@
 
 ---
 
-## 17. Pilot acceptance (go/no-go)
+## 17. Observability and support (STEP-033)
+
+| ID         | Given                          | When                                  | Then                                                                                                                 | Level |
+| ---------- | ------------------------------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----- |
+| AT-OBS-01  | Venue manager                  | Open `/observability` or overview API | Dashboard shows API, sync, KDS, payments, and hub health with states, metrics, and non-color labels                 | I, E  |
+| AT-OBS-02  | Threshold exceeded             | Evaluate alerts / scheduler tick      | Expected alert fires with severity/value/threshold, persists in `ops_alert`, audits transition, resolves when cleared | I     |
+| AT-OBS-03  | Manager exports log bundle     | `GET .../observability/log-bundle`    | Attachment JSON contains tenant/venue logs + diagnostics with no passwords, tokens, emails, phones, card data, or cross-tenant rows | I |
+| AT-OBS-04  | Visitor opens `/status`        | Public status page loads              | Five component states + active incidents shown FR-first with EN toggle, 390 px reflow, backed by sanitized public feed | I, E  |
+| AT-OBS-05  | Manager/visitor needs help     | Open `/observability` or `/status`    | Support runbook linked (`/support` + `docs/support-runbook.md`); alert triage/escalation steps available            | E, M  |
+| AT-OBS-06  | Hub healthy/stale              | Heartbeat sent or stopped             | Hub heartbeat shows fresh/degraded state; stale >120 s marks hub down and fires `hub_offline`                         | I     |
+| AT-OBS-07  | Unauthorized role/other tenant | Call observability endpoints          | 403 + `rbac.denied` audit; accountant read-only can view but cannot evaluate/export; host denied                      | I     |
+
+**Manual alert test:** `pnpm test:alerts` (and `pnpm test:observability`) injects pending/DLQ sync rows, failed payment intents, and a stale KDS ticket, then verifies alerts fire and persist. See `docs/observability.md`.
+
+---
+
+## 18. Pilot acceptance (go/no-go)
 
 **Gate A — Shadow (STEP-035)**
 
@@ -428,7 +446,7 @@
 
 ---
 
-## 18. Test data and environments
+## 19. Test data and environments
 
 | Environment      | Data                              | Integrations                                                                |
 | ---------------- | --------------------------------- | --------------------------------------------------------------------------- |

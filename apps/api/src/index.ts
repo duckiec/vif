@@ -20,7 +20,9 @@ export {
   type SecurityConfig,
 } from "./env.js";
 export type { HealthReport } from "./health/health.types.js";
+export { LogRingBuffer, recentApiLogs } from "./observability/log-buffer.js";
 export { createLogger, scrubSensitive } from "./observability/logger.js";
+export { ObservabilityService } from "./observability/observability.service.js";
 export { sanitizeSentryEvent } from "./observability/sentry.js";
 export { createTelemetry, tracesEndpoint } from "./observability/telemetry.js";
 export { type ProblemDetails, ProblemException } from "./problem.js";

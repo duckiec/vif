@@ -2311,3 +2311,95 @@ export const dailyClose = pgTable(
 
 export type DailyClose = typeof dailyClose.$inferSelect;
 export type NewDailyClose = typeof dailyClose.$inferInsert;
+
+/**
+ * Latest heartbeat reported by a venue hub (STEP-033). One row per hub
+ * instance; stale rows become `offline` at read time. RLS policy: tenant_id.
+ */
+export const opsHubHeartbeat = pgTable(
+  "ops_hub_heartbeat",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    instanceId: text("instance_id").notNull(),
+    instanceName: text("instance_name"),
+    version: text("version"),
+    status: text("status")
+      .$type<"ok" | "degraded" | "offline" | "unknown">()
+      .notNull()
+      .default("unknown"),
+    syncLagMs: integer("sync_lag_ms").notNull().default(0),
+    checks: jsonb("checks").$type<Record<string, unknown>>().notNull().default({}),
+    reportedAt: timestamp("reported_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("ops_hub_heartbeat_venue_instance_idx").on(t.venueId, t.instanceId),
+    index("ops_hub_heartbeat_venue_seen_idx").on(t.venueId, t.lastSeenAt),
+    index("ops_hub_heartbeat_tenant_id_idx").on(t.tenantId),
+    pgCheck(
+      "ops_hub_heartbeat_status_valid",
+      sql`status in ('ok', 'degraded', 'offline', 'unknown')`,
+    ),
+    pgCheck("ops_hub_heartbeat_sync_lag_non_negative", sql`sync_lag_ms >= 0`),
+  ],
+);
+
+export type OpsHubHeartbeat = typeof opsHubHeartbeat.$inferSelect;
+export type NewOpsHubHeartbeat = typeof opsHubHeartbeat.$inferInsert;
+
+/**
+ * Active/resolved operational alerts per venue and rule (STEP-033). `value`
+ * and `threshold` are rounded integers so the schema keeps no float columns.
+ * RLS policy: tenant_id.
+ */
+export const opsAlert = pgTable(
+  "ops_alert",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    ruleId: text("rule_id").notNull(),
+    severity: text("severity").$type<"warning" | "critical">().notNull().default("warning"),
+    status: text("status").$type<"fired" | "resolved">().notNull().default("fired"),
+    value: integer("value").notNull().default(0),
+    threshold: integer("threshold").notNull().default(0),
+    metrics: jsonb("metrics").$type<Record<string, unknown>>().notNull().default({}),
+    occurrences: integer("occurrences").notNull().default(1),
+    firstFiredAt: timestamp("first_fired_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    lastFiredAt: timestamp("last_fired_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("ops_alert_venue_rule_idx").on(t.venueId, t.ruleId),
+    index("ops_alert_venue_status_idx").on(t.venueId, t.status, t.severity),
+    index("ops_alert_tenant_id_idx").on(t.tenantId),
+    pgCheck("ops_alert_severity_valid", sql`severity in ('warning', 'critical')`),
+    pgCheck("ops_alert_status_valid", sql`status in ('fired', 'resolved')`),
+    pgCheck("ops_alert_occurrences_positive", sql`occurrences > 0`),
+  ],
+);
+
+export type OpsAlert = typeof opsAlert.$inferSelect;
+export type NewOpsAlert = typeof opsAlert.$inferInsert;

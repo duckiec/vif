@@ -16,7 +16,7 @@ import { IntegrationsModule } from "./integrations/integrations.module.js";
 import { KdsModule } from "./kds/kds.module.js";
 import { MenusModule } from "./menus/menus.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
-import { ObservabilityController } from "./observability/observability.controller.js";
+import { ObservabilityModule } from "./observability/observability.module.js";
 import { OrderingModule } from "./ordering/ordering.module.js";
 import { PaymentsModule } from "./payments/payments.module.js";
 import { RealtimeModule } from "./realtime/realtime.module.js";
@@ -53,7 +53,7 @@ import { TrainingModule } from "./training/training.module.js";
     ComplianceModule,
     TrainingModule,
     HealthModule,
+    ObservabilityModule,
   ],
-  controllers: [ObservabilityController],
 })
 export class AppModule {}

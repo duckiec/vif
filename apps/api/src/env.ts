@@ -37,6 +37,8 @@ export interface ObservabilityConfig {
   otelEndpoint?: string;
   sentryDsn?: string;
   testRouteEnabled: boolean;
+  alertIntervalSeconds: number;
+  statusVenueId: string;
 }
 
 export interface IntegrationsConfig {
@@ -189,6 +191,7 @@ export function resolveObservabilityConfig(
   const sentryDsn = env.SENTRY_DSN;
   const serviceName = env.OTEL_SERVICE_NAME ?? "vif-api";
   const release = env.VIF_RELEASE ?? env.GITHUB_SHA ?? "dev";
+  const statusVenueId = env.OBSERVABILITY_STATUS_VENUE_ID?.trim();
   return {
     environment,
     release,
@@ -197,6 +200,12 @@ export function resolveObservabilityConfig(
     ...(otelEndpoint ? { otelEndpoint } : {}),
     ...(sentryDsn ? { sentryDsn } : {}),
     testRouteEnabled: env.OBSERVABILITY_TEST_ROUTE === "1" && environment !== "production",
+    alertIntervalSeconds: parseNonNegativeInt(
+      env.OBSERVABILITY_ALERT_INTERVAL_SECONDS,
+      60,
+      "OBSERVABILITY_ALERT_INTERVAL_SECONDS",
+    ),
+    statusVenueId: statusVenueId && statusVenueId.length > 0 ? statusVenueId : "ven_maison_orme",
   };
 }
 

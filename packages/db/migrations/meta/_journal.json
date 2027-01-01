@@ -120,6 +120,13 @@
       "when": 1798934400000,
       "tag": "0016_compliance_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1799020800000,
+      "tag": "0017_observability_support",
+      "breakpoints": true
     }
   ]
 }

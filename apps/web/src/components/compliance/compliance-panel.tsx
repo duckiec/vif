@@ -193,7 +193,7 @@ export function CompliancePanel({ tenantId }: { tenantId: string }) {
               </p>
               <Link
                 href={`/privacy?lang=${locale.startsWith("fr") ? "fr" : "en"}`}
-                className="text-sm font-medium text-accent underline underline-offset-4"
+                className="text-sm font-medium text-ink underline decoration-accent underline-offset-4"
                 data-testid="compliance-privacy-link"
               >
                 {t("privacyNoticeLink")}

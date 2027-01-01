@@ -11,6 +11,8 @@ function baseConfig(overrides: Partial<ObservabilityConfig> = {}): Observability
     serviceName: "vif-api",
     logLevel: "info",
     testRouteEnabled: false,
+    alertIntervalSeconds: 60,
+    statusVenueId: "ven_maison_orme",
     ...overrides,
   };
 }

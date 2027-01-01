@@ -5,6 +5,7 @@ import type { DestinationStream } from "pino";
 import { AppModule } from "./app.module.js";
 import { registerCors } from "./cors.js";
 import { resolveApiConfig } from "./env.js";
+import { recentApiLogs, teeDestination } from "./observability/log-buffer.js";
 import { createLogger, PinoNestLogger } from "./observability/logger.js";
 import { registerRequestObservability } from "./observability/request-observability.js";
 import { createErrorReporter } from "./observability/sentry.js";
@@ -20,7 +21,11 @@ export interface CreateAppOptions {
 
 export async function createApp(options: CreateAppOptions = {}): Promise<NestFastifyApplication> {
   const config = resolveApiConfig();
-  const logger = createLogger(config.observability, options.logDestination);
+  recentApiLogs.clear();
+  const logger = createLogger(
+    config.observability,
+    teeDestination(options.logDestination, recentApiLogs),
+  );
   const telemetry = createTelemetry(config.observability);
   const errorReporter = createErrorReporter(config.observability);
 

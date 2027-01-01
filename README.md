@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress - `STEP-001` through `STEP-032` complete (2027-01-01).
-> **Next step:** `STEP-033 - Observability and support tooling`.
+> **Status:** In progress - `STEP-001` through `STEP-033` complete (2027-01-01).
+> **Next step:** `STEP-034 - Pilot runbooks`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -39,6 +39,8 @@ This is a **plan-first repository**. The documents are the product contract; cod
 | [`docs/accessibility.md`](./docs/accessibility.md)       | Accessibility (STEP-031): WCAG 2.2 AA audit, axe/keyboard/contrast/reflow findings, live regions, charts, touch targets, PASS sign-off |
 | [`docs/performance.md`](./docs/performance.md)           | Performance (STEP-031): bundle/font budgets, Lighthouse scores, API load, order-to-KDS p95, report p95, load scenarios |
 | [`docs/reliability.md`](./docs/reliability.md)           | Reliability (STEP-032): SLOs/error-budget policy, chaos scenario matrix and results, restore drill and production runbook |
+| [`docs/observability.md`](./docs/observability.md)       | Observability (STEP-033): five-component dashboard, alert thresholds, hub heartbeat, redacted log bundle/diagnostics, public status feed, evidence |
+| [`docs/support-runbook.md`](./docs/support-runbook.md)   | Support runbook (STEP-033): alert triage, component checks, log bundle/privacy steps, escalation and contacts |
 
 **Maison Orme is entirely fictional.** Every person, price, metric, address, and integration assumption is invented for requirements and testing. Verify all vendor and fiscal assumptions in reality before launch.
 
@@ -131,7 +133,7 @@ apps/
   api/          NestJS + Fastify cloud API, /health, /v1/auth, observability, security headers/CORS/rate limits, compliance/retention/legal hold, feature flags, floors, host board, reservations, guests, menus, reports v1+v2, close/accounting, notifications, training, realtime, ordering, approvals, checks, KDS, 86 board, sync, Lightspeed + Moneris/payments/check presentment (STEP-002, STEP-005, STEP-006, STEP-008, STEP-009, STEP-010, STEP-011, STEP-012, STEP-013, STEP-014, STEP-015, STEP-016, STEP-017, STEP-018, STEP-019, STEP-022, STEP-023, STEP-024, STEP-025, STEP-026, STEP-027, STEP-028, STEP-029, STEP-030 DONE)
 packages/
   db/           Drizzle schema, migrations, PowerSync/SQLite local store, repositories, seed runner, pool (STEP-002, STEP-005, STEP-006, STEP-007, STEP-008, STEP-010, STEP-011, STEP-014, STEP-015, STEP-016, STEP-018, STEP-019, STEP-022, STEP-023 DONE)
-  domain/       RBAC matrix, auth crypto, reservation engine, guest helpers, menu/allergen rules, reporting formulas + menu engineering, close/QuickBooks rules, notification consent/templates/retry rules, training tour/onboarding rules, security rate-limit/CORS/CSP/secret rules, compliance PIA/retention/legal-hold/tip/French-audit rules, accessibility WCAG/axe/touch/reflow rules + performance budgets/percentile helpers, reliability SLO/error-budget/restore-drill rules, realtime contracts, ordering contracts, check/split rules, payment tip/split-tender/cash rules, KDS rules, 86 board rules, sync/outbox rules, printing/ESC/POS rules, Zod schemas (STEP-005, STEP-010, STEP-011, STEP-012, STEP-013, STEP-014, STEP-015, STEP-016, STEP-017, STEP-018, STEP-019, STEP-021, STEP-024, STEP-025, STEP-026, STEP-027, STEP-028, STEP-029, STEP-030, STEP-031, STEP-032 DONE)
+  domain/       RBAC matrix, auth crypto, reservation engine, guest helpers, menu/allergen rules, reporting formulas + menu engineering, close/QuickBooks rules, notification consent/templates/retry rules, training tour/onboarding rules, security rate-limit/CORS/CSP/secret rules, compliance PIA/retention/legal-hold/tip/French-audit rules, accessibility WCAG/axe/touch/reflow rules + performance budgets/percentile helpers, reliability SLO/error-budget/restore-drill rules, observability health/alert/redaction contracts, realtime contracts, ordering contracts, check/split rules, payment tip/split-tender/cash rules, KDS rules, 86 board rules, sync/outbox rules, printing/ESC/POS rules, Zod schemas (STEP-005, STEP-010, STEP-011, STEP-012, STEP-013, STEP-014, STEP-015, STEP-016, STEP-017, STEP-018, STEP-019, STEP-021, STEP-024, STEP-025, STEP-026, STEP-027, STEP-028, STEP-029, STEP-030, STEP-031, STEP-032, STEP-033 DONE)
   api-client/   Generated OpenAPI client                   (STEP-028)
   ui/           27 @vif/ui components + Storybook, tree-shakeable sideEffects:false, accessible dialog focus restore + pointer-driven Sheet (STEP-003, STEP-031 DONE)
   tokens/       DESIGN.md tokens, themes, self-hosted fonts, Pass/light/dark WCAG AA contrast tests (STEP-003, STEP-031 DONE)
@@ -154,6 +156,7 @@ scripts/
   chaos-suite.mjs STEP-032 all-scenario chaos runner (`pnpm test:chaos`)
   reliability-chaos.mjs STEP-032 hub-restart/printer/terminal/duplicate-order/duplicate-payment/error-budget drills
   restore-drill.mjs STEP-032 logical Postgres backup/restore drill (`pnpm test:restore`)
+  alert-drill.mjs STEP-033 manual alert threshold drill (`pnpm test:alerts`)
   serve-storybook.mjs Static Storybook server for visual tests (STEP-003)
 deploy/         Environment metadata (preview/staging/production, required status checks)
 infra/          Fly.io TOMLs and API/web Dockerfiles
@@ -187,6 +190,8 @@ pnpm test:a11y # STEP-031 build + domain/tokens/UI a11y tests + static audit + P
 pnpm test:perf # STEP-031 build + bundle/API/order-to-KDS/report/Lighthouse performance budgets
 pnpm test:chaos # STEP-032 build + 7-scenario chaos suite (WAN outage, hub restart, printer/terminal failures, duplicate order/payment, error budget)
 pnpm test:restore # STEP-032 build + logical Postgres restore drill with RPO/RTO and data-hash verification
+pnpm test:observability # STEP-033 build + domain/web observability tests + integration suite + manual alert drill
+pnpm test:alerts # STEP-033 build + manual alert threshold drill (sync/payment/KDS alerts persisted)
 pnpm test -- reliability # STEP-032 SLO/error-budget/restore-drill unit tests
 node scripts/a11y-audit.mjs # STEP-031 static accessibility contracts audit (after pnpm build)
 node scripts/perf-audit.mjs bundle # STEP-031 bundle/font budgets only
@@ -209,7 +214,7 @@ pnpm --filter tablet test -- checks # STEP-016 tablet check split model: seat/it
 pnpm --filter kds test # STEP-017 KDS app model/offline/preferences/chime unit tests
 pnpm test:auth     # build + STEP-005 auth, invite, role, and audit integration tests
 pnpm test:rls      # build + STEP-005 Postgres RLS and cross-tenant isolation tests
-pnpm test:observability # build + mock Sentry/OTLP pipeline verification
+pnpm test:observability # build + mock Sentry/OTLP pipeline + STEP-033 observability/support verification
 pnpm test:realtime # build + STEP-014 Socket.IO auth/fan-out/replay/presence/Redis fallback integration tests
 pnpm test:load -- sockets # STEP-014 AT-PERF-06: 200 sockets in one venue, event p95 < 300 ms
 pnpm test:e2e      # Playwright against installed Edge; starts API + web + tablet web automatically
@@ -396,7 +401,11 @@ Performance gates: `pnpm test:perf` runs `scripts/perf-audit.mjs` (all scenarios
 
 `pnpm test:chaos` runs `scripts/chaos-suite.mjs` in isolated child processes across 7 scenarios (21.3 s total): `wan-outage` (existing STEP-019 30-minute backdated outage with 14 queued writes, conflict resolution, replay 435 ms, zero duplicates); `hub-restart` (real `apps/hub/dist/main.js` process killed mid-outage with 2 queued orders, restarted offline recovering pending entries with 0 attempts, restarted online draining through the real API in ~1.1 s, plus an invalid two-line order rolled back atomically with no partial KDS ticket); `printer-failure` (offline printer still creates the KDS ticket, print job fails `printer_offline` with alerts and degraded health, then prints exactly once after recovery and suppresses duplicate jobs); `terminal-failure` (timeout terminal returns safe `timeout` with null payment, 5 concurrent replays idempotent, standalone manual-reference fallback records one 9,658-cent payment with no double charge); `duplicate-order` (5 concurrent sends with one Idempotency-Key -> 1 send/item/KDS ticket/ticket item/realtime event/audit, different body 409); `duplicate-payment` (5 concurrent intents -> 1 intent/payment of 5,000 cents); `error-budget` (healthy/warning/critical/exhausted/breached samples, sync SLO, restore gates). Existing `tests/integration/realtime.test.mjs` covers Redis-down fallback, `packages/domain/src/sync.test.ts` covers clock-skew clamping/non-negative timers, and managed Postgres failover remains a staging Gate B rehearsal.
 
-`pnpm test:restore` runs `scripts/restore-drill.mjs` against local Postgres: snapshots all 66 public tables (93,189 rows) with per-table SHA-256 hashes and migration/RLS counts, writes a 26.7 MB logical backup (1,042 ms), commits a post-backup marker, creates a fresh `vif_restore_drill_*` database, applies all 17 migrations, restores every table + sequences in a transaction (3,163 ms), verifies exact row/hash equality (0 mismatches), marker absence, migrations 17, RLS tables 64, and evaluates RPO **0.19 s** (~0.003 min) / RTO **4.59 s** (~0.08 min) against the 5 min / 60 min budgets. `docs/reliability.md` documents the SLO/error-budget release policy, AT-CHAOS-01..10 coverage matrix, production Fly Postgres PITR restore runbook, and measured results. No live vendors, card data, or real payments.
+`pnpm test:restore` runs `scripts/restore-drill.mjs` against local Postgres: snapshots all 68 public tables (93,181 rows; STEP-033 migration 0017) with per-table SHA-256 hashes and migration/RLS counts, writes a 26.7 MB logical backup (986 ms), commits a post-backup marker, creates a fresh `vif_restore_drill_*` database, applies all 18 migrations, restores every table + sequences in a transaction (2,509 ms), verifies exact row/hash equality (0 mismatches), marker absence, migrations 18, RLS tables 66, and evaluates RPO **0.18 s** (~0.003 min) / RTO **3.82 s** (~0.06 min) against the 5 min / 60 min budgets. `docs/reliability.md` documents the SLO/error-budget release policy, AT-CHAOS-01..10 coverage matrix, production Fly Postgres PITR restore runbook, and measured results. No live vendors, card data, or real payments.
+
+### Observability and support tooling (STEP-033)
+
+`@vif/domain/observability` (browser-safe `./observability` export) owns five-component health states, `OBSERVABILITY_THRESHOLDS` (`syncLagSeconds: 60`, `hubOfflineSeconds: 120`, payment/KDS windows), `ALERT_RULES`/`evaluateAlerts`, health helpers, and `LOG_BUNDLE_POLICY = "vif-log-bundle-v1"` redaction (`sanitizeLogBundle` scrubs sensitive keys, query strings, emails, phones, card-like sequences, bearer tokens, and JWTs). Migration `0017_observability_support.sql` adds forced-RLS `ops_hub_heartbeat` and `ops_alert` (68 public tables through 0017, `vif_app` grants/policies). `ObservabilityModule` exposes `GET /v1/venues/:venueId/observability/overview|diagnostics|log-bundle`, `POST .../observability/alerts/evaluate` (manager/owner; scheduled evaluation every `OBSERVABILITY_ALERT_INTERVAL_SECONDS=60`), `POST /v1/venues/:venueId/hub/heartbeat` (hub `sendHeartbeat` initial + every `max(HUB_SYNC_INTERVAL_MS, 15 s)`), and public `GET /v1/public/status`; RBAC adds `view_observability` (owner/manager allow; kitchen_manager/accountant read) and `manage_observability` (owner/manager). The manager `/observability` dashboard (nav **Supervision**) shows API, sync, KDS, payments, and hub cards, active alerts, manual alert evaluation, redacted log bundle/diagnostics export, and status/support links; public `/status` (FR default/EN toggle, 390 px) and `/support` render the status feed and runbook summary. `docs/observability.md`, `docs/support-runbook.md`, `scripts/alert-drill.mjs` (`pnpm test:alerts`), integration tests (6, including dashboard RBAC/tenant isolation, hub heartbeat/offline alert, threshold alerts/resolution, redacted log bundle/diagnostics, public status feed), domain observability tests (7), web model tests (3), E2E `tests/e2e/observability.spec.ts`, and a11y route additions cover the step. No live vendor calls or secrets/PII in log bundles.
 
 ### Privacy and compliance (STEP-030)
 

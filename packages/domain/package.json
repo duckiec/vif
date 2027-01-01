@@ -27,6 +27,10 @@
       "types": "./dist/kds.d.ts",
       "default": "./dist/kds.js"
     },
+    "./observability": {
+      "types": "./dist/observability.d.ts",
+      "default": "./dist/observability.js"
+    },
     "./performance": {
       "types": "./dist/performance.d.ts",
       "default": "./dist/performance.js"

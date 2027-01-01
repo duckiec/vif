@@ -60,25 +60,27 @@ The `error-budget` chaos scenario verifies the policy numerically: 400 failures/
 
 `scripts/restore-drill.mjs` runs a self-contained logical backup and restore against the local seeded Postgres database with no cloud credentials or external `pg_dump` dependency:
 
-1. Runs migrations on the source DB, reads all **66 public tables** (67 tables including `drizzle.__drizzle_migrations`), captures columns/rows, canonical SHA-256 hash per table, row counts, migration count (17), and RLS-enabled table count (64).
-2. Writes a backup artifact (logical JSON snapshot; local run **26.7 MB**), recording `backupAt` and backup duration (**1,042 ms**).
+1. Runs migrations on the source DB, reads all **68 public tables** (69 tables including `drizzle.__drizzle_migrations`), captures columns/rows, canonical SHA-256 hash per table, row counts, migration count (18), and RLS-enabled table count (66).
+2. Writes a backup artifact (logical JSON snapshot; local run **26.7 MB**), recording `backupAt` and backup duration (**986 ms**).
 3. Commits a post-backup `audit_event` marker to simulate a write inside the RPO window, records `incidentAt`, and starts the restore timer.
-4. Creates a fresh temporary database `vif_restore_drill_*`, runs all migrations (`0000`-`0016`, 17 migrations), restores every table inside a transaction with referential triggers disabled for bulk load, restores serial sequences (`setval`), and verifies:
-   - all **66 tables / 93,189 rows** restored with matching per-table SHA-256 hashes and row counts;
+4. Creates a fresh temporary database `vif_restore_drill_*`, runs all migrations (`0000`-`0017`, 18 migrations), restores every table inside a transaction with referential triggers disabled for bulk load, restores serial sequences (`setval`), and verifies:
+   - all **68 tables / 93,181 rows** restored with matching per-table SHA-256 hashes and row counts;
    - the post-backup marker is absent (bounded data loss inside RPO window);
-   - target migration count and RLS table count match source (17 / 64);
+   - target migration count and RLS table count match source (18 / 66);
    - sequences point at/after the restored max values.
 5. Evaluates `evaluateRestoreDrill` (RPO <= 5 min, RTO <= 60 min, verified data). Drops the temporary database and deletes the source marker in `finally`.
 
-**Measured local drill (2027-01-01):**
+**Measured local drill (2027-01-01, after STEP-033 migration 0017):**
 
 | Metric | Result | Budget |
 | --- | --- | --- |
-| RPO (backup age at incident) | **0.19 s (~0.003 min)** | <= 5 min |
-| RTO (incident to restored + verified) | **4.59 s (~0.08 min)** | <= 60 min |
-| Backup duration / size | 1,042 ms / 26,688,702 bytes | — |
-| Restore duration | 3,163 ms | — |
-| Verified data | 66 public tables, 93,189 rows, 0 hash mismatches, marker absent, 17 migrations, 64 RLS tables | PASS |
+| RPO (backup age at incident) | **0.18 s (~0.003 min)** | <= 5 min |
+| RTO (incident to restored + verified) | **3.82 s (~0.06 min)** | <= 60 min |
+| Backup duration / size | 986 ms / 26,686,157 bytes | - |
+| Restore duration | 2,509 ms | - |
+| Verified data | 68 public tables, 93,181 rows, 0 hash mismatches, marker absent, 18 migrations, 66 RLS tables | PASS |
+
+STEP-032 baseline (before migration 0017): 66 public tables, 93,189 rows, 17 migrations, 64 RLS tables, RPO 0.19 s / RTO 4.59 s. STEP-033 adds `ops_hub_heartbeat` and `ops_alert` (forced RLS); the latest rerun is recorded above.
 
 The local drill intentionally exercises a logical snapshot restore (restore point = backup time, with a post-backup write excluded inside the RPO window). Production uses Fly Postgres **35-day PITR** + **12-month monthly archives** (`docs/pia.md`, `docs/dpa.md`) so WAL replay can move the restore point up to the incident within the same RPO/RTO policy.
 
@@ -87,7 +89,7 @@ The local drill intentionally exercises a logical snapshot restore (restore poin
 1. **Declare incident and stop writes** — freeze deploys, scale API to 0 (`flyctl scale count 0 -a vif-api-production`), record incident time.
 2. **Pick restore point** — latest backup/PITR target timestamp before the damaging event (RPO target <= 5 min); prefer PITR over monthly archive.
 3. **Provision/restore** — create restore target with `flyctl postgres create` (same org/region `yyz`) or `flyctl postgres restore` from the chosen backup/PITR timestamp; attach a temporary app or use `flyctl postgres connect` for verification.
-4. **Verify data before cutover** — run `select count(*)` on migration ledger (`drizzle.__drizzle_migrations` = 17) and key tables, check `vitest` read-only smoke invariants, compare order/check sums within $0.01, confirm audit/fiscal/payment rows and RLS grants (`vif_app`).
+4. **Verify data before cutover** - run `select count(*)` on migration ledger (`drizzle.__drizzle_migrations` = 18) and key tables, check `vitest` read-only smoke invariants, compare order/check sums within $0.01, confirm audit/fiscal/payment rows and RLS grants (`vif_app`).
 5. **Cut over** — set `DATABASE_URL` secret on API to restored cluster (`flyctl secrets set -a vif-api-production DATABASE_URL=...`), deploy/restart API, confirm `GET /health` returns `{"status":"ok"}`, run a read/write smoke (create/cancel test reservation in a non-production tenant or training venue).
 6. **Validate RPO/RTO** — record backup timestamp, incident timestamp, restore finish and verification finish; `evaluateRestoreDrill` must pass RPO <= 5 min and RTO <= 60 min before declaring resolved.
 7. **Post-incident** — keep the damaged instance until review, complete an incident review within 24 h, update this runbook and add a regression test for the failure.

@@ -160,6 +160,8 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       "payment_refund",
       "payment_settlement",
       "daily_close",
+      "ops_hub_heartbeat",
+      "ops_alert",
       "seed_state",
     ];
     const tables = await pool.query(
@@ -239,6 +241,8 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       "payment_intent",
       "payment_refund",
       "payment_settlement",
+      "ops_hub_heartbeat",
+      "ops_alert",
     ];
     const columns = await pool.query(
       "select table_name, column_name from information_schema.columns where table_schema = 'public'",

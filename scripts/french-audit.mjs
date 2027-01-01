@@ -83,6 +83,9 @@ const criticalNamespaces = [
   "guests",
   "compliance",
   "privacy",
+  "observability",
+  "status",
+  "support",
   "common",
 ];
 for (const namespace of criticalNamespaces) {
@@ -122,6 +125,10 @@ const criticalKeys = [
   "privacy.title",
   "privacy.allergenBody",
   "privacy.officerTitle",
+  "observability.title",
+  "observability.alertsTitle",
+  "support.title",
+  "status.title",
 ];
 for (const key of criticalKeys) {
   check(fr.has(key) && (fr.get(key) ?? "").trim().length > 0, `missing critical FR key: ${key}`);
@@ -157,6 +164,18 @@ const criticalFiles = [
   {
     file: "apps/web/src/components/privacy/public-privacy-notice.tsx",
     markers: ["createTranslator(locale)", "privacy-version"],
+  },
+  {
+    file: "apps/web/src/components/observability/observability-dashboard.tsx",
+    markers: ['useTranslations("observability")', "data-testid"],
+  },
+  {
+    file: "apps/web/src/components/status/public-status-page.tsx",
+    markers: ["createTranslator(locale)", 'data-testid="status-page"'],
+  },
+  {
+    file: "apps/web/src/components/support/support-runbook.tsx",
+    markers: ["createTranslator(locale)", 'data-testid="support-runbook"'],
   },
   {
     file: "apps/web/src/components/menu/public-qr-menu.tsx",

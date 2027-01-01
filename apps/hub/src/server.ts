@@ -82,6 +82,7 @@ export interface Hub {
   logger: Logger;
   startWorkers: () => Promise<void>;
   stopWorkers: () => Promise<void>;
+  sendHeartbeat: () => Promise<boolean>;
   close: () => Promise<void>;
 }
 
@@ -1178,11 +1179,56 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
   });
 
   // -------------------------------------------------------------------------
+  // Cloud heartbeat (STEP-033): hub health visible to the cloud dashboard
+  // -------------------------------------------------------------------------
+
+  const heartbeatFetch = options.fetchImpl ?? fetch;
+
+  const sendHeartbeat = async (): Promise<boolean> => {
+    if (!config.syncToken) {
+      return false;
+    }
+    const report = buildHealth();
+    try {
+      const response = await heartbeatFetch(
+        `${config.cloudApiUrl}/v1/venues/${encodeURIComponent(config.venueId)}/hub/heartbeat`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            "content-type": "application/json",
+            authorization: `Bearer ${config.syncToken}`,
+          },
+          body: JSON.stringify({
+            instanceId: config.instanceId,
+            instanceName: config.instanceName,
+            version: report.version,
+            status: report.status,
+            syncLagMs: Math.round(report.syncLagMs),
+            checks: {
+              database: report.checks.database.status,
+              disk: report.checks.disk.status,
+              printer: report.checks.printer.status,
+              sync: report.checks.sync.status,
+              realtime: report.checks.realtime.connections,
+            },
+          }),
+          signal: AbortSignal.timeout(config.syncTimeoutMs),
+        },
+      );
+      return response.ok;
+    } catch {
+      return false;
+    }
+  };
+
+  // -------------------------------------------------------------------------
   // Worker lifecycle
   // -------------------------------------------------------------------------
 
   let workersStarted = false;
   let workersStopped = false;
+  let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   let cleanupPromise: Promise<void> | null = null;
 
   const startWorkers = async (): Promise<void> => {
@@ -1195,6 +1241,16 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
     realtime.startHeartbeat();
     spooler.start();
     syncAgent.start();
+    if (syncAgent.configured) {
+      void sendHeartbeat();
+      heartbeatTimer = setInterval(
+        () => {
+          void sendHeartbeat();
+        },
+        Math.max(config.syncIntervalMs, 15_000),
+      );
+      heartbeatTimer.unref?.();
+    }
     logger.info(
       {
         port: runtimePort,
@@ -1211,6 +1267,10 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
       return;
     }
     workersStopped = true;
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
     await syncAgent.stop();
     await spooler.stop();
     realtime.stopHeartbeat();
@@ -1266,6 +1326,7 @@ export async function createHub(options: CreateHubOptions = {}): Promise<Hub> {
     logger,
     startWorkers,
     stopWorkers,
+    sendHeartbeat,
     close,
   };
 }
