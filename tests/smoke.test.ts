@@ -7126,3 +7126,339 @@ describe("STEP-027 Notifications", () => {
     expect(read("README.md")).toContain("docs/notifications.md");
   });
 });
+
+describe("STEP-028 Training mode and demo data", () => {
+  it("ships the isolated training venue, deterministic reset, role-based 22-minute tour, persistent banners, API/proxies, and docs", () => {
+    for (const file of [
+      "packages/domain/src/training.ts",
+      "packages/domain/src/training.test.ts",
+      "apps/api/src/training/training.ts",
+      "apps/api/src/training/training.service.ts",
+      "apps/api/src/training/training.controller.ts",
+      "apps/api/src/training/training.module.ts",
+      "apps/api/src/training/training-mode.ts",
+      "apps/web/src/features/training/model.ts",
+      "apps/web/src/features/training/model.test.ts",
+      "apps/web/src/features/training/client.ts",
+      "apps/web/src/components/training/training-banner.tsx",
+      "apps/web/src/components/training/training-workspace.tsx",
+      "apps/web/src/components/training/training-settings-panel.tsx",
+      "apps/web/src/app/(manager)/training/page.tsx",
+      "apps/web/src/app/api/venues/[venueId]/training/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/training/reset/route.ts",
+      "apps/tablet/src/components/training-tour-card.tsx",
+      "apps/kds/src/components/training-tour-card.tsx",
+      "tests/integration/training.test.mjs",
+      "tests/e2e/training.spec.ts",
+      "docs/training.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const domain = read("packages/domain/src/training.ts");
+    for (const contract of [
+      "TRAINING_ONBOARDING_BUDGET_MINUTES = 30",
+      'TRAINING_TOUR_STEP_IDS = ["host", "seat", "order", "kds", "pay"]',
+      "TRAINING_TOUR_STEPS",
+      "trainingStepsForRole",
+      "trainingStepsForRoles",
+      "trainingOnboardingMinutes",
+      "isTrainingOnboardingWithinBudget",
+      "trainingProgressStorageKey",
+      "parseTrainingProgress",
+      "serializeTrainingProgress",
+      "resumeTrainingStep",
+      "startTrainingStep",
+      "completeTrainingStep",
+      "skipTrainingProgress",
+      "resumeTrainingProgress",
+      "trainingProgressPercent",
+      "isTrainingEnabledForVenue",
+      'TRAINING_DEMO_OPEN_TABLES = ["D04", "D07", "D13", "PAT02", "B01"]',
+      'TRAINING_DEMO_RESERVATION_TIMES = ["18:30", "19:00", "19:30", "20:00"]',
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./training.js"');
+    expect(read("packages/domain/package.json")).toContain('"./training"');
+    expect(read("packages/domain/src/training.test.ts")).toContain("22");
+    expect(read("packages/domain/src/training.test.ts")).toContain(
+      "isTrainingOnboardingWithinBudget",
+    );
+
+    const service = read("apps/api/src/training/training.service.ts");
+    for (const contract of [
+      "async getStatus",
+      "async reset",
+      "reset_training_venue",
+      "not_training_venue",
+      "isVenueTraining",
+      "pg_advisory_xact_lock",
+      "training.reset",
+      "resetDemo",
+      "recalculateCheckTotals",
+      "int_tr_demo_moneris",
+      "vault://local-sandbox/moneris",
+      "training-1",
+      "res_tr_demo_",
+      "wait_tr_demo_",
+      "notification_delivery_event",
+      "fiscal_document",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/training/training.controller.ts");
+    for (const contract of [
+      '@Controller("v1/venues/:venueId/training")',
+      "@Get()",
+      '@Post("reset")',
+      "trainingResetSchema",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("TrainingModule");
+    expect(read("apps/api/src/training/training.module.ts")).toContain("TrainingService");
+    expect(read("apps/api/src/auth/session.service.ts")).toContain("isTrainingEnabledForVenue");
+    expect(read("apps/api/src/auth/auth.types.ts")).toContain("training");
+    expect(read("apps/api/src/notifications/notifications.service.ts")).toContain(
+      "isVenueTraining",
+    );
+    expect(read("apps/api/src/notifications/notifications.service.ts")).toContain("training_sim_");
+    expect(read("apps/api/src/notifications/notifications.service.ts")).toContain(
+      "training_simulated",
+    );
+    const seedAuth = read("packages/db/src/seed-auth.ts");
+    expect(seedAuth).toContain("ven_maison_orme_training");
+    expect(seedAuth).toContain("step-028-auth-fixtures-v3");
+    expect(seedAuth).toContain("ORME_VENUES");
+
+    const model = read("apps/web/src/features/training/model.ts");
+    for (const contract of [
+      "parseTrainingProgress",
+      "trainingStorageKey",
+      "trainingProgressFromStorage",
+      "trainingProgressToStorage",
+      "resumeTourStep",
+      "beginTourStep",
+      "finishTourStep",
+      "skipTour",
+      "resumeTour",
+      "tourPercent",
+      "trainingStepTitleKey",
+      "trainingStepBodyKey",
+      "trainingSurfaceKey",
+      "trainingQuickRefKey",
+      "trainingRoleLabelKey",
+      "trainingQuickRefGroups",
+      "formatTrainingDate",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    const client = read("apps/web/src/features/training/client.ts");
+    for (const contract of ["fetchTrainingStatus", "resetTrainingDemo", "trainingApiPath"]) {
+      expect(client, contract).toContain(contract);
+    }
+    const banner = read("apps/web/src/components/training/training-banner.tsx");
+    for (const contract of [
+      "export function TrainingBanner",
+      'data-testid="training-banner"',
+      "amber-soft",
+      "min-h-10",
+      't("banner")',
+    ]) {
+      expect(banner, contract).toContain(contract);
+    }
+    const workspace = read("apps/web/src/components/training/training-workspace.tsx");
+    for (const contract of [
+      "export function TrainingWorkspace",
+      'data-testid="training-workspace"',
+      'data-hydrated={hydrated ? "true" : "false"}',
+      'data-testid="training-estimate"',
+      'data-testid="training-progress-label"',
+      'data-testid="training-tour-current"',
+      'data-testid="training-next"',
+      'data-testid="training-skip"',
+      'data-testid="training-resume"',
+      'data-testid="training-restart"',
+      'data-testid="training-skipped"',
+      'data-testid="training-completed"',
+      "training-step-",
+      'data-testid="training-demo"',
+      'data-testid="training-quickref"',
+      "trainingQuickRefGroups",
+      "trainingStorageKey",
+    ]) {
+      expect(workspace, contract).toContain(contract);
+    }
+    const settingsPanel = read("apps/web/src/components/training/training-settings-panel.tsx");
+    for (const contract of [
+      "export function TrainingSettingsPanel",
+      'data-testid="training-settings-panel"',
+      'data-testid="training-reset"',
+      'data-testid="training-reset-notice"',
+      'data-testid="training-reset-cancel"',
+      'data-testid="training-reset-confirm"',
+      "resetTrainingDemo",
+      "fetchTrainingStatus",
+    ]) {
+      expect(settingsPanel, contract).toContain(contract);
+    }
+    expect(read("apps/web/src/app/(manager)/layout.tsx")).toContain(
+      "training={venue?.training === true}",
+    );
+    expect(read("apps/web/src/components/manager-shell.tsx")).toContain("TrainingBanner");
+    expect(read("apps/web/src/app/(manager)/settings/page.tsx")).toContain("TrainingSettingsPanel");
+    for (const file of [
+      "apps/web/src/app/api/venues/[venueId]/training/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/training/reset/route.ts",
+    ]) {
+      expect(read(file), file).toContain("proxyApiRequest");
+    }
+
+    const tabletCard = read("apps/tablet/src/components/training-tour-card.tsx");
+    for (const contract of [
+      "export function TrainingTourCard",
+      'testID="training-tour"',
+      'testID="training-tour-step"',
+      'testID="training-next"',
+      'testID="training-skip"',
+      'testID="training-resume"',
+      'testID="training-restart"',
+      'testID="training-skipped"',
+      'testID="training-completed"',
+      "AsyncStorage",
+      "trainingProgressStorageKey",
+    ]) {
+      expect(tabletCard, contract).toContain(contract);
+    }
+    const tabletTopbar = read("apps/tablet/src/components/topbar.tsx");
+    for (const contract of [
+      'testID="venue-switcher"',
+      'testID="training-banner"',
+      "amberSoft",
+      '"training.banner"',
+      "switchVenue",
+    ]) {
+      expect(tabletTopbar, contract).toContain(contract);
+    }
+    const tabletAuth = read("apps/tablet/src/providers/auth-provider.tsx");
+    for (const contract of ["switchVenue", "tabletVenueStorageKey", "preferredVenueId"]) {
+      expect(tabletAuth, contract).toContain(contract);
+    }
+    expect(read("apps/tablet/src/app/(tabs)/index.tsx")).toContain("TrainingTourCard");
+    expect(read("apps/tablet/src/app/(tabs)/server.tsx")).toContain("TrainingTourCard");
+
+    const kdsCard = read("apps/kds/src/components/training-tour-card.tsx");
+    for (const contract of [
+      "export function KdsTrainingTourCard",
+      'data-testid="training-tour"',
+      'data-testid="training-tour-step"',
+      'data-testid="training-next"',
+      'data-testid="training-skip"',
+      'data-testid="training-resume"',
+      'data-testid="training-restart"',
+      'data-testid="training-skipped"',
+      'data-testid="training-completed"',
+      "trainingProgressStorageKey",
+    ]) {
+      expect(kdsCard, contract).toContain(contract);
+    }
+    const passShell = read("apps/kds/src/components/pass-shell.tsx");
+    for (const contract of [
+      "KdsTrainingTourCard",
+      'data-testid="venue-switcher"',
+      'data-testid="training-banner"',
+      '"training.banner"',
+      "venue-option-",
+      "amber-soft",
+    ]) {
+      expect(passShell, contract).toContain(contract);
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "training: {",
+      "banner:",
+      "bannerLink:",
+      "estimatedTime:",
+      "stepHostTitle:",
+      "stepSeatTitle:",
+      "stepOrderTitle:",
+      "stepKdsTitle:",
+      "stepPayTitle:",
+      "quickRefHostTitle:",
+      "quickRefServerTitle:",
+      "quickRefKdsTitle:",
+      "quickRefManagerTitle:",
+      "resetConfirmTitle:",
+      "resetSuccess:",
+      "resetNotTraining:",
+      "resetForbidden:",
+      "trainingBadge:",
+      "tourProgressStored:",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(key);
+      expect(en, `en ${key}`).toContain(key);
+    }
+    for (const key of ["trainingTitle:", "trainingSubtitle:", "training:"]) {
+      expect(fr, `fr ${key}`).toContain(key);
+      expect(en, `en ${key}`).toContain(key);
+    }
+
+    expect(read("packages/domain/src/rbac.ts")).toContain("reset_training_venue");
+    const integration = read("tests/integration/training.test.mjs");
+    for (const contract of [
+      "training_mode",
+      "not_training_venue",
+      "training_simulated",
+      "training-1",
+      "vault://local-sandbox/moneris",
+      "D04",
+      "403",
+      "409",
+      "training.reset",
+      "training_sim_",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/training.spec.ts");
+    for (const contract of [
+      "training-banner",
+      "training-workspace",
+      "training-estimate",
+      "22 min",
+      "training-reset-confirm",
+      "training-demo",
+      "training-tour-step",
+      "venue-switcher",
+      "training-skipped",
+      "training-completed",
+      "document.documentElement.scrollWidth",
+      "venue-option-",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+    const docs = read("docs/training.md");
+    for (const contract of [
+      "STEP-028",
+      "ven_maison_orme_training",
+      "training_mode",
+      "not_training_venue",
+      "reset_training_venue",
+      "training.reset",
+      "training_simulated",
+      "TRAINING_ONBOARDING_BUDGET_MINUTES = 30",
+      "22 minutes",
+      "training-1",
+      "No live",
+      "pnpm test:e2e -- training",
+      "tests/e2e/training.spec.ts",
+      "resumable on reload",
+    ]) {
+      expect(docs, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/training.md");
+    expect(read("PLAN.md")).toContain("STEP-028");
+  });
+});

@@ -8,6 +8,7 @@ import { LightspeedPanel } from "@/components/integrations/lightspeed-panel";
 import { MonerisPanel } from "@/components/integrations/moneris-panel";
 import { NotificationsPanel } from "@/components/integrations/notifications-panel";
 import { PageHeader } from "@/components/page-header";
+import { TrainingSettingsPanel } from "@/components/training/training-settings-panel";
 import { requireServerSession } from "@/lib/session";
 import { venueCookieName } from "@/lib/session-cookies";
 
@@ -43,6 +44,12 @@ export default async function SettingsPage() {
             {tStaff("title")}
           </Link>
         </div>
+        <TrainingSettingsPanel
+          venueId={venue?.id ?? ""}
+          venueName={venue?.name ?? ""}
+          isTraining={venue?.training === true}
+          canReset={me.permissions.includes("reset_training_venue")}
+        />
         <LightspeedPanel venueId={venue?.id ?? ""} canManage={canManageIntegrations} />
         <MonerisPanel venueId={venue?.id ?? ""} canManage={canManageIntegrations} />
         <NotificationsPanel venueId={venue?.id ?? ""} canManage={canManageIntegrations} />

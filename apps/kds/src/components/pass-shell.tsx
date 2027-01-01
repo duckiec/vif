@@ -12,7 +12,9 @@ import {
   useToast,
 } from "@vif/ui";
 import {
+  ArrowLeftRight,
   Ban,
+  GraduationCap,
   History,
   ListOrdered,
   LogOut,
@@ -59,6 +61,7 @@ import { KdsSignIn } from "./kds/kds-sign-in";
 import { TicketCard } from "./kds/ticket-card";
 import { LocaleSwitcher } from "./locale-switcher";
 import { PassSkeleton } from "./pass-skeleton";
+import { KdsTrainingTourCard } from "./training-tour-card";
 
 function deviceStorage(): Storage | null {
   if (typeof window === "undefined") {
@@ -111,6 +114,21 @@ function PassApp() {
     }
   }, [session?.token]);
 
+  const handleSwitchVenue = useCallback((venueId: string): void => {
+    setSession((current) => {
+      if (!current) {
+        return current;
+      }
+      const venue = current.venues.find((candidate) => candidate.id === venueId);
+      if (!venue || venue.id === current.venue.id) {
+        return current;
+      }
+      const next = { ...current, venue };
+      writeStoredSession(deviceStorage(), kdsSessionStorageKey, next);
+      return next;
+    });
+  }, []);
+
   if (!session) {
     return <KdsSignIn onSignedIn={handleSignedIn} />;
   }
@@ -121,6 +139,7 @@ function PassApp() {
       session={session}
       onSignOut={handleSignOut}
       onUnauthorized={handleUnauthorized}
+      onSwitchVenue={handleSwitchVenue}
     />
   );
 }
@@ -129,10 +148,12 @@ function KdsWorkspace({
   session,
   onSignOut,
   onUnauthorized,
+  onSwitchVenue,
 }: {
   session: KdsSession;
   onSignOut: () => void;
   onUnauthorized: () => void;
+  onSwitchVenue: (venueId: string) => void;
 }) {
   const { t, locale, formatTime } = useKdsI18n();
   const { toast } = useToast();
@@ -141,6 +162,7 @@ function KdsWorkspace({
   const [station, setStation] = useState<string>(initialStation);
   const [course, setCourse] = useState("all");
   const [recallOpen, setRecallOpen] = useState(false);
+  const [venueOpen, setVenueOpen] = useState(false);
   const [chimeEvent, setChimeEvent] = useState<{
     nonce: number;
     ticketId: string;
@@ -435,6 +457,18 @@ function KdsWorkspace({
 
         <div className="min-w-0 flex-1" />
 
+        {session.venues.length > 1 ? (
+          <button
+            type="button"
+            data-testid="venue-switcher"
+            aria-label={t("training.switchVenue")}
+            onClick={() => setVenueOpen(true)}
+            className="vif-focus-ring inline-flex h-11 shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 text-ink-2 hover:text-ink"
+          >
+            <ArrowLeftRight className="size-icon-md" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        ) : null}
+
         {printerState !== null ? (
           <span
             role="status"
@@ -550,6 +584,61 @@ function KdsWorkspace({
           onClick={onSignOut}
         />
       </header>
+
+      {session.venue.training ? (
+        <div
+          data-testid="training-banner"
+          role="status"
+          className="flex min-h-10 shrink-0 items-center justify-center gap-1.5 bg-amber-soft px-3 text-xs font-semibold text-ink sm:text-sm"
+        >
+          <GraduationCap className="size-icon-sm" strokeWidth={1.75} aria-hidden="true" />
+          {t("training.banner")}
+        </div>
+      ) : null}
+      <KdsTrainingTourCard session={session} />
+      {venueOpen ? (
+        <div className="fixed inset-0 z-dialog flex items-start justify-end bg-scrim p-4">
+          <button
+            type="button"
+            aria-label={t("training.close")}
+            className="absolute inset-0"
+            onClick={() => setVenueOpen(false)}
+          />
+          <div
+            data-testid="venue-picker"
+            role="dialog"
+            aria-label={t("training.venuesTitle")}
+            className="relative flex w-80 max-w-full flex-col gap-2 rounded-xl border border-line bg-surface-raised p-4 shadow-3"
+          >
+            <h2 className="text-sm font-semibold text-ink">{t("training.venuesTitle")}</h2>
+            {session.venues.map((venue) => (
+              <button
+                key={venue.id}
+                type="button"
+                data-testid={`venue-option-${venue.id}`}
+                aria-pressed={venue.id === session.venue.id}
+                onClick={() => {
+                  onSwitchVenue(venue.id);
+                  setVenueOpen(false);
+                }}
+                className={[
+                  "vif-focus-ring flex min-h-11 items-center justify-between gap-2 rounded-md border px-3 text-left text-sm font-medium",
+                  venue.id === session.venue.id
+                    ? "border-accent bg-accent-soft text-ink"
+                    : "border-line bg-surface text-ink hover:bg-surface-sunken",
+                ].join(" ")}
+              >
+                <span>{venue.name}</span>
+                {venue.training ? (
+                  <span className="text-xs font-semibold text-amber">
+                    {t("training.trainingBadge")}
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {showPrinterStrip && printerState ? (
         <div

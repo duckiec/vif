@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronRight,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   type LucideIcon,
@@ -28,6 +29,7 @@ import { SyncPill } from "@/features/sync/components/sync-pill";
 import { SyncProvider } from "@/features/sync/context";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
+import { TrainingBanner } from "./training/training-banner";
 
 type NavKey =
   | "dashboard"
@@ -38,6 +40,7 @@ type NavKey =
   | "menu"
   | "reports"
   | "close"
+  | "training"
   | "settings";
 
 type NavGroupKey = "service" | "room" | "management";
@@ -75,6 +78,7 @@ const navGroups: ReadonlyArray<NavGroup> = [
       { href: "/menu", navKey: "menu", icon: UtensilsCrossed },
       { href: "/reports", navKey: "reports", icon: BarChart3 },
       { href: "/close", navKey: "close", icon: CheckCircle2 },
+      { href: "/training", navKey: "training", icon: GraduationCap },
       { href: "/settings", navKey: "settings", icon: SettingsIcon },
     ],
   },
@@ -167,6 +171,7 @@ export interface ManagerShellProps {
   roles: ReadonlyArray<string>;
   venueName: string;
   venueId: string;
+  training: boolean;
   canResolveSync: boolean;
 }
 
@@ -176,6 +181,7 @@ export function ManagerShell({
   roles,
   venueName,
   venueId,
+  training,
   canResolveSync,
 }: ManagerShellProps) {
   const tWeb = useTranslations("web");
@@ -221,9 +227,12 @@ export function ManagerShell({
   if (isFullScreenRoute) {
     return (
       <SyncProvider venueId={venueId} canResolve={canResolveSync}>
-        <main id="main-content" tabIndex={-1} className="min-h-dvh bg-canvas text-ink outline-none">
-          {children}
-        </main>
+        <div className="flex min-h-dvh flex-col bg-canvas text-ink">
+          <TrainingBanner training={training} />
+          <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 outline-none">
+            {children}
+          </main>
+        </div>
         <SyncConflictPanel />
       </SyncProvider>
     );
@@ -327,6 +336,7 @@ export function ManagerShell({
             />
           </header>
 
+          <TrainingBanner training={training} />
           <SyncOfflineBanner />
 
           <div className="flex flex-1">

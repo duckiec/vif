@@ -23,6 +23,7 @@ import { RedisModule } from "./redis/redis.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
 import { ReservationsModule } from "./reservations/reservations.module.js";
 import { SyncModule } from "./sync/sync.module.js";
+import { TrainingModule } from "./training/training.module.js";
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { SyncModule } from "./sync/sync.module.js";
     IntegrationsModule,
     PaymentsModule,
     CloseModule,
+    TrainingModule,
     HealthModule,
   ],
   controllers: [ObservabilityController],

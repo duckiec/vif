@@ -49,6 +49,7 @@ import { API_CONFIG } from "../config/config.module.js";
 import { DatabaseService } from "../database/database.service.js";
 import type { ApiConfig } from "../env.js";
 import { ProblemException, parseInput } from "../problem.js";
+import { isVenueTraining } from "../training/training-mode.js";
 import {
   type NotificationConnectInput,
   type NotificationDisconnectInput,
@@ -947,6 +948,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
             : (["email", "sms"] as const)),
         ];
     const consents = await this.loadConsentRecords(client, input.guest.id);
+    const trainingVenue = await isVenueTraining(client, input.venue.id);
     const sent: SentNotification[] = [];
     const suppressed: Array<{ channel: NotificationChannel; reason: string }> = [];
 
@@ -992,7 +994,62 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         venueId: input.venue.id,
         purpose,
         consentBasis: consent.basis,
+        ...(trainingVenue ? { simulated: true } : {}),
       };
+      if (trainingVenue) {
+        const id = newId("ntf");
+        const providerRef = `training_sim_${channel}_${id.slice(-8)}`;
+        await client.query(
+          `insert into notification
+             (id, tenant_id, venue_id, guest_id, channel, template, status, provider_ref, payload,
+              sent_at, recipient, purpose, locale, attempts, max_attempts, next_attempt_at,
+              last_error, delivered_at, failed_at, created_at, updated_at)
+           values ($1, $2, $3, $4, $5, $6, 'delivered', $7, $8::jsonb, $9, $10, $11, $12, 1, 6,
+                   $9, null, $9, null, $9, $9)`,
+          [
+            id,
+            input.tenantId,
+            input.venue.id,
+            input.guest.id,
+            channel,
+            input.template,
+            providerRef,
+            JSON.stringify(eventPayload),
+            now,
+            recipient,
+            purpose,
+            locale,
+          ],
+        );
+        await this.recordDeliveryEvent(client, {
+          tenantId: input.tenantId,
+          venueId: input.venue.id,
+          notificationId: id,
+          provider: notificationProviderForChannel(channel),
+          providerEventId: null,
+          eventType: "training_simulated",
+          status: "delivered",
+          payload: { training: true, channel },
+          occurredAt: now,
+        });
+        sent.push({
+          id,
+          channel,
+          template: input.template,
+          purpose,
+          status: "delivered",
+          locale,
+          recipient,
+          subject: copy.subject,
+          body: copy.body,
+          providerRef,
+          sentAt: now.toISOString(),
+          consentBasis: consent.basis,
+          attempts: 1,
+          error: null,
+        });
+        continue;
+      }
       const rateDelay = await this.rateLimitDelay(client, {
         tenantId: input.tenantId,
         venueId: input.venue.id,

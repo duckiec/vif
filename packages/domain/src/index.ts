@@ -14,3 +14,4 @@ export * from "./realtime.js";
 export * from "./reports.js";
 export * from "./reservations.js";
 export * from "./sync.js";
+export * from "./training.js";

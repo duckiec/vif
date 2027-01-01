@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { setAppContext } from "@vif/db";
-import type { Role, SupportedLocale } from "@vif/domain";
+import {
+  isTrainingEnabledForVenue,
+  type Role,
+  type SupportedLocale,
+  type TrainingModeFlagRow,
+} from "@vif/domain";
 import type { PoolClient } from "pg";
 import { appendAudit } from "../audit/audit.js";
 import { API_CONFIG } from "../config/config.module.js";
@@ -95,6 +100,10 @@ export class SessionService {
     const venueResult = await client.query<VenueRow>(
       `select id, name, timezone from venue order by created_at asc, id asc`,
     );
+    const trainingFlagResult = await client.query<TrainingModeFlagRow>(
+      `select enabled, rules from feature_flag where key = 'training_mode' limit 1`,
+    );
+    const trainingFlag = trainingFlagResult.rows[0] ?? null;
 
     const memberships: ActorMembership[] = membershipResult.rows.map((row) => ({
       id: row.id,
@@ -117,6 +126,7 @@ export class SessionService {
           name: venue.name,
           timezone: venue.timezone,
           roles: venueRoles,
+          training: isTrainingEnabledForVenue(trainingFlag, venue.id),
         });
       }
     }

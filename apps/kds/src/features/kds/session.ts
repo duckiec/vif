@@ -1,3 +1,4 @@
+import { parseKdsVenue } from "./api";
 import type { KdsSession } from "./types";
 
 export interface SessionStorage {
@@ -35,15 +36,23 @@ export function parseStoredSession(raw: string | null): KdsSession | null {
       return null;
     }
     const roles = venue.roles.filter((role): role is string => typeof role === "string");
+    const parsedVenue = {
+      id: venue.id,
+      name: venue.name,
+      timezone: typeof venue.timezone === "string" ? venue.timezone : "America/Toronto",
+      roles,
+      training: venue.training === true,
+    };
+    const venues = Array.isArray(parsed.venues)
+      ? parsed.venues
+          .map((entry) => parseKdsVenue(entry))
+          .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+      : [];
     return {
       token: parsed.token,
       expiresAt: parsed.expiresAt,
-      venue: {
-        id: venue.id,
-        name: venue.name,
-        timezone: typeof venue.timezone === "string" ? venue.timezone : "America/Toronto",
-        roles,
-      },
+      venue: parsedVenue,
+      venues: venues.length > 0 ? venues : [parsedVenue],
       user: { id: user.id, name: user.name },
     };
   } catch {

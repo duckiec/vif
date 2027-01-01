@@ -81,7 +81,7 @@ const seedVenues = [
   },
 ] as const;
 
-const ORME_VENUES = ["ven_maison_orme"] as const;
+const ORME_VENUES = ["ven_maison_orme", "ven_maison_orme_training"] as const;
 
 /** Staff from docs/maison-orme.md §4 plus Bistro Test's owner. */
 const seedUsers: ReadonlyArray<SeedUser> = [
@@ -432,9 +432,10 @@ export const AUTH_SEED_KEY = "auth.fixtures";
 /** STEP-005 staff fixtures batch; credentials are returned only when applied. */
 export const authFixturesBatch: SeedBatch = {
   key: AUTH_SEED_KEY,
-  version: 2,
-  checksum: "step-005-auth-fixtures-v2",
-  description: "Groupe Orme, Maison Orme, Bistro Test tenants, public slugs, and 21 staff fixtures",
+  version: 3,
+  checksum: "step-028-auth-fixtures-v3",
+  description:
+    "Groupe Orme, Maison Orme, training venue staff access, Bistro Test tenants, public slugs, and 21 staff fixtures",
   async run({ pool }) {
     const result = await runAuthSeed(pool);
     return {

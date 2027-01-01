@@ -129,12 +129,14 @@ export interface KdsVenue {
   name: string;
   timezone: string;
   roles: string[];
+  training?: boolean;
 }
 
 export interface KdsSession {
   token: string;
   expiresAt: string;
   venue: KdsVenue;
+  venues: KdsVenue[];
   user: { id: string; name: string };
 }
 

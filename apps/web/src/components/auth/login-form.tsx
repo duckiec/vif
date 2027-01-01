@@ -11,6 +11,7 @@ interface VenueOption {
   id: string;
   name: string;
   roles: string[];
+  training?: boolean;
 }
 
 interface AuthSuccess {

@@ -20,6 +20,7 @@ import { HostSkeleton } from "../../components/host/host-skeleton";
 import { HostButton, InlineNotice, stateMeta } from "../../components/host/primitives";
 import { RoomRibbon } from "../../components/room-ribbon";
 import { Topbar } from "../../components/topbar";
+import { TrainingTourCard } from "../../components/training-tour-card";
 import { isSeatable } from "../../features/host/model";
 import type { HostBoardSnapshot } from "../../features/host/types";
 import { useHostBoard } from "../../features/host/use-host-board";
@@ -507,6 +508,7 @@ function HostBoardView({
         presence={presence}
         currentUserId={session.user.id}
       />
+      {session.venue.training ? <TrainingTourCard session={session} surface="host" /> : null}
       <RoomRibbon
         board={board}
         nowMs={nowMs}

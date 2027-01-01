@@ -258,6 +258,7 @@ export interface HostVenueAccess {
   name: string;
   timezone: string;
   roles: string[];
+  training?: boolean;
 }
 
 export interface HostLoginSession {

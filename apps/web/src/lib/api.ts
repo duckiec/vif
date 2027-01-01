@@ -27,7 +27,13 @@ export interface MeResponse {
     venueName: string | null;
     role: string;
   }>;
-  venues: Array<{ id: string; name: string; timezone: string; roles: string[] }>;
+  venues: Array<{
+    id: string;
+    name: string;
+    timezone: string;
+    roles: string[];
+    training?: boolean;
+  }>;
   roles: string[];
   permissions: string[];
 }

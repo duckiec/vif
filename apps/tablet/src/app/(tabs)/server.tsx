@@ -25,6 +25,7 @@ import {
   SubstitutesSheet,
 } from "../../components/ordering/ordering-sheets";
 import { Topbar } from "../../components/topbar";
+import { TrainingTourCard } from "../../components/training-tour-card";
 import { HostApiError, isNetworkError } from "../../features/host/api";
 import { verifyManagerApproval } from "../../features/ordering/api";
 import {
@@ -641,6 +642,7 @@ function ServerOrderingView({
         presence={ordering.presence}
         currentUserId={session.user.id}
       />
+      {session.venue.training ? <TrainingTourCard session={session} surface="server" /> : null}
       {ordering.syncState === "offline" && !offlineDismissed ? (
         <View
           accessibilityRole="alert"

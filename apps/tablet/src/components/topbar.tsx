@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RealtimePresenceViewer } from "../features/realtime/client";
+import { useAuth } from "../providers/auth-provider";
 import { useI18n } from "../providers/i18n-provider";
 import { usePreferences } from "../providers/preferences-provider";
 import { radii, spacing, typeStyle } from "../theme/theme";
@@ -154,10 +155,15 @@ export function Topbar({
 }: TopbarProps) {
   const { t, formatDate, formatTime } = useI18n();
   const { colors } = usePreferences();
+  const auth = useAuth();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [now, setNow] = useState(() => new Date());
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [venueOpen, setVenueOpen] = useState(false);
+  const training = auth.session?.venue.training === true;
+  const venues = auth.session?.venues ?? [];
+  const showVenueSwitcher = venues.length > 1 && auth.session !== null;
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -303,10 +309,110 @@ export function Topbar({
           onPress={openDetails}
         />
 
+        {showVenueSwitcher ? (
+          <Pressable
+            testID="venue-switcher"
+            accessibilityRole="button"
+            accessibilityLabel={t("training.switchVenue")}
+            hitSlop={4}
+            onPress={() => setVenueOpen(true)}
+            style={({ pressed }) => [
+              styles.venueButton,
+              {
+                backgroundColor: pressed ? colors.surfaceSunken : "transparent",
+                borderColor: colors.line,
+              },
+            ]}
+          >
+            <Ionicons name="swap-horizontal-outline" size={18} color={colors.ink2} />
+          </Pressable>
+        ) : null}
+
         <LocaleSwitcher />
         <ThemeButton />
       </View>
+      {training ? (
+        <View
+          testID="training-banner"
+          accessibilityRole="text"
+          style={[styles.trainingBanner, { backgroundColor: colors.amberSoft }]}
+        >
+          <Ionicons name="school-outline" size={16} color={colors.amber} />
+          <Text
+            numberOfLines={1}
+            style={[typeStyle("xs", { weight: "600" }), { color: colors.ink }]}
+          >
+            {t("training.banner")}
+          </Text>
+        </View>
+      ) : null}
 
+      <Modal
+        transparent
+        visible={venueOpen}
+        animationType="fade"
+        onRequestClose={() => setVenueOpen(false)}
+      >
+        <View style={styles.modalRoot}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close")}
+            style={[styles.modalBackdrop, { backgroundColor: colors.scrim }]}
+            onPress={() => setVenueOpen(false)}
+          />
+          <View
+            testID="venue-picker"
+            style={[
+              styles.venuePicker,
+              {
+                top: insets.top + spacing[8] + spacing[8],
+                backgroundColor: colors.surfaceRaised,
+                borderColor: colors.line,
+              },
+            ]}
+          >
+            <Text style={[typeStyle("md", { weight: "600" }), { color: colors.ink }]}>
+              {t("training.venuesTitle")}
+            </Text>
+            {venues.map((venue) => {
+              const selected = auth.session?.venue.id === venue.id;
+              return (
+                <Pressable
+                  key={venue.id}
+                  testID={`venue-option-${venue.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={venue.name}
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    void auth.switchVenue(venue.id);
+                    setVenueOpen(false);
+                  }}
+                  style={({ pressed }) => [
+                    styles.venueOption,
+                    {
+                      backgroundColor: selected
+                        ? colors.accentSoft
+                        : pressed
+                          ? colors.surfaceSunken
+                          : colors.surface,
+                      borderColor: selected ? colors.accent : colors.line,
+                    },
+                  ]}
+                >
+                  <Text style={[typeStyle("sm", { weight: "600" }), { color: colors.ink }]}>
+                    {venue.name}
+                  </Text>
+                  {venue.training ? (
+                    <Text style={[typeStyle("2xs", { weight: "600" }), { color: colors.amber }]}>
+                      {t("training.trainingBadge")}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </Modal>
       <Modal transparent visible={detailsOpen} animationType="fade" onRequestClose={closeDetails}>
         <View style={styles.modalRoot}>
           <Pressable
@@ -423,6 +529,42 @@ export function Topbar({
 }
 
 const styles = StyleSheet.create({
+  trainingBanner: {
+    minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing[2],
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[2],
+  },
+  venueButton: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.md,
+    borderWidth: 1,
+  },
+  venuePicker: {
+    position: "absolute",
+    right: spacing[4],
+    width: 320,
+    maxWidth: "90%",
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    padding: spacing[4],
+    gap: spacing[2],
+  },
+  venueOption: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing[4],
+    borderRadius: radii.md,
+    borderWidth: 1,
+  },
   shell: {
     borderBottomWidth: 1,
   },

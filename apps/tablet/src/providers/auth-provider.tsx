@@ -24,6 +24,7 @@ import type {
 } from "../features/host/types";
 
 export const tabletSessionStorageKey = "vif.tablet.session";
+export const tabletVenueStorageKey = "vif.tablet.venue";
 
 export interface HostAuthSession {
   token: string;
@@ -44,12 +45,20 @@ export interface AuthContextValue {
   verifyMfa: (code: string) => Promise<void>;
   cancelMfa: () => void;
   signOut: () => Promise<void>;
+  switchVenue: (venueId: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function sessionFromAccess(token: string, access: HostLoginSession | HostMe): HostAuthSession {
-  const venue = access.venues[0];
+function sessionFromAccess(
+  token: string,
+  access: HostLoginSession | HostMe,
+  preferredVenueId?: string | null,
+): HostAuthSession {
+  const venue =
+    (preferredVenueId
+      ? access.venues.find((candidate) => candidate.id === preferredVenueId)
+      : undefined) ?? access.venues[0];
   if (!venue) {
     throw new HostApiError({
       status: 403,
@@ -77,7 +86,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     void (async () => {
       try {
-        const stored = await AsyncStorage.getItem(tabletSessionStorageKey);
+        const [stored, preferredVenueId] = await Promise.all([
+          AsyncStorage.getItem(tabletSessionStorageKey),
+          AsyncStorage.getItem(tabletVenueStorageKey),
+        ]);
         if (!stored) {
           if (active) {
             setStatus("unauthenticated");
@@ -88,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!active) {
           return;
         }
-        setSession(sessionFromAccess(stored, me));
+        setSession(sessionFromAccess(stored, me, preferredVenueId));
         setStatus("authenticated");
       } catch {
         await AsyncStorage.removeItem(tabletSessionStorageKey).catch(() => {});
@@ -105,7 +117,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persistSession = useCallback(async (token: string, access: HostLoginSession | HostMe) => {
-    const next = sessionFromAccess(token, access);
+    const preferredVenueId = await AsyncStorage.getItem(tabletVenueStorageKey).catch(() => null);
+    const next = sessionFromAccess(token, access, preferredVenueId);
     await AsyncStorage.setItem(tabletSessionStorageKey, token).catch(() => {});
     setSession(next);
     setStatus("authenticated");
@@ -150,11 +163,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (token) {
       void logoutHost(token);
     }
-    await AsyncStorage.removeItem(tabletSessionStorageKey).catch(() => {});
+    await Promise.all([
+      AsyncStorage.removeItem(tabletSessionStorageKey).catch(() => {}),
+      AsyncStorage.removeItem(tabletVenueStorageKey).catch(() => {}),
+    ]);
     setSession(null);
     setChallengeToken(null);
     setStatus("unauthenticated");
   }, [session?.token]);
+
+  const switchVenue = useCallback(
+    async (venueId: string): Promise<void> => {
+      const current = session;
+      if (!current) {
+        return;
+      }
+      const venue = current.venues.find((candidate) => candidate.id === venueId);
+      if (!venue || venue.id === current.venue.id) {
+        return;
+      }
+      await AsyncStorage.setItem(tabletVenueStorageKey, venueId).catch(() => {});
+      setSession({ ...current, venue });
+    },
+    [session],
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -165,8 +197,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verifyMfa,
       cancelMfa,
       signOut,
+      switchVenue,
     }),
-    [status, session, challengeToken, signIn, verifyMfa, cancelMfa, signOut],
+    [status, session, challengeToken, signIn, verifyMfa, cancelMfa, signOut, switchVenue],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

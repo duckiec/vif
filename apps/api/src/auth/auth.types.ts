@@ -13,6 +13,8 @@ export interface ActorVenue {
   name: string;
   timezone: string;
   roles: Role[];
+  /** True when the venue evaluates the `training_mode` feature flag. */
+  training: boolean;
 }
 
 export interface ActorTenant {

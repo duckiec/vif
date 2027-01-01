@@ -111,28 +111,37 @@ async function requestJson<T>(path: string, options: RequestOptions = {}): Promi
   return (await response.json()) as T;
 }
 
-function venueFromAccess(value: unknown): KdsVenue | null {
-  if (!isRecord(value) || !Array.isArray(value.venues)) {
+export function parseKdsVenue(raw: unknown): KdsVenue | null {
+  if (!isRecord(raw) || typeof raw.id !== "string" || typeof raw.name !== "string") {
     return null;
   }
-  for (const raw of value.venues) {
-    if (!isRecord(raw) || typeof raw.id !== "string" || typeof raw.name !== "string") {
-      continue;
-    }
-    const roles = Array.isArray(raw.roles)
-      ? raw.roles.filter((role): role is string => typeof role === "string")
-      : [];
-    if (!roles.some((role) => KDS_ROLES.has(role))) {
-      continue;
-    }
-    return {
-      id: raw.id,
-      name: raw.name,
-      timezone: typeof raw.timezone === "string" ? raw.timezone : "America/Toronto",
-      roles,
-    };
+  const roles = Array.isArray(raw.roles)
+    ? raw.roles.filter((role): role is string => typeof role === "string")
+    : [];
+  if (!roles.some((role) => KDS_ROLES.has(role))) {
+    return null;
   }
-  return null;
+  return {
+    id: raw.id,
+    name: raw.name,
+    timezone: typeof raw.timezone === "string" ? raw.timezone : "America/Toronto",
+    roles,
+    training: raw.training === true,
+  };
+}
+
+function venuesFromAccess(value: unknown): KdsVenue[] {
+  if (!isRecord(value) || !Array.isArray(value.venues)) {
+    return [];
+  }
+  const venues: KdsVenue[] = [];
+  for (const raw of value.venues) {
+    const venue = parseKdsVenue(raw);
+    if (venue) {
+      venues.push(venue);
+    }
+  }
+  return venues;
 }
 
 function sessionFromLoginResponse(value: unknown): KdsSession {
@@ -157,7 +166,8 @@ function sessionFromLoginResponse(value: unknown): KdsSession {
       detail: "Sign-in response did not include a session.",
     });
   }
-  const venue = venueFromAccess(value);
+  const venues = venuesFromAccess(value);
+  const venue = venues[0];
   if (!venue) {
     throw new KdsApiError({
       status: 403,
@@ -170,6 +180,7 @@ function sessionFromLoginResponse(value: unknown): KdsSession {
     token: value.token,
     expiresAt: value.expiresAt,
     venue,
+    venues,
     user: {
       id: typeof user.id === "string" ? user.id : "",
       name: typeof user.name === "string" ? user.name : "",

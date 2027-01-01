@@ -19,6 +19,7 @@ export default async function ManagerLayout({ children }: { children: ReactNode 
       roles={me.roles}
       venueName={venueName}
       venueId={venue?.id ?? ""}
+      training={venue?.training === true}
       canResolveSync={me.permissions.includes("resolve_sync_conflicts")}
     >
       {children}
