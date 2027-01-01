@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** In progress - `STEP-001` through `STEP-025` complete (2026-12-30).
+> **Status:** In progress - `STEP-001` through `STEP-026` complete (2026-12-31).
 > **Current milestone:** M3 - Integrations & Payments.
-> **CURRENT STEP:** `STEP-026 - QuickBooks and daily close` (`TODO`).
+> **CURRENT STEP:** `STEP-027 - Notifications` (`TODO`).
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,8 +75,8 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | ---------- | ----------------------------------- |
 | Phase      | Implementation                      |
 | Milestone  | M3 - Integrations & Payments        |
-| Completed  | `STEP-001`-`STEP-025` (2026-12-30) |
-| Current    | `STEP-026`                          |
+| Completed  | `STEP-001`-`STEP-026` (2026-12-31) |
+| Current    | `STEP-027`                          |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -2121,7 +2121,7 @@ pnpm test:e2e -- reports
 
 #### STEP-026 — QuickBooks and daily close
 
-- **Milestone:** M3 · **Week:** 11 · **Estimate:** 2 days · **Depends on:** 024, 025 · **Status:** `TODO`
+- **Milestone:** M3 · **Week:** 11 · **Estimate:** 2 days · **Depends on:** 024, 025 · **Status:** `DONE` · **Started:** 2026-12-31 · **Completed:** 2026-12-31
 
 **Objective:** Close the day and hand accounting clean numbers.
 
@@ -2129,11 +2129,11 @@ pnpm test:e2e -- reports
 
 **Acceptance criteria:**
 
-- [ ] Close blocks until variance explained.
-- [ ] Export matches daily summary.
-- [ ] Tips and tax separated.
-- [ ] Close is audited and immutable.
-- [ ] Re-open requires manager approval.
+- [x] Close blocks until variance explained.
+- [x] Export matches daily summary.
+- [x] Tips and tax separated.
+- [x] Close is audited and immutable.
+- [x] Re-open requires manager approval.
 
 **Verification:**
 
@@ -2141,6 +2141,8 @@ pnpm test:e2e -- reports
 pnpm test -- close
 pnpm test:e2e -- end-of-day
 ```
+
+**Completed (2026-12-31):** Migration `0014_daily_close_quickbooks.sql` adds forced-RLS `daily_close` (64 tables through `0014`) with `SELECT/INSERT/UPDATE` grants (no delete), unique `(venue_id, business_date, revision)`, one-active-closed partial unique index, snapshot/hash/cash/card/variance/reopen columns, and a `BEFORE UPDATE` trigger that rejects anything except `closed -> reopened` and blocks snapshot/totals changes (reopened rows are final; a new close creates revision `n+1`). `@vif/domain` adds `close.ts`: payment-kind classification, per-line/group payment totals (`amount + tips`), expected cash/card less refunds on the original service day, signed cash/card/total variances, 3-character variance explanation gate, snapshot builder, `buildQuickBooksCloseExport` matching close totals, and QuickBooks journal lines. `@vif/integrations` adds deterministic `QuickBooksSandboxClient` (no live calls; `qbo_sbx_*` realm/access/refresh tokens, revoked/denied/outage cases, idempotent export per close revision, journal lines). `CloseModule` exposes `GET /v1/venues/:venueId/close` (state, daily summary matching `/reports/sales`, current snapshot, recent revisions, QuickBooks status, permissions), `POST .../close` (cash counted, optional card batch/manual readback, variance-required `409 variance_explained_required`, duplicate `409 already_closed`, QuickBooks job + audit), `POST .../close/reopen` (owner-only `reopen_service_day` + single-use manager-PIN approval purpose `reopen_service_day`, reason, consumed approval, `close.reopened` audit), `POST .../close/:closeId/export` (`export_reports`, idempotent/retry), and `/integrations/quickbooks/status|connect|disconnect` (`manage_integrations`, AES-256-GCM encrypted tokens, shared 6-attempt retry/DLQ, audit). The manager `/close` route and nav item add the FR/EN `close.*` workspace: daily summary KPI cards with GST/QST/tips separated, payments/refunds tables, cash/card reconciliation with live variance and required reason, disabled-until-valid close, immutable closed panel with snapshot hash/variances, owner reopen PIN dialog creating the approval then reopening, QuickBooks connect/disconnect/export/retry and exported totals/lines, recent history, read-only accountant and locked host/server states, error retry, offline read-only, and 390/1024 reflow with no JSX hard-coded copy; Next proxies cover close/reopen/export/approvals/QuickBooks. Tests: domain close 4 + integrations QuickBooks close 2 + web close model 4 + integration close 4 (RBAC/validation, reports/QuickBooks reconciliation + immutability + RLS, variance explanation + approval reopen + revision 2, QuickBooks reauth/retry/disconnect) + e2e end-of-day 3 + smoke 87. No live QuickBooks calls in tests; no card data.
 
 ---
 

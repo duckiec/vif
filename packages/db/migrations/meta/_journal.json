@@ -99,6 +99,13 @@
       "when": 1798654183410,
       "tag": "0013_moneris_integration",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798761600000,
+      "tag": "0014_daily_close_quickbooks",
+      "breakpoints": true
     }
   ]
 }

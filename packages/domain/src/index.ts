@@ -1,6 +1,7 @@
 export * from "./auth.js";
 export * from "./board86.js";
 export * from "./checks.js";
+export * from "./close.js";
 export * from "./guests.js";
 export * from "./kds.js";
 export * from "./menu.js";

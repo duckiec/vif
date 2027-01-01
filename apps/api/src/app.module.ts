@@ -3,6 +3,7 @@ import { ApprovalsModule } from "./approvals/approval.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { Board86Module } from "./board86/board86.module.js";
 import { ChecksModule } from "./checks/checks.module.js";
+import { CloseModule } from "./close/close.module.js";
 import { ConfigModule } from "./config/config.module.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { FeatureFlagsModule } from "./feature-flags/feature-flags.module.js";
@@ -44,6 +45,7 @@ import { SyncModule } from "./sync/sync.module.js";
     SyncModule,
     IntegrationsModule,
     PaymentsModule,
+    CloseModule,
     HealthModule,
   ],
   controllers: [ObservabilityController],

@@ -5,6 +5,7 @@ import {
   Ban,
   BarChart3,
   CalendarDays,
+  CheckCircle2,
   ChevronRight,
   LayoutDashboard,
   LogOut,
@@ -29,7 +30,15 @@ import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
 
 type NavKey =
-  "dashboard" | "board" | "floor" | "reservations" | "guests" | "menu" | "reports" | "settings";
+  | "dashboard"
+  | "board"
+  | "floor"
+  | "reservations"
+  | "guests"
+  | "menu"
+  | "reports"
+  | "close"
+  | "settings";
 
 type NavGroupKey = "service" | "room" | "management";
 
@@ -65,6 +74,7 @@ const navGroups: ReadonlyArray<NavGroup> = [
       { href: "/guests", navKey: "guests", icon: Users },
       { href: "/menu", navKey: "menu", icon: UtensilsCrossed },
       { href: "/reports", navKey: "reports", icon: BarChart3 },
+      { href: "/close", navKey: "close", icon: CheckCircle2 },
       { href: "/settings", navKey: "settings", icon: SettingsIcon },
     ],
   },

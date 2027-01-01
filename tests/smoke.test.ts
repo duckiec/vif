@@ -6480,3 +6480,297 @@ describe("STEP-025 reports v2", () => {
     expect(read("README.md")).toContain("docs/reports.md");
   });
 });
+
+describe("STEP-026 QuickBooks and daily close", () => {
+  it("ships the immutable daily close schema, variance rules, QuickBooks sandbox, API, web workspace, and tests", () => {
+    for (const file of [
+      "packages/domain/src/close.ts",
+      "packages/domain/src/close.test.ts",
+      "packages/integrations/src/quickbooks-sandbox.ts",
+      "packages/integrations/src/quickbooks-close.test.ts",
+      "packages/db/migrations/0014_daily_close_quickbooks.sql",
+      "apps/api/src/close/close.ts",
+      "apps/api/src/close/close.service.ts",
+      "apps/api/src/close/close.controller.ts",
+      "apps/api/src/close/close.module.ts",
+      "apps/web/src/features/close/types.ts",
+      "apps/web/src/features/close/model.ts",
+      "apps/web/src/features/close/model.test.ts",
+      "apps/web/src/components/close/close-workspace.tsx",
+      "apps/web/src/app/(manager)/close/page.tsx",
+      "apps/web/src/app/(manager)/close/loading.tsx",
+      "apps/web/src/app/api/venues/[venueId]/close/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/close/reopen/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/close/[closeId]/export/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/approvals/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/quickbooks/status/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/quickbooks/connect/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/quickbooks/disconnect/route.ts",
+      "tests/integration/close.test.mjs",
+      "tests/e2e/end-of-day.spec.ts",
+      "docs/close.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const domain = read("packages/domain/src/close.ts");
+    for (const contract of [
+      "CLOSE_BOUNDARY_HOUR = 4",
+      "CLOSE_MIN_VARIANCE_REASON_LENGTH = 3",
+      "closePaymentKind",
+      "computeCloseVariance",
+      "isCloseVarianceExplained",
+      "buildCloseSnapshot",
+      "buildQuickBooksCloseExport",
+      "quickBooksCloseJournalLines",
+      "expectedCashCents = payments.cash.totalCents - input.refunds.cashCents",
+      "expectedCardCents = payments.card.totalCents - input.refunds.cardCents",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./close.js"');
+
+    const migration = read("packages/db/migrations/0014_daily_close_quickbooks.sql");
+    for (const contract of [
+      'CREATE TABLE "daily_close"',
+      'ALTER TABLE "daily_close" ENABLE ROW LEVEL SECURITY',
+      'ALTER TABLE "daily_close" FORCE ROW LEVEL SECURITY',
+      'GRANT SELECT, INSERT, UPDATE ON "daily_close" TO vif_app',
+      "vif_daily_close_immutable",
+      "daily_close snapshot is immutable",
+      "daily_close_one_active_idx",
+      "daily_close_venue_date_revision_idx",
+      "daily_close_reopen_fields_valid",
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+    expect(migration).not.toContain('GRANT SELECT, INSERT, UPDATE, DELETE ON "daily_close"');
+    const journal = read("packages/db/migrations/meta/_journal.json");
+    expect(journal).toContain("0014_daily_close_quickbooks");
+    const schema = read("packages/db/src/schema.ts");
+    expect(schema).toContain("export const dailyClose = pgTable(");
+    expect(schema).toContain("snapshotHash");
+    expect(schema).toContain("reopenApprovalId");
+
+    const quickbooksSandbox = read("packages/integrations/src/quickbooks-sandbox.ts");
+    for (const contract of [
+      "export class QuickBooksSandboxClient",
+      "exchangeAuthorizationCode",
+      "refreshAccessToken",
+      "exportDailyClose",
+      "qbo_sbx_at_",
+      "qbo_sbx_close_",
+      "qbo_sbx_jrn_",
+      "QuickBooksAuthError",
+      "QuickBooksUnavailableError",
+      "idempotent: true",
+    ]) {
+      expect(quickbooksSandbox, contract).toContain(contract);
+    }
+    expect(read("packages/integrations/src/index.ts")).toContain(
+      'export * from "./quickbooks-sandbox.js"',
+    );
+
+    const service = read("apps/api/src/close/close.service.ts");
+    for (const contract of [
+      "async getState",
+      "async closeDay",
+      "async reopenDay",
+      "async exportClose",
+      "async quickBooksStatus",
+      "async connectQuickBooks",
+      "async disconnectQuickBooks",
+      "buildCloseSnapshot",
+      "buildQuickBooksCloseExport",
+      "variance_explained_required",
+      "already_closed",
+      "approval_required",
+      "reopen_service_day",
+      "close.completed",
+      "close.reopened",
+      "integration.quickbooks.exported",
+      "integration.quickbooks.job_dlq",
+      "daily_close",
+      "encryptIntegrationSecret",
+      "decryptIntegrationSecret",
+      "pg_advisory_xact_lock",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/close/close.controller.ts");
+    for (const contract of [
+      '@Get("close")',
+      '@Post("close")',
+      '@Post("close/reopen")',
+      '@Post("close/:closeId/export")',
+      '@Get("integrations/quickbooks/status")',
+      '@Post("integrations/quickbooks/connect")',
+      '@Post("integrations/quickbooks/disconnect")',
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("CloseModule");
+    expect(read("apps/api/src/close/close.module.ts")).toContain("CloseService");
+    expect(read("apps/api/src/approvals/approvals.ts")).toContain('"reopen_service_day"');
+
+    const workspace = read("apps/web/src/components/close/close-workspace.tsx");
+    for (const contract of [
+      "export function CloseWorkspace",
+      "export function CloseReserved",
+      'data-testid="close-summary"',
+      'data-testid="close-form"',
+      'data-testid="close-cash-counted"',
+      'data-testid="close-variance"',
+      'data-testid="close-variance-reason"',
+      'data-testid="close-submit"',
+      'data-testid="close-closed"',
+      'data-testid="close-reopen"',
+      'data-testid="close-reopen-pin"',
+      'data-testid="quickbooks-panel"',
+      'data-testid="quickbooks-export"',
+      'data-testid="close-history"',
+      'data-testid="close-offline"',
+      'data-testid="close-error"',
+      'testId="close-permission"',
+      "previewVariance",
+      "varianceIsExplained",
+      'purpose: "reopen_service_day"',
+      "displaySummaryForState",
+      "data-hydrated",
+    ]) {
+      expect(workspace, contract).toContain(contract);
+    }
+    const closePage = read("apps/web/src/app/(manager)/close/page.tsx");
+    expect(closePage).toContain("CloseWorkspace");
+    expect(closePage).toContain("CloseReserved");
+    expect(closePage).toContain("getTranslations");
+    const shell = read("apps/web/src/components/manager-shell.tsx");
+    expect(shell).toContain('href: "/close"');
+    expect(shell).toContain('navKey: "close"');
+    const model = read("apps/web/src/features/close/model.ts");
+    for (const contract of [
+      "parseCloseDate",
+      "parseDollarsToCents",
+      "previewVariance",
+      "varianceIsExplained",
+      "formatVariance",
+      "quickBooksStateKey",
+      "quickBooksJobStatusKey",
+      "displaySummaryForState",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    for (const file of [
+      "apps/web/src/app/api/venues/[venueId]/close/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/close/reopen/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/close/[closeId]/export/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/approvals/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/quickbooks/status/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/quickbooks/connect/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/integrations/quickbooks/disconnect/route.ts",
+    ]) {
+      expect(read(file), file).toContain("proxyApiRequest");
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "close: {",
+      "title:",
+      "subtitle:",
+      "dateLabel:",
+      "summaryTitle:",
+      "kpiNetSales:",
+      "kpiGst:",
+      "kpiQst:",
+      "kpiTips:",
+      "kpiDiscounts:",
+      "paymentsTitle:",
+      "refundsTitle:",
+      "reconciliationTitle:",
+      "cashExpected:",
+      "cashCounted:",
+      "cardExpected:",
+      "cardBatch:",
+      "varianceCash:",
+      "varianceCard:",
+      "varianceTotal:",
+      "varianceRequired:",
+      "varianceReasonLabel:",
+      "closeSubmit:",
+      "closedTitle:",
+      "closedSubtitle:",
+      "reopen:",
+      "reopenTitle:",
+      "reopenReasonLabel:",
+      "reopenPinLabel:",
+      "reopenPinInvalid:",
+      "reopenedBannerTitle:",
+      "quickbooksTitle:",
+      "quickbooksStateConnected:",
+      "quickbooksStateReauth:",
+      "quickbooksExport:",
+      "quickbooksRetryExport:",
+      "quickbooksTotals:",
+      "quickbooksLines:",
+      "historyTitle:",
+      "cardSourceLabel:",
+      "permissionReadOnly:",
+      "offlineBanner:",
+      "loadErrorTitle:",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(key);
+      expect(en, `en ${key}`).toContain(key);
+    }
+    expect(fr).toContain('close: "Clôture"');
+    expect(en).toContain('close: "Close"');
+
+    const integration = read("tests/integration/close.test.mjs");
+    for (const contract of [
+      "AT-INT-11",
+      "variance_explained_required",
+      "already_closed",
+      "approval_required",
+      "close.completed",
+      "close.reopened",
+      "integration.quickbooks.exported",
+      "integration.quickbooks.export_failed",
+      "qbo_sbx_close_",
+      "/reports/sales",
+      "daily_close",
+      "reauth_required",
+      "snapshot",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+    const e2e = read("tests/e2e/end-of-day.spec.ts");
+    for (const contract of [
+      "close-cash-counted",
+      "close-variance-reason",
+      "close-reopen-pin",
+      "quickbooks-export",
+      "PIN de gestion non reconnu.",
+      "246810",
+      "close-permission",
+      "close-history",
+      "data-hydrated",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+    const docs = read("docs/close.md");
+    for (const contract of [
+      "STEP-026",
+      "0014_daily_close_quickbooks.sql",
+      "daily_close",
+      "AT-INT-11",
+      "No live QuickBooks calls",
+      "variance_explained_required",
+      "reopen_service_day",
+      "pnpm test -- close",
+      "pnpm test:e2e -- end-of-day",
+    ]) {
+      expect(docs, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/close.md");
+  });
+});

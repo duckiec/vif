@@ -157,6 +157,7 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
       "payment_intent",
       "payment_refund",
       "payment_settlement",
+      "daily_close",
       "seed_state",
     ];
     const tables = await pool.query(
@@ -387,6 +388,10 @@ describe("core schema, RLS, and repository invariants (STEP-007, requires `pnpm 
         // Append-only event log with retention deletes, never updates.
         expect(privileges.rows[0].can_update, "realtime_event append-only update").toBe(false);
         expect(privileges.rows[0].can_delete, "realtime_event retention delete").toBe(true);
+      } else if (row.table_name === "daily_close") {
+        // Snapshot rows only transition closed -> reopened (trigger-guarded); never deleted.
+        expect(privileges.rows[0].can_update, "daily_close reopen update").toBe(true);
+        expect(privileges.rows[0].can_delete, "daily_close immutable delete").toBe(false);
       } else {
         expect(privileges.rows[0].can_update, `${row.table_name} UPDATE`).toBe(true);
         expect(privileges.rows[0].can_delete, `${row.table_name} DELETE`).toBe(true);

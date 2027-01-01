@@ -2161,3 +2161,59 @@ export const realtimeEvent = pgTable(
 
 export type RealtimeEvent = typeof realtimeEvent.$inferSelect;
 export type NewRealtimeEvent = typeof realtimeEvent.$inferInsert;
+
+/**
+ * Immutable end-of-day close snapshot (STEP-026, PLAN 3.9). One active
+ * `closed` row per venue/service date; reopening is the only permitted update
+ * (enforced by trigger) and a later close creates the next revision.
+ */
+export const dailyClose = pgTable(
+  "daily_close",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    businessDate: text("business_date").notNull(),
+    revision: integer("revision").notNull().default(1),
+    status: text("status").$type<"closed" | "reopened">().notNull().default("closed"),
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+    snapshotHash: text("snapshot_hash").notNull(),
+    expectedCashCents: integer("expected_cash_cents").notNull(),
+    countedCashCents: integer("counted_cash_cents").notNull(),
+    cashVarianceCents: integer("cash_variance_cents").notNull(),
+    expectedCardCents: integer("expected_card_cents").notNull(),
+    cardBatchCents: integer("card_batch_cents").notNull(),
+    cardVarianceCents: integer("card_variance_cents").notNull(),
+    totalVarianceCents: integer("total_variance_cents").notNull(),
+    varianceReason: text("variance_reason"),
+    notes: text("notes"),
+    closedBy: text("closed_by").references(() => appUser.id, { onDelete: "set null" }),
+    closedAt: timestamp("closed_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    reopenedBy: text("reopened_by").references(() => appUser.id, { onDelete: "set null" }),
+    reopenedAt: timestamp("reopened_at", { withTimezone: true, mode: "date" }),
+    reopenReason: text("reopen_reason"),
+    reopenApprovalId: text("reopen_approval_id").references(() => approval.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("daily_close_venue_date_revision_idx").on(t.venueId, t.businessDate, t.revision),
+    index("daily_close_venue_date_idx").on(t.venueId, t.businessDate),
+    index("daily_close_tenant_id_idx").on(t.tenantId),
+    pgCheck("daily_close_status_valid", sql`status in ('closed', 'reopened')`),
+    pgCheck("daily_close_revision_positive", sql`revision > 0`),
+    pgCheck(
+      "daily_close_amounts_valid",
+      sql`expected_cash_cents >= 0 AND counted_cash_cents >= 0 AND expected_card_cents >= 0 AND card_batch_cents >= 0`,
+    ),
+  ],
+);
+
+export type DailyClose = typeof dailyClose.$inferSelect;
+export type NewDailyClose = typeof dailyClose.$inferInsert;

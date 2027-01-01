@@ -14,6 +14,7 @@ export const APPROVAL_PURPOSES = [
   "void_after_fire",
   "apply_comp",
   "apply_discount",
+  "reopen_service_day",
 ] as const;
 export type ApprovalPurpose = (typeof APPROVAL_PURPOSES)[number];
 

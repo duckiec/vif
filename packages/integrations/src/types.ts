@@ -420,3 +420,91 @@ export class MonerisUnavailableError extends MonerisIntegrationError {
     this.name = "MonerisUnavailableError";
   }
 }
+
+export interface QuickBooksCredentials {
+  realmId: string;
+  accessToken: string;
+  refreshToken: string;
+  tokenType: "Bearer";
+  expiresInSeconds: number;
+  scopes: string[];
+}
+
+export interface QuickBooksDailyCloseTotals {
+  netSalesCents: number;
+  gstCents: number;
+  qstCents: number;
+  taxCents: number;
+  tipsCents: number;
+  serviceChargeCents: number;
+  totalSalesCents: number;
+  paymentsCents: number;
+  refundsCents: number;
+  cashExpectedCents: number;
+  cardExpectedCents: number;
+  varianceCents: number;
+}
+
+export interface QuickBooksDailyCloseJournalLine {
+  account: string;
+  side: "debit" | "credit";
+  amountCents: number;
+}
+
+export interface QuickBooksDailyCloseRequest {
+  venueId: string;
+  closeId: string;
+  revision: number;
+  businessDate: string;
+  currency: string;
+  totals: QuickBooksDailyCloseTotals;
+  exportData: Record<string, unknown>;
+}
+
+export interface QuickBooksDailyCloseResult {
+  externalId: string;
+  journalId: string;
+  exportedAt: string;
+  idempotent: boolean;
+  totals: QuickBooksDailyCloseTotals;
+  lines: QuickBooksDailyCloseJournalLine[];
+}
+
+export interface QuickBooksClient {
+  exchangeAuthorizationCode(input: {
+    code: string;
+    realmId?: string;
+  }): Promise<QuickBooksCredentials>;
+  refreshAccessToken(refreshToken: string): Promise<QuickBooksCredentials>;
+  revokeToken(token: string): Promise<void>;
+  exportDailyClose(
+    accessToken: string,
+    request: QuickBooksDailyCloseRequest,
+  ): Promise<QuickBooksDailyCloseResult>;
+}
+
+export class QuickBooksIntegrationError extends Error {
+  readonly code: string;
+  readonly retryable: boolean;
+
+  constructor(code: string, message: string, options: { retryable?: boolean } = {}) {
+    super(message);
+    this.name = "QuickBooksIntegrationError";
+    this.code = code;
+    this.retryable = options.retryable ?? false;
+  }
+}
+
+export class QuickBooksAuthError extends QuickBooksIntegrationError {
+  constructor(code = "invalid_grant", message = "QuickBooks authorization is no longer valid.") {
+    super(code, message, { retryable: false });
+    this.name = "QuickBooksAuthError";
+  }
+}
+
+export class QuickBooksUnavailableError extends QuickBooksIntegrationError {
+  constructor(message = "QuickBooks is unavailable.") {
+    super("quickbooks_unavailable", message, { retryable: true });
+    this.name = "QuickBooksUnavailableError";
+  }
+}
