@@ -39,6 +39,10 @@
       "types": "./dist/realtime.d.ts",
       "default": "./dist/realtime.js"
     },
+    "./reliability": {
+      "types": "./dist/reliability.d.ts",
+      "default": "./dist/reliability.js"
+    },
     "./security": {
       "types": "./dist/security.d.ts",
       "default": "./dist/security.js"

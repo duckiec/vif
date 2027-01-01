@@ -31,7 +31,7 @@
     "test:realtime": "pnpm build && vitest run --config vitest.db.config.ts tests/integration/realtime.test.mjs",
     "test:sync": "pnpm build && vitest run packages/domain/src/sync.test.ts packages/db/src/powersync.test.ts apps/web/src/features/sync/model.test.ts apps/tablet/src/features/sync/model.test.ts && vitest run --config vitest.db.config.ts tests/integration/sync.test.mjs",
     "test:print": "pnpm build && vitest run packages/domain/src/printing.test.ts packages/i18n/src/i18n.test.ts apps/hub/src/printer.test.ts apps/hub/src/print-spooler.test.ts apps/kds/src/features/kds/printers.test.ts",
-    "test:chaos": "pnpm build && node scripts/chaos.mjs",
+    "test:chaos": "pnpm build && node scripts/chaos-suite.mjs",
     "test:load": "pnpm build && node scripts/load.mjs",
     "test:e2e": "playwright test",
     "test:visual": "pnpm --filter @vif/ui build-storybook && playwright test -c playwright.visual.config.ts",
@@ -46,7 +46,8 @@
     "test:security": "pnpm build && vitest run packages/domain/src/security.test.ts packages/domain/src/rbac.test.ts apps/api/src/env.test.ts apps/api/src/security/security.test.ts apps/web/src/lib/security-headers.test.ts && vitest run --config vitest.db.config.ts tests/integration/security.test.mjs && node scripts/security-scan.mjs && pnpm audit --audit-level=high",
     "test:compliance": "pnpm build && vitest run packages/domain/src/compliance.test.ts packages/domain/src/guests.test.ts packages/domain/src/payments.test.ts packages/domain/src/menu.test.ts packages/domain/src/notifications.test.ts apps/web/src/features/compliance/model.test.ts && vitest run --config vitest.db.config.ts tests/integration/compliance.test.mjs && node scripts/compliance-audit.mjs && node scripts/french-audit.mjs",
     "test:a11y": "pnpm build && vitest run packages/domain/src/accessibility.test.ts packages/tokens/src/tokens.test.ts packages/ui/src/test/overlays.test.tsx && node scripts/a11y-audit.mjs && playwright test tests/e2e/a11y.spec.ts",
-    "test:perf": "pnpm build && vitest run packages/domain/src/performance.test.ts && node scripts/perf-audit.mjs"
+    "test:perf": "pnpm build && vitest run packages/domain/src/performance.test.ts && node scripts/perf-audit.mjs",
+    "test:restore": "pnpm build && node scripts/restore-drill.mjs"
   },
   "pnpm": {
     "overrides": {

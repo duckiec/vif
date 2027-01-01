@@ -14,6 +14,7 @@ export * from "./performance.js";
 export * from "./printing.js";
 export * from "./rbac.js";
 export * from "./realtime.js";
+export * from "./reliability.js";
 export * from "./reports.js";
 export * from "./reservations.js";
 export * from "./security.js";

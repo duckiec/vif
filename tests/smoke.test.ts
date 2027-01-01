@@ -4485,7 +4485,7 @@ describe("STEP-019 offline-first sync", () => {
     const rootPackage = readJson<{ scripts: Record<string, string> }>("package.json");
     expect(rootPackage.scripts["test:sync"]).toContain("tests/integration/sync.test.mjs");
     expect(rootPackage.scripts["test:sync"]).toContain("packages/domain/src/sync.test.ts");
-    expect(rootPackage.scripts["test:chaos"]).toContain("scripts/chaos.mjs");
+    expect(rootPackage.scripts["test:chaos"]).toContain("scripts/chaos-suite.mjs");
 
     const domain = read("packages/domain/src/sync.ts");
     for (const contract of [
@@ -8411,5 +8411,164 @@ describe("STEP-031 Accessibility and performance", () => {
     expect(read("README.md")).toContain("docs/accessibility.md");
     expect(read("README.md")).toContain("docs/performance.md");
     expect(read("PLAN.md")).toContain("STEP-031");
+  });
+});
+
+describe("STEP-032 Reliability and chaos tests", () => {
+  it("ships SLO/error-budget policy, seven-scenario chaos suite, verified restore drill, and reliability docs", () => {
+    for (const file of [
+      "packages/domain/src/reliability.ts",
+      "packages/domain/src/reliability.test.ts",
+      "scripts/chaos-suite.mjs",
+      "scripts/reliability-chaos.mjs",
+      "scripts/restore-drill.mjs",
+      "docs/reliability.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const reliability = read("packages/domain/src/reliability.ts");
+    for (const contract of [
+      "RELIABILITY_TARGETS",
+      "uptime: 0.999",
+      "syncSuccess: 0.999",
+      "apiP95Ms: 300",
+      "orderToKdsP95Ms: 2000",
+      "lostOrders: 0",
+      "reconciliationVarianceCents: 1",
+      "wanOutageMinutes: 30",
+      "rpoMinutes: 5",
+      "rtoMinutes: 60",
+      "ERROR_BUDGET_POLICY",
+      "windowMinutes: 30 * 24 * 60",
+      "warningRemainingFraction: 0.25",
+      "criticalRemainingFraction: 0.1",
+      "BACKUP_POLICY",
+      "pitrDays: 35",
+      "monthlyArchivesMonths: 12",
+      "CHAOS_SCENARIO_IDS",
+      "AT-CHAOS-01",
+      "AT-CHAOS-10",
+      "evaluateErrorBudget",
+      "evaluateRestoreDrill",
+      "allowedDowntimeMinutes",
+      "burnRate",
+      "remainingFraction",
+      "meetsRpo",
+      "meetsRto",
+    ]) {
+      expect(reliability, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./reliability.js"');
+    expect(read("packages/domain/package.json")).toContain('"./reliability"');
+
+    const suite = read("scripts/chaos-suite.mjs");
+    for (const contract of [
+      "wan-outage",
+      "hub-restart",
+      "printer-failure",
+      "terminal-failure",
+      "duplicate-order",
+      "duplicate-payment",
+      "error-budget",
+      "scripts/chaos.mjs",
+      "scripts/reliability-chaos.mjs",
+      "spawnSync",
+      "chaos:suite",
+    ]) {
+      expect(suite, contract).toContain(contract);
+    }
+
+    const chaos = read("scripts/reliability-chaos.mjs");
+    for (const contract of [
+      "createHub",
+      "main.js",
+      "hub-restart",
+      "printer-failure",
+      "terminal-failure",
+      "duplicate-order",
+      "duplicate-payment",
+      "error-budget",
+      "taskkill",
+      "SIGKILL",
+      "ChaosPrinterTransport",
+      "printer_offline",
+      "term-chaos-timeout",
+      "standaloneReference",
+      "manual:CHAOS-MAN-42",
+      "chaos_duplicate_order_0001",
+      "chaos_duplicate_payment_0001",
+      "evaluateErrorBudget",
+      "evaluateRestoreDrill",
+      "partialOrderRolledBack",
+      "duplicatePrintSuppressed",
+      "doubleCharge",
+      "order.sent",
+      "kds_ticket",
+    ]) {
+      expect(chaos, contract).toContain(contract);
+    }
+
+    const restore = read("scripts/restore-drill.mjs");
+    for (const contract of [
+      "runMigrations",
+      "snapshotTables",
+      'createHash("sha256")',
+      "writeFileSync",
+      "audit_event",
+      "restore.drill.post_backup_marker",
+      "create database",
+      "json_populate_recordset",
+      "session_replication_role = replica",
+      "restoreSequences",
+      "setval",
+      "drop database if exists",
+      "vif_restore_drill_",
+      "evaluateRestoreDrill",
+      "postBackupMarkerAbsent",
+      "dataHashVerified",
+      "rpoSeconds",
+      "rtoSeconds",
+      "migrations",
+      "rlsTables",
+    ]) {
+      expect(restore, contract).toContain(contract);
+    }
+
+    const pkg = JSON.parse(read("package.json"));
+    expect(pkg.scripts["test:chaos"]).toContain("scripts/chaos-suite.mjs");
+    expect(pkg.scripts["test:restore"]).toContain("scripts/restore-drill.mjs");
+
+    const doc = read("docs/reliability.md");
+    for (const contract of [
+      "Status:** **PASS**",
+      "AT-CHAOS-01",
+      "AT-CHAOS-10",
+      "RPO <= 5 min",
+      "RTO <= 60 min",
+      "43.2 minutes",
+      "pnpm test:chaos",
+      "pnpm test:restore",
+      "wan-outage",
+      "hub-restart",
+      "printer-failure",
+      "terminal-failure",
+      "duplicate-order",
+      "duplicate-payment",
+      "error-budget",
+      "Fly Postgres",
+      "0.19 s",
+      "4.59 s",
+      "93,189",
+      "66 public tables",
+      "17 migrations",
+      "64 RLS tables",
+      "scripts/restore-drill.mjs",
+      "scripts/chaos-suite.mjs",
+    ]) {
+      expect(doc, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/reliability.md");
+    expect(read("PLAN.md")).toContain("STEP-032");
   });
 });
