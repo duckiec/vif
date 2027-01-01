@@ -11,6 +11,7 @@ import {
 } from "@vif/i18n";
 import { Badge, Sheet } from "@vif/ui";
 import { Ban, Check, Info, Printer, TriangleAlert, Wine } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ALLERGEN_LABEL_KEYS,
@@ -523,6 +524,13 @@ export function PublicQrMenu({
           <footer className="flex flex-col gap-1 border-t border-line pt-4 text-xs text-ink-2">
             <p className="font-medium text-ink">{venue.name}</p>
             {venue.address ? <p>{venue.address}</p> : null}
+            <Link
+              href={`/privacy?lang=${locale === "en-CA" ? "en" : "fr"}`}
+              className="font-medium text-accent underline underline-offset-4"
+              data-testid="qr-privacy-link"
+            >
+              {t("privacy.metaTitle")}
+            </Link>
           </footer>
         </main>
       </div>

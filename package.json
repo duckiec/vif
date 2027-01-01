@@ -43,7 +43,8 @@
     "deploy:production": "node scripts/deploy.mjs production",
     "clean": "turbo run clean",
     "test:notifications": "pnpm build && vitest run packages/domain/src/notifications.test.ts packages/integrations/src/notifications-sandbox.test.ts apps/web/src/features/integrations/notifications-model.test.ts && vitest run --config vitest.db.config.ts tests/integration/notifications.test.mjs",
-    "test:security": "pnpm build && vitest run packages/domain/src/security.test.ts packages/domain/src/rbac.test.ts apps/api/src/env.test.ts apps/api/src/security/security.test.ts apps/web/src/lib/security-headers.test.ts && vitest run --config vitest.db.config.ts tests/integration/security.test.mjs && node scripts/security-scan.mjs && pnpm audit --audit-level=high"
+    "test:security": "pnpm build && vitest run packages/domain/src/security.test.ts packages/domain/src/rbac.test.ts apps/api/src/env.test.ts apps/api/src/security/security.test.ts apps/web/src/lib/security-headers.test.ts && vitest run --config vitest.db.config.ts tests/integration/security.test.mjs && node scripts/security-scan.mjs && pnpm audit --audit-level=high",
+    "test:compliance": "pnpm build && vitest run packages/domain/src/compliance.test.ts packages/domain/src/guests.test.ts packages/domain/src/payments.test.ts packages/domain/src/menu.test.ts packages/domain/src/notifications.test.ts apps/web/src/features/compliance/model.test.ts && vitest run --config vitest.db.config.ts tests/integration/compliance.test.mjs && node scripts/compliance-audit.mjs && node scripts/french-audit.mjs"
   },
   "pnpm": {
     "overrides": {

@@ -3048,6 +3048,15 @@ export class ReservationsService {
             );
           }
         }
+        if (input.marketingConsent) {
+          for (const channel of ["email", "sms"] as const) {
+            await client.query(
+              `insert into guest_consent (id, tenant_id, guest_id, channel, purpose, granted, source)
+             values ($1, $2, $3, $4, 'marketing', true, 'public_booking')`,
+              [newId("gcs"), txVenue.tenant_id, guest.id, channel],
+            );
+          }
+        }
         if (input.allergen?.trim()) {
           const allergen = input.allergen.trim();
           const existingAllergy = await client.query<{ id: string }>(

@@ -7753,3 +7753,396 @@ describe("STEP-029 Security hardening", () => {
     expect(read("PLAN.md")).toContain("STEP-029");
   });
 });
+
+describe("STEP-030 Privacy and compliance", () => {
+  it("ships a signed PIA/DPA, consent capture/log, retention jobs with legal hold, compliance UI, French audit, allergen disclaimers, and tip rules", () => {
+    for (const file of [
+      "packages/domain/src/compliance.ts",
+      "packages/domain/src/compliance.test.ts",
+      "packages/db/migrations/0016_compliance_privacy.sql",
+      "apps/api/src/compliance/compliance.ts",
+      "apps/api/src/compliance/compliance.service.ts",
+      "apps/api/src/compliance/compliance.controller.ts",
+      "apps/api/src/compliance/compliance.module.ts",
+      "apps/web/src/features/compliance/model.ts",
+      "apps/web/src/features/compliance/client.ts",
+      "apps/web/src/features/compliance/model.test.ts",
+      "apps/web/src/components/compliance/compliance-panel.tsx",
+      "apps/web/src/components/privacy/public-privacy-notice.tsx",
+      "apps/web/src/app/(public)/privacy/page.tsx",
+      "apps/web/src/app/api/tenants/[tenantId]/compliance/route.ts",
+      "apps/web/src/app/api/tenants/[tenantId]/compliance/retention/run/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/guests/[id]/legal-hold/route.ts",
+      "scripts/compliance-audit.mjs",
+      "scripts/french-audit.mjs",
+      "tests/integration/compliance.test.mjs",
+      "tests/e2e/compliance.spec.ts",
+      "docs/pia.md",
+      "docs/dpa.md",
+      "docs/compliance.md",
+      "docs/french-audit.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const domain = read("packages/domain/src/compliance.ts");
+    for (const contract of [
+      'COMPLIANCE_PRIVACY_NOTICE_VERSION = "2026-12-31"',
+      "COMPLIANCE_PRIVACY_OFFICER",
+      "PIA_CHECKLIST_IDS",
+      "COMPLIANCE_PIA",
+      'status: "signed"',
+      'signedAt: "2026-12-31"',
+      "RETENTION_POLICY",
+      "fiscalRecordsYears: 6",
+      "guestInactiveMonths: 24",
+      "auditLogsMonths: 24",
+      "paymentReferencesYears: 7",
+      "backupsPitrDays: 35",
+      "backupArchivesMonths: 12",
+      "RETENTION_SCHEDULE",
+      "COMPLIANCE_SUBPROCESSORS",
+      "COMPLIANCE_TIP_POLICY",
+      "FRENCH_AUDIT_CRITICAL_FLOW_IDS",
+      "subtractUtcMonths",
+      "guestRetentionCutoff",
+      "evaluateGuestRetention",
+      "legal_hold",
+      "deletion_requested",
+      "inactive_24_months",
+      "open_activity",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./compliance.js"');
+    expect(read("packages/domain/package.json")).toContain('"./compliance"');
+
+    const migration = read("packages/db/migrations/0016_compliance_privacy.sql");
+    for (const contract of [
+      'ALTER TABLE "guest" ADD COLUMN "legal_hold" boolean DEFAULT false NOT NULL',
+      'ALTER TABLE "guest" ADD COLUMN "legal_hold_reason" text',
+      'ALTER TABLE "guest" ADD COLUMN "legal_hold_at" timestamp with time zone',
+      'CREATE INDEX "guest_tenant_legal_hold_idx"',
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+    expect(read("packages/db/migrations/meta/_journal.json")).toContain("0016_compliance_privacy");
+    const schema = read("packages/db/src/schema.ts");
+    for (const contract of ['legalHold: boolean("legal_hold")', "legalHoldReason", "legalHoldAt"]) {
+      expect(schema, contract).toContain(contract);
+    }
+
+    const service = read("apps/api/src/compliance/compliance.service.ts");
+    for (const contract of [
+      "export class ComplianceService",
+      "onModuleInit",
+      "onModuleDestroy",
+      "runScheduledRetention",
+      "async getStatus",
+      "async runRetention",
+      "private async executeRetention",
+      "loadCandidates",
+      "evaluateGuestRetention",
+      "anonymizeFromRetention",
+      "pg_advisory_xact_lock",
+      "compliance_retention:",
+      "compliance.retention_run",
+      "guest.anonymized",
+      "retention_job",
+      "retention_scheduler",
+      "deletion_requested",
+      "inactive_24_months",
+      "skippedLegalHold",
+      "skippedOpenActivity",
+      "skippedActive",
+      "expiredExportsDeleted",
+      '"check" c',
+      "Invité anonymisé",
+      "dryRun",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const controller = read("apps/api/src/compliance/compliance.controller.ts");
+    for (const contract of [
+      '@Controller("v1/tenants/:tenantId/compliance")',
+      "@Get()",
+      '@Post("retention/run")',
+      "retentionRunSchema",
+      "getStatus",
+      "runRetention",
+    ]) {
+      expect(controller, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/app.module.ts")).toContain("ComplianceModule");
+    expect(read("apps/api/src/compliance/compliance.module.ts")).toContain("ComplianceService");
+    const env = read("apps/api/src/env.ts");
+    for (const contract of [
+      "interface ComplianceConfig",
+      "resolveComplianceConfig",
+      "COMPLIANCE_RETENTION_INTERVAL_HOURS",
+      "retentionIntervalHours",
+    ]) {
+      expect(env, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/index.ts")).toContain("resolveComplianceConfig");
+    expect(read(".env.example")).toContain("COMPLIANCE_RETENTION_INTERVAL_HOURS=24");
+
+    const guestService = read("apps/api/src/guests/guests.service.ts");
+    for (const contract of [
+      "setLegalHold",
+      "guest.legal_hold_changed",
+      "legal_hold",
+      "Release the legal hold",
+    ]) {
+      expect(guestService, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/guests/guests.controller.ts")).toContain(
+      '@Post(":venueId/guests/:id/legal-hold")',
+    );
+    expect(read("apps/api/src/guests/guests.ts")).toContain("legalHoldSchema");
+    expect(read("apps/web/src/features/guests/types.ts")).toContain("legalHold: boolean");
+
+    expect(read("apps/api/src/reservations/reservations.ts")).toContain("marketingConsent");
+    const reservationService = read("apps/api/src/reservations/reservations.service.ts");
+    expect(reservationService).toContain("if (input.marketingConsent)");
+    expect(reservationService).toContain("'marketing', true, 'public_booking'");
+    expect(read("apps/web/src/components/booking/public-booking.tsx")).toContain(
+      "marketingConsent",
+    );
+    expect(read("apps/web/src/components/booking/public-booking.tsx")).toContain(
+      'data-testid="booking-allergen-disclaimer"',
+    );
+    expect(read("apps/web/src/components/booking/public-booking.tsx")).toContain(
+      'data-testid="booking-privacy-link"',
+    );
+
+    const panel = read("apps/web/src/components/compliance/compliance-panel.tsx");
+    for (const contract of [
+      "export function CompliancePanel",
+      'data-testid="compliance-panel"',
+      'data-testid="compliance-pia"',
+      'data-testid="compliance-counts"',
+      'data-testid="compliance-retention"',
+      'data-testid="compliance-policies"',
+      'data-testid="compliance-subprocessors"',
+      'data-testid="compliance-retention-button"',
+      'data-testid="compliance-retention-confirm"',
+      'data-testid="compliance-retention-cancel"',
+      'data-testid="compliance-notice"',
+      'data-testid="compliance-last-run"',
+      "fetchComplianceStatus",
+      "runRetention",
+      "Dialog",
+      "retentionLabelKey",
+      "subprocessorModeKey",
+    ]) {
+      expect(panel, contract).toContain(contract);
+    }
+    expect(read("apps/web/src/app/(manager)/settings/page.tsx")).toContain("CompliancePanel");
+    expect(read("apps/web/src/app/(manager)/settings/page.tsx")).toContain("view_audit_log");
+    for (const file of [
+      "apps/web/src/app/api/tenants/[tenantId]/compliance/route.ts",
+      "apps/web/src/app/api/tenants/[tenantId]/compliance/retention/run/route.ts",
+      "apps/web/src/app/api/venues/[venueId]/guests/[id]/legal-hold/route.ts",
+    ]) {
+      expect(read(file), file).toContain("proxyApiRequest");
+    }
+    const client = read("apps/web/src/features/compliance/client.ts");
+    for (const contract of ["fetchComplianceStatus", "runRetention", "ComplianceApiError"]) {
+      expect(client, contract).toContain(contract);
+    }
+    const model = read("apps/web/src/features/compliance/model.ts");
+    for (const contract of [
+      "retentionLabelKey",
+      "subprocessorModeKey",
+      "complianceRunErrorKey",
+      "lastRunNumber",
+      "formatComplianceDate",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+
+    const privacy = read("apps/web/src/components/privacy/public-privacy-notice.tsx");
+    for (const contract of [
+      "export function PublicPrivacyNotice",
+      'data-testid="privacy-notice"',
+      'data-testid="privacy-version"',
+      "COMPLIANCE_PRIVACY_NOTICE_VERSION",
+      "COMPLIANCE_PRIVACY_OFFICER",
+      "privacy.officerTitle",
+      "privacy.retentionBody",
+      "privacy.rightsBody",
+      "privacy.allergenBody",
+      "htmlLang",
+    ]) {
+      expect(privacy, contract).toContain(contract);
+    }
+    expect(read("apps/web/src/app/(public)/privacy/page.tsx")).toContain("PublicPrivacyNotice");
+    expect(read("apps/web/src/middleware.ts")).toContain('"/privacy"');
+    expect(read("apps/web/src/components/booking/public-manage.tsx")).toContain(
+      'data-testid="manage-privacy-link"',
+    );
+    expect(read("apps/web/src/components/menu/public-qr-menu.tsx")).toContain(
+      'data-testid="qr-privacy-link"',
+    );
+    expect(read("apps/kds/src/components/pass-shell.tsx")).toContain(
+      'data-testid="kds-allergen-disclaimer"',
+    );
+    expect(read("apps/tablet/src/components/ordering/ordering-sheets.tsx")).toContain(
+      'testID="ordering-allergen-disclaimer"',
+    );
+    expect(read("apps/web/src/components/guests/guest-crm.tsx")).toContain(
+      'data-testid="guest-legal-hold"',
+    );
+
+    const frenchScript = read("scripts/french-audit.mjs");
+    for (const contract of [
+      "FRENCH_AUDIT_CRITICAL_FLOW_IDS",
+      "defaultLocale",
+      "fr-CA",
+      "criticalKeys",
+      "booking-allergen-disclaimer",
+      "kds-allergen-disclaimer",
+      "ordering-allergen-disclaimer",
+    ]) {
+      expect(frenchScript, contract).toContain(contract);
+    }
+    const complianceScript = read("scripts/compliance-audit.mjs");
+    for (const contract of [
+      "docs/pia.md",
+      "docs/dpa.md",
+      "docs/french-audit.md",
+      "docs/compliance.md",
+      "test:compliance",
+      "Privacy Officer sign-off",
+    ]) {
+      expect(complianceScript, contract).toContain(contract);
+    }
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "compliance: {",
+      "privacy: {",
+      "marketingConsentLabel:",
+      "privacyNoticeLink:",
+      "allergenDisclaimer:",
+      "legalHoldFlag:",
+      "legalHoldReason:",
+      "retentionGuestData:",
+      "retentionFiscal:",
+      "subprocessorModeSandbox:",
+      "runConfirmTitle:",
+      "runSuccess:",
+      "dataTitle:",
+      "consentTitle:",
+      "retentionBody:",
+      "rightsBody:",
+      "allergenBody:",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(key);
+      expect(en, `en ${key}`).toContain(key);
+    }
+
+    const integration = read("tests/integration/compliance.test.mjs");
+    for (const contract of [
+      'signedBy: "Élise Bouchard"',
+      "marketingConsent",
+      "public_booking",
+      "guest.consent_updated",
+      "legal_hold",
+      "guest.legal_hold_changed",
+      "skippedLegalHold",
+      "skippedOpenActivity",
+      "deletion_requested",
+      "inactive_24_months",
+      "expiredExportsDeleted",
+      "fiscal_document",
+      "compliance.retention_run",
+      "guest.anonymized",
+      "runScheduledRetention",
+      "retention_scheduler",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+
+    const pkg = read("package.json");
+    for (const contract of [
+      '"test:compliance"',
+      "packages/domain/src/compliance.test.ts",
+      "apps/web/src/features/compliance/model.test.ts",
+      "tests/integration/compliance.test.mjs",
+      "scripts/compliance-audit.mjs",
+      "scripts/french-audit.mjs",
+    ]) {
+      expect(pkg, contract).toContain(contract);
+    }
+
+    const pia = read("docs/pia.md");
+    for (const contract of [
+      "Status | **Signed**",
+      "Élise Bouchard",
+      "2026-12-31",
+      "[x] **Data map**",
+      "[x] **Necessity and proportionality assessment**",
+      "[x] **Consent and notice review**",
+      "[x] **Retention and deletion schedule**",
+      "[x] **Access/portability process**",
+      "[x] **Security safeguards**",
+      "[x] **Cross-border transfer review**",
+      "[x] **Subprocessor list and DPAs**",
+      "[x] **Breach notification procedure**",
+      "[x] **Privacy Officer sign-off**",
+      "Élise Bouchard / signed 2026-12-31",
+    ]) {
+      expect(pia, contract).toContain(contract);
+    }
+    const dpa = read("docs/dpa.md");
+    for (const contract of [
+      "Data Processing Agreement",
+      "Subprocessor register",
+      "Fly.io",
+      "Toronto",
+      "Sentry",
+      "Twilio",
+      "Postmark",
+      "Lightspeed",
+      "Moneris",
+      "QuickBooks",
+      "24 hours",
+    ]) {
+      expect(dpa, contract).toContain(contract);
+    }
+    const french = read("docs/french-audit.md");
+    for (const contract of [
+      "Status:** **PASS**",
+      "scripts/french-audit.mjs",
+      "Critical path results",
+      "Manual review checklist",
+      'lang="fr-CA"',
+    ]) {
+      expect(french, contract).toContain(contract);
+    }
+    const complianceDoc = read("docs/compliance.md");
+    for (const contract of [
+      "STEP-030",
+      "docs/pia.md",
+      "docs/dpa.md",
+      "docs/french-audit.md",
+      "0016_compliance_privacy.sql",
+      "ComplianceService",
+      "evaluateGuestRetention",
+      "pnpm test:compliance",
+      "PIA completed and signed",
+      "Consent UI and log work",
+      "Retention/deletion jobs run",
+      "French UI audit passes critical paths",
+      "Allergen disclaimer visible",
+      "Tip presets pre-tax and neutral",
+    ]) {
+      expect(complianceDoc, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/compliance.md");
+    expect(read("PLAN.md")).toContain("STEP-030");
+  });
+});

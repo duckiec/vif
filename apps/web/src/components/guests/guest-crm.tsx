@@ -1325,6 +1325,26 @@ export function GuestCrm({
                 canEdit={canEditNotes && !isReadOnlyProfile}
               />
 
+              {activeProfile.legalHold ? (
+                <div
+                  role="status"
+                  data-testid="guest-legal-hold"
+                  className="flex items-start gap-2 rounded-md border border-red bg-red-soft px-3 py-2 text-sm text-ink"
+                >
+                  <TriangleAlert
+                    className="mt-0.5 size-icon-sm shrink-0 text-red"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {t("legalHoldFlag")}
+                    {activeProfile.legalHoldReason
+                      ? ` ${t("legalHoldReason", { reason: activeProfile.legalHoldReason })}`
+                      : ""}
+                  </span>
+                </div>
+              ) : null}
+
               {activeProfile.deletionRequestedAt ? (
                 <p
                   role="status"
@@ -1409,6 +1429,7 @@ export function GuestCrm({
                         size="md"
                         leadingIcon={<ShieldOff className="size-4" aria-hidden="true" />}
                         onClick={openAnonymizeDialog}
+                        disabled={activeProfile.legalHold}
                         data-testid="guest-anonymize-button"
                       >
                         {t("anonymizeAction")}

@@ -111,6 +111,9 @@ export interface GuestDetail {
   updatedAt: string;
   anonymizedAt: string | null;
   deletionRequestedAt: string | null;
+  legalHold: boolean;
+  legalHoldReason: string | null;
+  legalHoldAt: string | null;
   mergedIntoId: string | null;
   anonymized: boolean;
   lastVisitAt: string | null;

@@ -2,6 +2,7 @@ import { SECURITY_RATE_LIMITS } from "@vif/domain/security";
 import { describe, expect, it } from "vitest";
 import {
   resolveAuthConfig,
+  resolveComplianceConfig,
   resolveIntegrationsConfig,
   resolveNotificationsConfig,
   resolveSecurityConfig,
@@ -45,6 +46,22 @@ describe("API security configuration", () => {
       expect(() => resolveSecurityConfig({ [key]: "0" }), key).toThrow("positive integer");
       expect(() => resolveSecurityConfig({ [key]: "nope" }), key).toThrow("positive integer");
     }
+  });
+
+  it("resolves the compliance retention scheduler interval", () => {
+    expect(resolveComplianceConfig({})).toEqual({ retentionIntervalHours: 24 });
+    expect(resolveComplianceConfig({ COMPLIANCE_RETENTION_INTERVAL_HOURS: "0" })).toEqual({
+      retentionIntervalHours: 0,
+    });
+    expect(resolveComplianceConfig({ COMPLIANCE_RETENTION_INTERVAL_HOURS: "6" })).toEqual({
+      retentionIntervalHours: 6,
+    });
+    expect(() => resolveComplianceConfig({ COMPLIANCE_RETENTION_INTERVAL_HOURS: "-1" })).toThrow(
+      "non-negative integer",
+    );
+    expect(() => resolveComplianceConfig({ COMPLIANCE_RETENTION_INTERVAL_HOURS: "abc" })).toThrow(
+      "non-negative integer",
+    );
   });
 
   it("rejects missing, short, placeholder, and low-variety production auth secrets", () => {

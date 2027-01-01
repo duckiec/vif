@@ -75,6 +75,10 @@ export interface SecurityConfig {
   publicExportRateLimitPerMinute: number;
 }
 
+export interface ComplianceConfig {
+  retentionIntervalHours: number;
+}
+
 export interface ApiConfig {
   host: string;
   port: number;
@@ -82,6 +86,7 @@ export interface ApiConfig {
   redisUrl: string;
   auth: AuthConfig;
   security: SecurityConfig;
+  compliance: ComplianceConfig;
   observability: ObservabilityConfig;
   integrations: IntegrationsConfig;
   notifications: NotificationsConfig;
@@ -117,6 +122,17 @@ function parsePositiveInt(raw: string | undefined, fallback: number, name: strin
   const value = Number.parseInt(raw, 10);
   if (!Number.isInteger(value) || value <= 0) {
     throw new Error(`${name} must be a positive integer`);
+  }
+  return value;
+}
+
+function parseNonNegativeInt(raw: string | undefined, fallback: number, name: string): number {
+  if (raw === undefined || raw === "") {
+    return fallback;
+  }
+  const value = Number.parseInt(raw, 10);
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`${name} must be a non-negative integer`);
   }
   return value;
 }
@@ -342,6 +358,16 @@ export function resolveSecurityConfig(env: NodeJS.ProcessEnv = process.env): Sec
   };
 }
 
+export function resolveComplianceConfig(env: NodeJS.ProcessEnv = process.env): ComplianceConfig {
+  return {
+    retentionIntervalHours: parseNonNegativeInt(
+      env.COMPLIANCE_RETENTION_INTERVAL_HOURS,
+      24,
+      "COMPLIANCE_RETENTION_INTERVAL_HOURS",
+    ),
+  };
+}
+
 export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const redisUrl = env.REDIS_URL ?? (env.NODE_ENV === "production" ? undefined : LOCAL_REDIS_URL);
   if (!redisUrl) {
@@ -354,6 +380,7 @@ export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfi
     redisUrl,
     auth: resolveAuthConfig(env),
     security: resolveSecurityConfig(env),
+    compliance: resolveComplianceConfig(env),
     observability: resolveObservabilityConfig(env),
     integrations: resolveIntegrationsConfig(env),
     notifications: resolveNotificationsConfig(env),

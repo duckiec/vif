@@ -103,6 +103,7 @@ export const publicCreateReservationSchema = z
     notes: optionalText(1000),
     allergen: optionalText(80),
     reminderConsent: z.boolean().optional(),
+    marketingConsent: z.boolean().optional(),
     policyAccepted: z.boolean(),
     website: optionalText(200),
   })

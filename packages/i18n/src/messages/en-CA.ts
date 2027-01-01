@@ -62,7 +62,7 @@ export const enCA = {
     closeTitle: "End-of-day close",
     reportsSubtitle: "Sales, turns, and performance",
     settingsTitle: "Settings",
-    settingsSubtitle: "Venue, staff, and taxes",
+    settingsSubtitle: "Venue, staff, taxes, and compliance",
     placeholderTitle: "Module in progress",
     placeholderBody: "This section will be wired in an upcoming step.",
     sidebarLabel: "Main navigation",
@@ -370,6 +370,8 @@ export const enCA = {
     severityMild: "mild",
     severityModerate: "moderate",
     severitySevere: "severe",
+    allergenDisclaimer:
+      "Allergen information is provided as a guide. Confirm with the guest before service.",
     bump: "Bump",
     bumpAria: "Bump the {table} {course} {station} ticket",
     bumpedToast: "Ticket bumped - {table} {station}",
@@ -769,6 +771,11 @@ export const enCA = {
     allergenMolluscs: "Molluscs",
     reminderConsentLabel:
       "I agree to receive a reminder by email or SMS before my reservation. No newsletter will be sent.",
+    marketingConsentLabel:
+      "I agree to receive offers, news, and events by email or SMS. I can unsubscribe anytime (STOP or unsubscribe link).",
+    privacyNoticeLink: "Privacy notice",
+    allergenDisclaimer:
+      "Allergen information is provided as a guide. Please inform your server of any allergy or intolerance.",
     policyTitle: "Cancellation policy",
     policyBody:
       "Cancel free of charge up to 2 hours before your reservation. For parties of 8 or more: 18% service charge and a deposit may be requested (V1).",
@@ -1089,6 +1096,9 @@ export const enCA = {
     permissionAllergies:
       "Your role can edit notes and tags, but not allergies, VIP status, or merges.",
     readOnlyAnonymized: "This profile has been anonymized.",
+    legalHoldBadge: "Legal hold",
+    legalHoldFlag: "Legal hold active: automatic anonymization is suspended until released.",
+    legalHoldReason: "Reason: {reason}",
     deletionFlagged:
       "Deletion requested on {date}. The profile will be anonymized once open reservations and sessions end.",
     createTitle: "New guest",
@@ -1934,6 +1944,8 @@ export const enCA = {
     allergenLupin: "lupin",
     allergenVaries: "varies",
     allergenUnknown: "other allergen",
+    allergenDisclaimer:
+      "Allergen information is provided as a guide. Confirm with the guest before sending.",
   },
   checks: {
     open: "Check",
@@ -2670,6 +2682,130 @@ export const enCA = {
     suppressionHardBounce: "Hard bounce",
     suppressionManual: "Manual",
     auditNote: "Connections, opt-outs, complaints, bounces, and permanent failures are audited.",
+  },
+  compliance: {
+    title: "Compliance and privacy",
+    subtitle: "Law 25, CASL, records retention, allergens, and tips.",
+    loading: "Loading compliance.",
+    loadError: "Could not load compliance status. Try again.",
+    retry: "Try again",
+    refresh: "Refresh",
+    piaTitle: "Signed PIA",
+    piaSigned: "Signed",
+    piaVersion: "Version {version}",
+    piaSignedAt: "Signed {date}",
+    piaSignedBy: "By {name}",
+    privacyOfficerTitle: "Privacy Officer",
+    privacyOfficerName: "{name}",
+    privacyOfficerEmail: "{email}",
+    noticeVersion: "Privacy notice version {version}",
+    retentionTitle: "Retention schedule",
+    retentionFiscal: "Fiscal records: {value} years",
+    retentionGuestData: "Guest data: {value} months after last visit (unless legal hold)",
+    retentionAuditLogs: "Audit log: {value} months minimum",
+    retentionPaymentRefs: "Payment references: {value} years",
+    retentionBackupsPitr: "PITR backups: {value} days",
+    retentionBackupArchives: "Monthly archives: {value} months",
+    retentionGuestExports: "Guest exports: {value} minutes",
+    retentionImmutable: "Retained",
+    countsTitle: "Guest data status",
+    countTotalGuests: "{count} profiles",
+    countAnonymizedGuests: "{count} anonymized",
+    countLegalHoldGuests: "{count} on legal hold",
+    countDeletionRequested: "{count} deletion requests",
+    countEligibleRetention: "{count} eligible now",
+    countOpenActivity: "{count} with open activity",
+    countExpiredExports: "{count} expired exports",
+    lastRunTitle: "Last run",
+    lastRunNone: "No run recorded.",
+    lastRunAt: "Ran {date}",
+    lastRunSummary:
+      "{anonymized} anonymized, {skippedLegalHold} on legal hold, {expiredExportsDeleted} export(s) deleted",
+    runTitle: "Retention job",
+    runBody:
+      "Anonymizes guests inactive for 24 months or with a deletion request and no open activity, without touching fiscal documents, payments, or audits. Legal-hold profiles are skipped.",
+    runButton: "Run retention",
+    running: "Running...",
+    runConfirmTitle: "Run retention now?",
+    runConfirmBody:
+      "Eligible profiles will be irreversibly anonymized. Fiscal documents and payment references are retained.",
+    runConfirmAction: "Run",
+    runCancel: "Cancel",
+    runSuccess:
+      "Retention complete: {anonymized} profile(s) anonymized, {expiredExportsDeleted} export(s) deleted.",
+    runError: "The retention job failed. Try again.",
+    runForbidden: "Your role cannot run retention.",
+    consentTitle: "Consent",
+    consentBody:
+      "Consent by channel (email, SMS) and purpose (transactional, marketing). Marketing requires express consent; every change is recorded in the guest consent log.",
+    subprocessorsTitle: "Subprocessors and DPAs",
+    subprocessorsBody:
+      "Vendor register and operating mode. Sandbox integrations never make live calls.",
+    subprocessorModeActive: "Active",
+    subprocessorModeOptional: "Optional",
+    subprocessorModeSandbox: "Sandbox",
+    privacyNoticeLink: "Open privacy notice",
+    tipTitle: "Tips",
+    tipBody:
+      "Equal 15 / 18 / 20 % suggestions computed pre-tax, none preselected, custom amount always visible; mandatory service charge is treated as an untaxed tip and no card fees are deducted.",
+    allergenTitle: "Allergens",
+    allergenBody:
+      "Canada's 14 priority allergens and custom entries are displayed with a disclaimer on menus, QR menu, kitchen tickets, and ordering.",
+    frenchAuditTitle: "French language audit",
+    frenchAuditBody:
+      "Critical paths default to French (lang=fr-CA) with full FR/EN parity; see docs/french-audit.md.",
+  },
+  privacy: {
+    metaTitle: "Privacy notice",
+    eyebrow: "Privacy",
+    title: "Privacy notice",
+    intro:
+      "Vif and Maison Orme collect only the information needed to manage your reservations, in-room experience, and legal obligations under Quebec Law 25 and CASL.",
+    versionLabel: "Notice version: {version}",
+    officerTitle: "Privacy Officer",
+    officerContact: "{name} - {role} - {email}",
+    dataTitle: "Information collected",
+    dataReservations:
+      "Reservations: name, phone, email, date, time, party size, notes, and allergens you provide.",
+    dataGuests: "Guest profile: preferences, tags, allergies, visit history, and service notes.",
+    dataConsent: "Consent: channel, purpose, decision, source, and timestamp for every change.",
+    dataPayments: "Payments: amounts, tips, and terminal references. Vif never stores card data.",
+    dataTechnical:
+      "Technical data: audit logs, IP address, and device for security and traceability.",
+    purposesTitle: "Purposes",
+    purposesBody:
+      "Manage reservations and service, personalize hospitality (allergies, VIP), send requested confirmations and reminders, meet tax and accounting obligations, secure the system, and improve service.",
+    consentTitle: "Consent and communications",
+    consentBody:
+      "Transactional messages tied to a reservation are sent on the requested-service basis. Marketing offers require express email or SMS consent; every message identifies the sender and offers an unsubscribe path (STOP or link). Withdrawal is applied immediately.",
+    retentionTitle: "Retention",
+    retentionBody:
+      "Guest data is anonymized 24 months after the last activity unless under legal hold or a deletion request is processed as soon as current service ends. Fiscal documents are kept 6 years, payment references 7 years, and audit logs at least 24 months.",
+    rightsTitle: "Your rights",
+    rightsBody:
+      "You may request access, correction, portability (structured JSON/CSV export), deletion, or consent withdrawal. We target a response within 24 business hours; deletion requests are completed within 30 days.",
+    rightsContact: "To exercise your rights: {email}.",
+    cookiesTitle: "Cookies and local storage",
+    cookiesBody:
+      "We use essential cookies (session, language, theme, venue) and local storage for device preferences and offline queues. No advertising trackers are used.",
+    transfersTitle: "Hosting and transfers",
+    transfersBody:
+      "Production data is hosted in Canada (Fly.io Toronto, Postgres ca-central-1). Third-party vendors are documented in the subprocessor list; any transfer outside Quebec is covered by an assessment and DPA.",
+    subprocessorsTitle: "Subprocessors",
+    subprocessorsBody:
+      "Hosting: Fly.io. Communications: Twilio and Postmark (sandbox during pilot). POS: Lightspeed, Moneris, and QuickBooks (sandbox). Error monitoring: Sentry (optional, personal data scrubbed).",
+    breachTitle: "Privacy incident",
+    breachBody:
+      "Every incident is logged, contained, and assessed; affected individuals and the Commission d'accès à l'information are notified when required by law.",
+    complaintTitle: "Complaint",
+    complaintBody:
+      "You may file a complaint with the Privacy Officer or the Commission d'accès à l'information du Québec.",
+    allergenTitle: "Allergens",
+    allergenBody:
+      "Allergen information is provided as a guide. Always inform your server of any allergy or intolerance before ordering.",
+    backToBooking: "Back to booking",
+    backToMenu: "Back to menu",
+    languageLabel: "Language",
   },
   training: {
     banner: "Training mode - no real data",

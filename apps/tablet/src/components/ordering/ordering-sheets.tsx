@@ -820,6 +820,9 @@ export function CartSheet({
         </View>
       }
     >
+      <Text testID="ordering-allergen-disclaimer" style={[typeStyle("xs"), { color: colors.ink2 }]}>
+        {t("ordering.allergenDisclaimer")}
+      </Text>
       {lines.length === 0 && queued.length === 0 ? (
         <Text style={[typeStyle("md"), { color: colors.ink2 }]}>{t("ordering.cartEmpty")}</Text>
       ) : null}

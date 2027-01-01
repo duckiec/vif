@@ -173,12 +173,21 @@ export function PublicManage({
               {t("booking.manageCancelButton")}
             </Button>
           ) : null}
-          <Link
-            href={`/book/${encodeURIComponent(venue.slug ?? slug)}`}
-            className="text-sm font-medium text-accent underline underline-offset-4"
-          >
-            {t("booking.manageBackLink")}
-          </Link>
+          <div className="flex flex-wrap gap-4">
+            <Link
+              href={`/book/${encodeURIComponent(venue.slug ?? slug)}`}
+              className="text-sm font-medium text-accent underline underline-offset-4"
+            >
+              {t("booking.manageBackLink")}
+            </Link>
+            <Link
+              href={`/privacy?lang=${locale === "en-CA" ? "en" : "fr"}`}
+              className="text-sm font-medium text-accent underline underline-offset-4"
+              data-testid="manage-privacy-link"
+            >
+              {t("privacy.metaTitle")}
+            </Link>
+          </div>
         </Card>
       </div>
     </main>

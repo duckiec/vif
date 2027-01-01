@@ -4,6 +4,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { Board86Module } from "./board86/board86.module.js";
 import { ChecksModule } from "./checks/checks.module.js";
 import { CloseModule } from "./close/close.module.js";
+import { ComplianceModule } from "./compliance/compliance.module.js";
 import { ConfigModule } from "./config/config.module.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { FeatureFlagsModule } from "./feature-flags/feature-flags.module.js";
@@ -49,6 +50,7 @@ import { TrainingModule } from "./training/training.module.js";
     IntegrationsModule,
     PaymentsModule,
     CloseModule,
+    ComplianceModule,
     TrainingModule,
     HealthModule,
   ],

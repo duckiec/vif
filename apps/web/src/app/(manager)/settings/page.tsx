@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { CompliancePanel } from "@/components/compliance/compliance-panel";
 import { LightspeedPanel } from "@/components/integrations/lightspeed-panel";
 import { MonerisPanel } from "@/components/integrations/moneris-panel";
 import { NotificationsPanel } from "@/components/integrations/notifications-panel";
@@ -26,6 +27,7 @@ export default async function SettingsPage() {
   const selectedVenueId = store.get(venueCookieName)?.value;
   const venue = me.venues.find((item) => item.id === selectedVenueId) ?? me.venues[0];
   const canManageIntegrations = me.permissions.includes("manage_integrations");
+  const canViewCompliance = me.permissions.includes("view_audit_log");
 
   return (
     <>
@@ -50,6 +52,7 @@ export default async function SettingsPage() {
           isTraining={venue?.training === true}
           canReset={me.permissions.includes("reset_training_venue")}
         />
+        {canViewCompliance ? <CompliancePanel tenantId={me.tenant.id} /> : null}
         <LightspeedPanel venueId={venue?.id ?? ""} canManage={canManageIntegrations} />
         <MonerisPanel venueId={venue?.id ?? ""} canManage={canManageIntegrations} />
         <NotificationsPanel venueId={venue?.id ?? ""} canManage={canManageIntegrations} />

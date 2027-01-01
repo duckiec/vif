@@ -62,7 +62,7 @@ export const frCA = {
     closeTitle: "Clôture de journée",
     reportsSubtitle: "Ventes, rotations et performance",
     settingsTitle: "Réglages",
-    settingsSubtitle: "Établissement, personnel et taxes",
+    settingsSubtitle: "Établissement, personnel, taxes et conformité",
     placeholderTitle: "Module en préparation",
     placeholderBody: "Cette section sera branchée dans une prochaine étape.",
     sidebarLabel: "Navigation principale",
@@ -373,6 +373,8 @@ export const frCA = {
     severityMild: "légère",
     severityModerate: "modérée",
     severitySevere: "sévère",
+    allergenDisclaimer:
+      "Les informations sur les allergènes sont fournies à titre indicatif. Confirmez avec le client avant le service.",
     bump: "Bumper",
     bumpAria: "Bumper le billet {table} {course} {station}",
     bumpedToast: "Billet levé - {table} {station}",
@@ -777,6 +779,11 @@ export const frCA = {
     allergenMolluscs: "Mollusques",
     reminderConsentLabel:
       "J'accepte de recevoir un rappel par courriel ou SMS avant ma réservation. Aucune infolettre ne sera envoyée.",
+    marketingConsentLabel:
+      "J'accepte de recevoir des offres, nouveautés et événements par courriel ou SMS. Je peux me désinscrire en tout temps (STOP ou lien de désinscription).",
+    privacyNoticeLink: "Politique de confidentialité",
+    allergenDisclaimer:
+      "Les informations sur les allergènes sont fournies à titre indicatif. Informez votre serveur de toute allergie ou intolérance.",
     policyTitle: "Politique d'annulation",
     policyBody:
       "Annulez sans frais jusqu'à 2 heures avant votre réservation. Pour les partys de 8 personnes et plus : service de 18 % et dépôt possible (V1).",
@@ -1100,6 +1107,10 @@ export const frCA = {
     permissionAllergies:
       "Votre rôle permet les notes et les étiquettes, mais pas les allergies, le statut VIP ni la fusion.",
     readOnlyAnonymized: "Ce profil a été anonymisé.",
+    legalHoldBadge: "Conservation juridique",
+    legalHoldFlag:
+      "Conservation juridique active : l'anonymisation automatique est suspendue jusqu'à la levée.",
+    legalHoldReason: "Motif : {reason}",
     deletionFlagged:
       "Suppression demandée le {date}. Le profil sera anonymisé après la fin des réservations et passages en cours.",
     createTitle: "Nouvel invité",
@@ -1956,6 +1967,8 @@ export const frCA = {
     allergenLupin: "lupin",
     allergenVaries: "varie",
     allergenUnknown: "autre allergène",
+    allergenDisclaimer:
+      "Les informations sur les allergènes sont fournies à titre indicatif. Confirmez avec le client avant d'envoyer.",
   },
   checks: {
     open: "Addition",
@@ -2700,6 +2713,133 @@ export const frCA = {
     suppressionManual: "Manuel",
     auditNote:
       "Les connexions, désinscriptions, plaintes, rebonds et échecs définitifs sont audités.",
+  },
+  compliance: {
+    title: "Conformité et vie privée",
+    subtitle: "Loi 25, CASL, conservation des dossiers, allergènes et pourboires.",
+    loading: "Chargement de la conformité.",
+    loadError: "Impossible de charger l'état de conformité. Réessayez.",
+    retry: "Réessayer",
+    refresh: "Actualiser",
+    piaTitle: "PIA signé",
+    piaSigned: "Signé",
+    piaVersion: "Version {version}",
+    piaSignedAt: "Signé le {date}",
+    piaSignedBy: "Par {name}",
+    privacyOfficerTitle: "Responsable de la protection des renseignements personnels",
+    privacyOfficerName: "{name}",
+    privacyOfficerEmail: "{email}",
+    noticeVersion: "Politique de confidentialité : version {version}",
+    retentionTitle: "Calendrier de conservation",
+    retentionFiscal: "Documents fiscaux : {value} ans",
+    retentionGuestData:
+      "Données invités : {value} mois après la dernière visite (sauf conservation juridique)",
+    retentionAuditLogs: "Journal d'audit : {value} mois minimum",
+    retentionPaymentRefs: "Références de paiement : {value} ans",
+    retentionBackupsPitr: "Sauvegardes PITR : {value} jours",
+    retentionBackupArchives: "Archives mensuelles : {value} mois",
+    retentionGuestExports: "Exports invités : {value} minutes",
+    retentionImmutable: "Conservé",
+    countsTitle: "État des données invités",
+    countTotalGuests: "{count} profils",
+    countAnonymizedGuests: "{count} anonymisés",
+    countLegalHoldGuests: "{count} sous conservation",
+    countDeletionRequested: "{count} suppressions demandées",
+    countEligibleRetention: "{count} admissibles maintenant",
+    countOpenActivity: "{count} avec activité ouverte",
+    countExpiredExports: "{count} exports expirés",
+    lastRunTitle: "Dernière exécution",
+    lastRunNone: "Aucune exécution enregistrée.",
+    lastRunAt: "Exécutée le {date}",
+    lastRunSummary:
+      "{anonymized} anonymisé(s), {skippedLegalHold} en conservation, {expiredExportsDeleted} export(s) supprimé(s)",
+    runTitle: "Tâche de rétention",
+    runBody:
+      "Anonymise les invités inactifs depuis 24 mois ou dont la suppression est demandée sans activité ouverte, sans toucher aux documents fiscaux, paiements ni audits. Les profils sous conservation juridique sont ignorés.",
+    runButton: "Exécuter la rétention",
+    running: "Exécution...",
+    runConfirmTitle: "Exécuter la rétention maintenant ?",
+    runConfirmBody:
+      "Les profils admissibles seront anonymisés de façon irréversible. Les documents fiscaux et références de paiement sont conservés.",
+    runConfirmAction: "Exécuter",
+    runCancel: "Annuler",
+    runSuccess:
+      "Rétention terminée : {anonymized} profil(s) anonymisé(s), {expiredExportsDeleted} export(s) supprimé(s).",
+    runError: "La tâche de rétention a échoué. Réessayez.",
+    runForbidden: "Votre rôle ne peut pas exécuter la rétention.",
+    consentTitle: "Consentements",
+    consentBody:
+      "Consentement par canal (courriel, SMS) et finalité (transactionnel, marketing). Le marketing exige un consentement explicite; chaque changement est consigné dans le journal du profil invité.",
+    subprocessorsTitle: "Sous-traitants et DPA",
+    subprocessorsBody:
+      "Liste des fournisseurs et mode d'exploitation. Les intégrations marquées bac à sable n'effectuent aucun appel réel.",
+    subprocessorModeActive: "Actif",
+    subprocessorModeOptional: "Optionnel",
+    subprocessorModeSandbox: "Bac à sable",
+    privacyNoticeLink: "Ouvrir la politique de confidentialité",
+    tipTitle: "Pourboires",
+    tipBody:
+      "Suggestions égales 15 / 18 / 20 % calculées avant taxes, aucune présélection, montant personnalisé toujours visible; le service obligatoire est traité comme un pourboire non taxé et aucun frais de carte n'est prélevé.",
+    allergenTitle: "Allergènes",
+    allergenBody:
+      "Les 14 allergènes prioritaires et les entrées personnalisées sont affichés avec un avertissement sur le menu, le menu QR, les billets cuisine et la commande.",
+    frenchAuditTitle: "Audit du français",
+    frenchAuditBody:
+      "Les parcours critiques sont en français par défaut (lang=fr-CA) avec parité FR/EN complète; voir docs/french-audit.md.",
+  },
+  privacy: {
+    metaTitle: "Politique de confidentialité",
+    eyebrow: "Vie privée",
+    title: "Politique de confidentialité",
+    intro:
+      "Vif et Maison Orme recueillent uniquement les renseignements nécessaires pour gérer vos réservations, votre expérience en salle et nos obligations légales, conformément à la Loi 25 et à la LCAP.",
+    versionLabel: "Version de l'avis : {version}",
+    officerTitle: "Responsable de la protection des renseignements personnels",
+    officerContact: "{name} - {role} - {email}",
+    dataTitle: "Renseignements recueillis",
+    dataReservations:
+      "Réservations : nom, téléphone, courriel, date, heure, party, notes et allergènes fournis.",
+    dataGuests:
+      "Profil invité : préférences, tags, allergies, historique de visites et notes de service.",
+    dataConsent: "Consentements : canal, finalité, décision, source et date de chaque changement.",
+    dataPayments:
+      "Paiements : montants, pourboires et références de terminal. Aucune donnée de carte n'est stockée par Vif.",
+    dataTechnical:
+      "Données techniques : journaux d'audit, adresse IP et appareil pour la sécurité et la traçabilité.",
+    purposesTitle: "Finalités",
+    purposesBody:
+      "Gérer les réservations et le service, personnaliser l'accueil (allergies, VIP), envoyer les confirmations et rappels demandés, respecter les obligations fiscales et comptables, sécuriser le système et améliorer le service.",
+    consentTitle: "Consentement et communications",
+    consentBody:
+      "Les messages transactionnels liés à une réservation sont envoyés sur la base du service demandé. Les offres marketing exigent un consentement explicite par courriel ou SMS; chaque message identifie l'expéditeur et permet de se désinscrire (STOP ou lien). Un retrait est appliqué immédiatement.",
+    retentionTitle: "Conservation",
+    retentionBody:
+      "Les données invités sont anonymisées 24 mois après la dernière activité, sauf conservation juridique ou demande de suppression traitée dès la fin du service en cours. Les documents fiscaux sont conservés 6 ans, les références de paiement 7 ans et les journaux d'audit au moins 24 mois.",
+    rightsTitle: "Vos droits",
+    rightsBody:
+      "Vous pouvez demander l'accès, la correction, la portabilité (export JSON/CSV structuré), la suppression ou le retrait du consentement. Nous visons une réponse en moins de 24 heures ouvrables; les demandes de suppression sont traitées dans un délai maximal de 30 jours.",
+    rightsContact: "Pour exercer vos droits : {email}.",
+    cookiesTitle: "Témoins et stockage local",
+    cookiesBody:
+      "Nous utilisons des témoins essentiels (session, langue, thème, établissement) et le stockage local pour la préférence d'appareil et la file hors ligne. Aucun traceur publicitaire n'est utilisé.",
+    transfersTitle: "Hébergement et transferts",
+    transfersBody:
+      "Les données de production sont hébergées au Canada (Fly.io Toronto, Postgres ca-central-1). Les fournisseurs tiers sont documentés dans la liste des sous-traitants; tout transfert hors Québec est encadré par une évaluation et un DPA.",
+    subprocessorsTitle: "Sous-traitants",
+    subprocessorsBody:
+      "Hébergement : Fly.io. Communications : Twilio et Postmark (bac à sable durant le pilote). POS : Lightspeed, Moneris et QuickBooks (bac à sable). Surveillance d'erreurs : Sentry (optionnel, données personnelles masquées).",
+    breachTitle: "Incident de confidentialité",
+    breachBody:
+      "Tout incident est consigné, contenu et évalué; les personnes concernées et la Commission d'accès à l'information sont avisées lorsque la loi l'exige.",
+    complaintTitle: "Plainte",
+    complaintBody:
+      "Vous pouvez formuler une plainte auprès du responsable de la protection des renseignements personnels ou de la Commission d'accès à l'information du Québec.",
+    allergenTitle: "Allergènes",
+    allergenBody:
+      "Les renseignements sur les allergènes sont fournis à titre indicatif. Informez toujours votre serveur de toute allergie ou intolérance avant de commander.",
+    backToBooking: "Retour à la réservation",
+    backToMenu: "Retour au menu",
+    languageLabel: "Langue",
   },
   training: {
     banner: "Mode formation - aucune donnée réelle",

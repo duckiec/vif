@@ -22,6 +22,7 @@ import {
   createGuestSchema,
   duplicateQuerySchema,
   guestListQuerySchema,
+  legalHoldSchema,
   mergeGuestSchema,
   setConsentSchema,
   updateGuestSchema,
@@ -124,6 +125,19 @@ export class GuestsController {
     @Req() request: FastifyRequest,
   ) {
     return this.guests.exportGuest(actor, venueId, id, requestMeta(request));
+  }
+
+  @Post(":venueId/guests/:id/legal-hold")
+  @HttpCode(HttpStatus.OK)
+  setLegalHold(
+    @CurrentActor() actor: Actor,
+    @Param("venueId") venueId: string,
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @Req() request: FastifyRequest,
+  ) {
+    const input = parseInput(legalHoldSchema, body);
+    return this.guests.setLegalHold(actor, venueId, id, input, requestMeta(request));
   }
 
   @Post(":venueId/guests/:id/anonymize")

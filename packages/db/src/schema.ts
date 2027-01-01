@@ -435,6 +435,9 @@ export const guest = pgTable(
       withTimezone: true,
       mode: "date",
     }),
+    legalHold: boolean("legal_hold").notNull().default(false),
+    legalHoldReason: text("legal_hold_reason"),
+    legalHoldAt: timestamp("legal_hold_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
@@ -447,6 +450,7 @@ export const guest = pgTable(
     index("guest_tenant_email_idx").on(t.tenantId, t.email),
     index("guest_tenant_email_normalized_idx").on(t.tenantId, t.emailNormalized),
     index("guest_tenant_vip_idx").on(t.tenantId, t.vip),
+    index("guest_tenant_legal_hold_idx").on(t.tenantId, t.legalHold),
     uniqueIndex("guest_tenant_phone_normalized_unique_idx")
       .on(t.tenantId, t.phoneNormalized)
       .where(sql`phone_normalized IS NOT NULL AND deleted_at IS NULL`),

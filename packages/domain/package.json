@@ -15,6 +15,10 @@
       "types": "./dist/board86.d.ts",
       "default": "./dist/board86.js"
     },
+    "./compliance": {
+      "types": "./dist/compliance.d.ts",
+      "default": "./dist/compliance.js"
+    },
     "./kds": {
       "types": "./dist/kds.d.ts",
       "default": "./dist/kds.js"

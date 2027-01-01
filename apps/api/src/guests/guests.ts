@@ -123,6 +123,15 @@ export const anonymizeGuestSchema = z
     }
   });
 
+export const legalHoldSchema = z
+  .object({
+    held: z.boolean(),
+    reason: z.string().trim().max(280).optional(),
+  })
+  .strict();
+
+export type LegalHoldInput = z.infer<typeof legalHoldSchema>;
+
 export const publicExportQuerySchema = z
   .object({
     format: z.enum(["json", "csv"]).default("json"),

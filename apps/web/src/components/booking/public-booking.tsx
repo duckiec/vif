@@ -11,6 +11,7 @@ import {
 } from "@vif/i18n";
 import { Button, Card, Input, SegmentedControl } from "@vif/ui";
 import { ArrowLeft, CalendarPlus, MapPin } from "lucide-react";
+import Link from "next/link";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
 export interface PublicVenue {
@@ -151,6 +152,7 @@ export function PublicBooking({ slug, initialLocale, initialVenue, today }: Publ
   const [notes, setNotes] = useState("");
   const [allergen, setAllergen] = useState("");
   const [reminderConsent, setReminderConsent] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [website, setWebsite] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -284,6 +286,7 @@ export function PublicBooking({ slug, initialLocale, initialVenue, today }: Publ
           notes: notes.trim() ? notes.trim() : undefined,
           allergen: allergen ? t(allergen as MessageKey) : undefined,
           reminderConsent,
+          marketingConsent,
           policyAccepted,
           website,
         }),
@@ -861,6 +864,9 @@ export function PublicBooking({ slug, initialLocale, initialVenue, today }: Publ
                           </option>
                         ))}
                       </select>
+                      <p className="text-xs text-ink-2" data-testid="booking-allergen-disclaimer">
+                        {t("booking.allergenDisclaimer")}
+                      </p>
                     </div>
 
                     <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-line bg-surface-sunken p-3 text-sm text-ink">
@@ -872,6 +878,26 @@ export function PublicBooking({ slug, initialLocale, initialVenue, today }: Publ
                       />
                       <span>{t("booking.reminderConsentLabel")}</span>
                     </label>
+
+                    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-line bg-surface-sunken p-3 text-sm text-ink">
+                      <input
+                        type="checkbox"
+                        checked={marketingConsent}
+                        onChange={(event) => setMarketingConsent(event.target.checked)}
+                        className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]"
+                      />
+                      <span>{t("booking.marketingConsentLabel")}</span>
+                    </label>
+
+                    <p className="text-xs text-ink-2">
+                      <Link
+                        href={`/privacy?lang=${locale === "en-CA" ? "en" : "fr"}`}
+                        className="font-medium text-accent underline underline-offset-4"
+                        data-testid="booking-privacy-link"
+                      >
+                        {t("booking.privacyNoticeLink")}
+                      </Link>
+                    </p>
 
                     <section className="flex flex-col gap-2 rounded-lg border border-line bg-surface-sunken p-4">
                       <h3 className="text-sm font-semibold text-ink">{t("booking.policyTitle")}</h3>

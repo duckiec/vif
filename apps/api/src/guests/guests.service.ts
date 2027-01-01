@@ -31,6 +31,7 @@ import {
   type DuplicateQuery,
   type GuestListQuery,
   guestFieldProblem,
+  type LegalHoldInput,
   type MergeGuestInput,
   type PublicExportQuery,
   type SetConsentInput,
@@ -53,6 +54,9 @@ interface GuestRow {
   merged_into_id: string | null;
   anonymized_at: Date | null;
   deletion_requested_at: Date | null;
+  legal_hold: boolean;
+  legal_hold_reason: string | null;
+  legal_hold_at: Date | null;
   created_at: Date;
   updated_at: Date;
   deleted_at: Date | null;
@@ -290,8 +294,8 @@ export class GuestsService {
   ): Promise<GuestRow> {
     const result = await client.query<GuestRow>(
       `select id, tenant_id, name, phone, email, locale, vip, no_show_count, visits, notes,
-              merged_into_id, anonymized_at, deletion_requested_at, created_at, updated_at,
-              deleted_at
+              merged_into_id, anonymized_at, deletion_requested_at, legal_hold, legal_hold_reason,
+              legal_hold_at, created_at, updated_at, deleted_at
        from guest
        where id = $1
        ${options.forUpdate ? "for update" : ""}`,
@@ -577,6 +581,9 @@ export class GuestsService {
       updatedAt: toIso(row.updated_at) as string,
       anonymizedAt: toIso(row.anonymized_at),
       deletionRequestedAt: toIso(row.deletion_requested_at),
+      legalHold: Boolean(row.legal_hold),
+      legalHoldReason: row.legal_hold_reason,
+      legalHoldAt: toIso(row.legal_hold_at),
       mergedIntoId: row.merged_into_id,
       anonymized: Boolean(row.anonymized_at),
       lastVisitAt,
@@ -763,8 +770,8 @@ export class GuestsService {
       await this.loadVenue(client, venueId);
       const result = await client.query<GuestRow>(
         `select id, tenant_id, name, phone, email, locale, vip, no_show_count, visits, notes,
-                merged_into_id, anonymized_at, deletion_requested_at, created_at, updated_at,
-                deleted_at
+                merged_into_id, anonymized_at, deletion_requested_at, legal_hold, legal_hold_reason,
+                legal_hold_at, created_at, updated_at, deleted_at
          from guest
          where deleted_at is null
            and anonymized_at is null
@@ -1168,6 +1175,62 @@ export class GuestsService {
     return result;
   }
 
+  async setLegalHold(
+    actor: Actor,
+    venueId: string,
+    guestId: string,
+    input: LegalHoldInput,
+    meta: RequestMeta,
+  ): Promise<Record<string, unknown>> {
+    await this.assertVenue(actor, venueId, meta, "privacy");
+    const result = await this.database.withAppContext(
+      { tenantId: actor.tenantId, userId: actor.userId },
+      async (client) => {
+        await this.loadVenue(client, venueId);
+        const row = await this.lockGuest(client, guestId, { forUpdate: true });
+        this.ensureMutable(row);
+        const nextReason = input.held ? input.reason?.trim() || null : null;
+        const changed = Boolean(row.legal_hold) !== input.held;
+        if (changed) {
+          const now = new Date();
+          await client.query(
+            `update guest
+             set legal_hold = $2, legal_hold_reason = $3, legal_hold_at = $4,
+                 updated_at = $5
+             where id = $1`,
+            [guestId, input.held, nextReason, input.held ? now : null, now],
+          );
+          await appendAudit(client, {
+            tenantId: actor.tenantId,
+            venueId,
+            actorId: actor.userId,
+            action: "guest.legal_hold_changed",
+            entity: "guest",
+            entityId: guestId,
+            before: {
+              legalHold: Boolean(row.legal_hold),
+              legalHoldReason: row.legal_hold_reason,
+            },
+            after: {
+              guestId,
+              legalHold: input.held,
+              legalHoldReason: nextReason,
+            },
+            meta,
+          });
+        }
+        return {
+          changed,
+          guest: await this.loadGuestDetail(client, guestId),
+        };
+      },
+    );
+    if (result.changed) {
+      this.publishGuestChanged(venueId);
+    }
+    return result;
+  }
+
   async mergeGuest(
     actor: Actor,
     venueId: string,
@@ -1193,8 +1256,8 @@ export class GuestsService {
         const [firstId, secondId] = [primaryId, input.duplicateId].sort();
         const lockedRows = await client.query<GuestRow>(
           `select id, tenant_id, name, phone, email, locale, vip, no_show_count, visits, notes,
-                  merged_into_id, anonymized_at, deletion_requested_at, created_at, updated_at,
-                  deleted_at
+                  merged_into_id, anonymized_at, deletion_requested_at, legal_hold,
+                  legal_hold_reason, legal_hold_at, created_at, updated_at, deleted_at
            from guest
            where id = any($1::text[])
            order by id asc
@@ -1309,7 +1372,8 @@ export class GuestsService {
           `update guest
            set name = $2, phone = null, email = null, notes = null, vip = false, visits = 0,
                no_show_count = 0, merged_into_id = $3, anonymized_at = $4, deleted_at = $4,
-               deletion_requested_at = null, updated_at = $4
+               deletion_requested_at = null, legal_hold = false, legal_hold_reason = null,
+               legal_hold_at = null, updated_at = $4
            where id = $1`,
           [duplicate.id, "Invité anonymisé", primary.id, deletedAt],
         );
@@ -1602,6 +1666,18 @@ export class GuestsService {
             guest: await this.loadGuestDetail(client, guestId),
           };
         }
+        if (row.legal_hold) {
+          throw new ProblemException("conflict", {
+            detail: "This guest is under legal hold and cannot be anonymized.",
+            errors: [
+              {
+                field: "id",
+                code: "legal_hold",
+                message: "Release the legal hold before anonymizing this guest.",
+              },
+            ],
+          });
+        }
         const openReservations = await client.query<{ id: string; status: string }>(
           `select id, status from reservation
            where guest_id = $1 and status in ('pending', 'confirmed', 'seated')
@@ -1668,7 +1744,8 @@ export class GuestsService {
         await client.query(
           `update guest
            set name = 'Invité anonymisé', phone = null, email = null, notes = null, vip = false,
-               locale = 'fr-CA', deletion_requested_at = null, anonymized_at = $2,
+               locale = 'fr-CA', deletion_requested_at = null, legal_hold = false,
+               legal_hold_reason = null, legal_hold_at = null, anonymized_at = $2,
                updated_at = $2
            where id = $1`,
           [guestId, anonymizedAt],

@@ -829,6 +829,14 @@ function KdsWorkspace({
           <div className="min-w-0 flex-1" />
         )}
 
+        <span
+          data-testid="kds-allergen-disclaimer"
+          title={t("kds.allergenDisclaimer")}
+          className="hidden min-w-0 max-w-[300px] shrink truncate text-xs text-ink-2 lg:inline"
+        >
+          {t("kds.allergenDisclaimer")}
+        </span>
+
         <Button
           type="button"
           variant="secondary"
