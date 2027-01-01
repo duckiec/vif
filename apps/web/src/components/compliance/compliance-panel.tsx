@@ -33,6 +33,7 @@ export function CompliancePanel({ tenantId }: { tenantId: string }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const mountedRef = useRef(true);
+  const retentionButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const refresh = useCallback(async (): Promise<void> => {
     if (!tenantId) {
@@ -348,6 +349,7 @@ export function CompliancePanel({ tenantId }: { tenantId: string }) {
             </div>
             <div>
               <Button
+                ref={retentionButtonRef}
                 type="button"
                 variant="secondary"
                 size="md"
@@ -394,6 +396,10 @@ export function CompliancePanel({ tenantId }: { tenantId: string }) {
               if (!running) {
                 setConfirmOpen(open);
               }
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              retentionButtonRef.current?.focus();
             }}
             title={t("runConfirmTitle")}
             description={t("runConfirmBody")}

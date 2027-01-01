@@ -1,3 +1,4 @@
+export * from "./accessibility.js";
 export * from "./auth.js";
 export * from "./board86.js";
 export * from "./checks.js";
@@ -9,6 +10,7 @@ export * from "./menu.js";
 export * from "./notifications.js";
 export * from "./ordering.js";
 export * from "./payments.js";
+export * from "./performance.js";
 export * from "./printing.js";
 export * from "./rbac.js";
 export * from "./realtime.js";

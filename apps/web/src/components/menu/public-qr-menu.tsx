@@ -427,7 +427,6 @@ export function PublicQrMenu({
                           <button
                             type="button"
                             data-testid={`qr-item-${item.id}`}
-                            aria-label={t("menu.qrViewItem", { name })}
                             onClick={() => setSelectedItemId(item.id)}
                             className="vif-focus-ring flex min-h-11 w-full items-start justify-between gap-3 p-3 text-left hover:bg-surface-sunken"
                           >
@@ -511,6 +510,7 @@ export function PublicQrMenu({
                                 </span>
                               ) : null}
                             </span>
+                            <span className="sr-only">{t("menu.qrItemAction")}</span>
                           </button>
                         </li>
                       );
@@ -526,7 +526,7 @@ export function PublicQrMenu({
             {venue.address ? <p>{venue.address}</p> : null}
             <Link
               href={`/privacy?lang=${locale === "en-CA" ? "en" : "fr"}`}
-              className="font-medium text-accent underline underline-offset-4"
+              className="font-medium text-accent-hover underline underline-offset-4"
               data-testid="qr-privacy-link"
             >
               {t("privacy.metaTitle")}

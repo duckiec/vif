@@ -482,7 +482,7 @@ export function PublicBooking({ slug, initialLocale, initialVenue, today }: Publ
             />
           </div>
           <div className="border-t-2 border-accent pt-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-accent">
+            <p className="text-xs font-semibold uppercase tracking-wide text-accent-hover">
               {t("booking.eyebrow")}
             </p>
             <h1 className="mt-2 max-w-[640px] text-3xl font-semibold leading-tight text-ink sm:text-4xl">
@@ -601,7 +601,7 @@ export function PublicBooking({ slug, initialLocale, initialVenue, today }: Publ
                     />
                     <div className="flex flex-col gap-2">
                       <p className="text-sm font-medium text-ink">{t("booking.dateStripLabel")}</p>
-                      <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                      <div className="grid grid-cols-4 gap-2 min-[440px]:grid-cols-7">
                         {stripDates.map((stripDate) => {
                           const selected = stripDate === date;
                           const weekday = formatDateLabel(stripDate, locale, {
@@ -616,11 +616,15 @@ export function PublicBooking({ slug, initialLocale, initialVenue, today }: Publ
                               key={stripDate}
                               type="button"
                               aria-pressed={selected}
-                              aria-label={formatDateLabel(stripDate, locale, {
-                                weekday: "long",
-                                month: "long",
-                                day: "numeric",
-                              })}
+                              aria-label={`${weekday} ${dayMonth} — ${formatDateLabel(
+                                stripDate,
+                                locale,
+                                {
+                                  weekday: "long",
+                                  month: "long",
+                                  day: "numeric",
+                                },
+                              )}`}
                               onClick={() => {
                                 setDate(stripDate);
                                 setSelectedTime(null);

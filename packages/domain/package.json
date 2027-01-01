@@ -11,6 +11,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./accessibility": {
+      "types": "./dist/accessibility.d.ts",
+      "default": "./dist/accessibility.js"
+    },
     "./board86": {
       "types": "./dist/board86.d.ts",
       "default": "./dist/board86.js"
@@ -22,6 +26,10 @@
     "./kds": {
       "types": "./dist/kds.d.ts",
       "default": "./dist/kds.js"
+    },
+    "./performance": {
+      "types": "./dist/performance.d.ts",
+      "default": "./dist/performance.js"
     },
     "./printing": {
       "types": "./dist/printing.d.ts",

@@ -144,7 +144,6 @@ export function FloorPalette({
                   <button
                     type="button"
                     aria-pressed={selected}
-                    aria-label={t("sectionRowLabel", { code: section.code, name: section.name })}
                     onClick={() => onSelectSection(section.id)}
                     className={[
                       "vif-focus-ring flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md border px-2 text-left text-xs",
@@ -153,6 +152,9 @@ export function FloorPalette({
                         : "border-transparent text-ink-2 hover:bg-surface-sunken hover:text-ink",
                     ].join(" ")}
                   >
+                    <span className="sr-only">
+                      {t("sectionRowLabel", { code: section.code, name: section.name })} :{" "}
+                    </span>
                     <span
                       className="size-2.5 shrink-0 rounded-full border border-line-strong"
                       style={{ backgroundColor: `var(--${section.color})` }}
@@ -192,10 +194,6 @@ export function FloorPalette({
                   <button
                     type="button"
                     aria-pressed={selected}
-                    aria-label={t("tableRowLabel", {
-                      label: table.label,
-                      seats: String(table.seats),
-                    })}
                     onClick={(event) =>
                       onSelectTable(table.id, event.shiftKey || event.metaKey || event.ctrlKey)
                     }
@@ -206,6 +204,13 @@ export function FloorPalette({
                         : "border-transparent text-ink-2 hover:bg-surface-sunken hover:text-ink",
                     ].join(" ")}
                   >
+                    <span className="sr-only">
+                      {t("tableRowLabel", {
+                        label: table.label,
+                        seats: String(table.seats),
+                      })}{" "}
+                      :{" "}
+                    </span>
                     <span className="font-medium text-ink">{table.label}</span>
                     <span className="font-mono text-2xs tabular-nums text-ink-2">
                       {table.seats}

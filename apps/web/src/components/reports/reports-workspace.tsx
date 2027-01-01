@@ -787,7 +787,7 @@ export function ReportsWorkspace({
                     className={cn(
                       "vif-focus-ring inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors duration-[var(--motion-fast)]",
                       active
-                        ? "bg-accent-soft text-accent-ink"
+                        ? "bg-accent-soft text-ink"
                         : "text-ink-2 hover:bg-surface-sunken hover:text-ink",
                     )}
                     onClick={(event) => {

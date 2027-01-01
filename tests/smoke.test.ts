@@ -8146,3 +8146,270 @@ describe("STEP-030 Privacy and compliance", () => {
     expect(read("PLAN.md")).toContain("STEP-030");
   });
 });
+
+describe("STEP-031 Accessibility and performance", () => {
+  it("ships axe/keyboard/contrast/reflow audits, Lighthouse and load budgets, bundle optimizations, and focus fixes", () => {
+    for (const file of [
+      "packages/domain/src/accessibility.ts",
+      "packages/domain/src/accessibility.test.ts",
+      "packages/domain/src/performance.ts",
+      "packages/domain/src/performance.test.ts",
+      "scripts/a11y-audit.mjs",
+      "scripts/perf-audit.mjs",
+      "tests/e2e/a11y.spec.ts",
+      "docs/accessibility.md",
+      "docs/performance.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const accessibility = read("packages/domain/src/accessibility.ts");
+    for (const contract of [
+      'ACCESSIBILITY_STANDARD = "WCAG 2.2 AA"',
+      "BLOCKING_AXE_IMPACTS",
+      '"serious"',
+      '"critical"',
+      "ACCESSIBILITY_CONTRAST",
+      "bodyText: 4.5",
+      "ACCESSIBILITY_TOUCH",
+      "minimumPx: 44",
+      "primaryPx: 56",
+      "gapPx: 8",
+      "ACCESSIBILITY_ZOOM_PERCENT = 200",
+      "ACCESSIBILITY_REDUCED_MOTION_QUERY",
+      "ACCESSIBILITY_KEYBOARD_FLOW_IDS",
+      "ACCESSIBILITY_ROUTE_IDS",
+      "ACCESSIBILITY_LIVE_REGIONS",
+      "isBlockingAxeImpact",
+      "summarizeAxeViolations",
+    ]) {
+      expect(accessibility, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./accessibility.js"');
+    expect(read("packages/domain/package.json")).toContain('"./accessibility"');
+
+    const performance = read("packages/domain/src/performance.ts");
+    for (const contract of [
+      "PERFORMANCE_BUDGETS",
+      "routeBundleGzipKb: 250",
+      "fontGzipKb: 120",
+      "lighthousePerformance: 90",
+      "apiP95Ms: 300",
+      "apiErrorRate: 0.001",
+      "orderToKdsP95Ms: 2000",
+      "realtimeFanoutP95Ms: 300",
+      "reportQueryP95Ms: 1000",
+      "publicBooking4gCompletionMs: 45_000",
+      "hostBoardInteractiveMs: 2000",
+      "LIGHTHOUSE_KEY_ROUTE_IDS",
+      "PERFORMANCE_LOAD_SCENARIOS",
+      "API_LOAD_PROFILE",
+      "targetRps: 100",
+      "ORDER_TO_KDS_PROFILE",
+      "REPORT_QUERY_PROFILE",
+      "percentile",
+      "meetsLatencyBudget",
+      "meetsErrorRateBudget",
+      "withinBundleBudget",
+    ]) {
+      expect(performance, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./performance.js"');
+    expect(read("packages/domain/package.json")).toContain('"./performance"');
+
+    const tokensTest = read("packages/tokens/src/tokens.test.ts");
+    for (const contract of [
+      "large text, UI state, and focus rings",
+      "Pass (KDS) theme meets 4.5:1",
+      "passColors",
+      "allergen ink on allergen bg",
+    ]) {
+      expect(tokensTest, contract).toContain(contract);
+    }
+    const tokensCss = read("packages/tokens/src/styles.css");
+    for (const contract of [
+      "--touch-min: 44px",
+      "--touch-primary: 56px",
+      "prefers-reduced-motion: reduce",
+    ]) {
+      expect(tokensCss, contract).toContain(contract);
+    }
+    const tailwind = read("packages/config/src/tailwind.css");
+    for (const contract of [
+      ":focus-visible",
+      ".vif-focus-ring:focus-visible",
+      "prefers-reduced-motion: reduce",
+      ".vif-sync-pulse",
+    ]) {
+      expect(tailwind, contract).toContain(contract);
+    }
+
+    expect(read("packages/ui/package.json")).toContain('"sideEffects": false');
+    const dialog = read("packages/ui/src/components/dialog.tsx");
+    for (const contract of ["onCloseAutoFocus", "onCloseAutoFocus ? { onCloseAutoFocus } : {}"]) {
+      expect(dialog, contract).toContain(contract);
+    }
+    const sheet = read("packages/ui/src/components/sheet.tsx");
+    for (const contract of [
+      "handlePointerDown",
+      "handlePointerMove",
+      "finishDrag",
+      "dragOffset",
+      "prefers-reduced-motion: reduce",
+      "setPointerCapture",
+    ]) {
+      expect(sheet, contract).toContain(contract);
+    }
+    expect(sheet).not.toContain('from "motion/react"');
+
+    const managerShell = read("apps/web/src/components/manager-shell.tsx");
+    for (const contract of [
+      'href="#main-content"',
+      'id="main-content"',
+      "tabIndex={-1}",
+      'aria-current={active ? "page" : undefined}',
+      "skipToContent",
+    ]) {
+      expect(managerShell, contract).toContain(contract);
+    }
+    const booking = read("apps/web/src/components/booking/public-booking.tsx");
+    for (const contract of [
+      "text-accent-hover",
+      "min-[440px]:grid-cols-7",
+      "aria-label={",
+      "dayMonth}",
+      "booking-allergen-disclaimer",
+      "booking-privacy-link",
+    ]) {
+      expect(booking, contract).toContain(contract);
+    }
+    const qr = read("apps/web/src/components/menu/public-qr-menu.tsx");
+    expect(qr).toContain('t("menu.qrItemAction")');
+    expect(qr).toContain("text-accent-hover");
+    expect(read("apps/web/src/components/reports/reports-workspace.tsx")).toContain(
+      "bg-accent-soft text-ink",
+    );
+    const floorPalette = read("apps/web/src/components/floor-plan/floor-palette.tsx");
+    for (const contract of ['t("sectionRowLabel"', 't("tableRowLabel"', "sr-only"]) {
+      expect(floorPalette, contract).toContain(contract);
+    }
+    const compliancePanel = read("apps/web/src/components/compliance/compliance-panel.tsx");
+    for (const contract of [
+      "retentionButtonRef",
+      "onCloseAutoFocus",
+      "retentionButtonRef.current?.focus()",
+    ]) {
+      expect(compliancePanel, contract).toContain(contract);
+    }
+    const login = read("apps/web/src/components/auth/login-form.tsx");
+    expect(login).toContain('method="post"');
+
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    expect(fr).toContain("qrItemAction:");
+    expect(en).toContain("qrItemAction:");
+
+    const a11ySpec = read("tests/e2e/a11y.spec.ts");
+    for (const contract of [
+      "@axe-core/playwright",
+      "AxeBuilder",
+      "AT-A11Y-01",
+      "AT-A11Y-02",
+      "AT-A11Y-05..10",
+      "withTags",
+      "wcag22aa",
+      "setThemeCookie",
+      "tabUntil",
+      "compliance-retention-button",
+      "reducedMotion",
+      "scrollWidth > window.innerWidth",
+      "chart",
+      "-table-toggle",
+      "aria-live",
+      "aria-pressed",
+      "vif_theme",
+      "every web route",
+    ]) {
+      expect(a11ySpec, contract).toContain(contract);
+    }
+
+    const a11yScript = read("scripts/a11y-audit.mjs");
+    for (const contract of [
+      "ACCESSIBILITY_STANDARD",
+      "docs/accessibility.md",
+      "tests/e2e/a11y.spec.ts",
+      "vif-focus-ring",
+      "skip link",
+      "live regions",
+      "table toggles",
+      "prefers-reduced-motion",
+      "test:a11y",
+    ]) {
+      expect(a11yScript, contract).toContain(contract);
+    }
+
+    const perfScript = read("scripts/perf-audit.mjs");
+    for (const contract of [
+      "runBundleAudit",
+      "app-build-manifest.json",
+      "PERFORMANCE_BUDGETS",
+      "fonts",
+      "runApiLoad",
+      "API_LOAD_PROFILE",
+      "runOrderToKds",
+      "order.sent",
+      "kds/tickets",
+      "runReportQueries",
+      "REPORT_QUERY_PROFILE",
+      "runLighthouse",
+      "desktopConfig",
+      "lighthouse(",
+      "cross-origin-opener-policy",
+      "puppeteer",
+    ]) {
+      expect(perfScript, contract).toContain(contract);
+    }
+    expect(read("package.json")).toContain('"test:a11y"');
+    expect(read("package.json")).toContain('"test:perf"');
+    expect(read("turbo.json")).toContain('".next/**"');
+
+    const perfDoc = read("docs/performance.md");
+    for (const contract of [
+      "221.4 KB",
+      "81.9 KB",
+      "21.34 ms",
+      "67.37 ms",
+      "63.12 ms",
+      "pnpm test:perf",
+      "Lighthouse",
+      "250 KB gzip",
+      "100 rps mixed",
+      "order-to-KDS",
+      "scripts/perf-audit.mjs",
+    ]) {
+      expect(perfDoc, contract).toContain(contract);
+    }
+    const a11yDoc = read("docs/accessibility.md");
+    for (const contract of [
+      "Status:** **PASS**",
+      "0 serious/critical",
+      "AT-A11Y-01",
+      "AT-A11Y-02",
+      "AT-A11Y-05..10",
+      "pnpm test:a11y",
+      "keyboard",
+      "reduced motion",
+      "No critical/serious axe violations",
+      "Keyboard-only flows pass",
+      "Contrast meets AA",
+      "Lighthouse performance > 90",
+      "API p95 < 300 ms; order-to-KDS p95 < 2 s",
+      "scripts/a11y-audit.mjs",
+    ]) {
+      expect(a11yDoc, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/accessibility.md");
+    expect(read("README.md")).toContain("docs/performance.md");
+    expect(read("PLAN.md")).toContain("STEP-031");
+  });
+});

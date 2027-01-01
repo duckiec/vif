@@ -290,7 +290,6 @@ export function ManagerShell({
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              aria-label={tCommon("search")}
               className="vif-focus-ring hidden h-11 min-w-48 items-center gap-2 rounded-md border border-line bg-surface-sunken px-3 text-sm text-ink-2 transition-colors duration-[var(--motion-fast)] hover:border-line-strong lg:flex xl:min-w-64"
             >
               <SearchIcon className="size-icon-md shrink-0" strokeWidth={1.75} aria-hidden="true" />

@@ -205,4 +205,52 @@ describe("theme contrast (WCAG AA)", () => {
       expect(contrast(foreground, background), label).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it.each([
+    ["light", lightColors],
+    ["dark", darkColors],
+  ] as const)("%s theme meets 3:1 for large text, UI state, and focus rings", (_name, palette) => {
+    const pairs: Array<[string, string, string]> = [
+      ["ink on canvas", palette.ink, palette.canvas],
+      ["accent focus on surface", palette.accent, palette.surface],
+      ["accent focus on canvas", palette.accent, palette.canvas],
+      ["accent ink on accent", palette.accentInk, palette.accent],
+      ["moss state on surface", palette.moss, palette.surface],
+      ["amber state on surface", palette.amber, palette.surface],
+      ["indigo state on surface", palette.indigo, palette.surface],
+      ["violet state on surface", palette.violet, palette.surface],
+      ["red state on surface", palette.red, palette.surface],
+      ["stone state on surface", palette.stone, palette.surface],
+    ];
+    for (const [label, foreground, background] of pairs) {
+      expect(contrast(foreground, background), label).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("Pass (KDS) theme meets 4.5:1 for text and 3:1 for state colors on dark surfaces", () => {
+    const textPairs: Array<[string, string, string]> = [
+      ["ink on bg", passColors.ink, passColors.bg],
+      ["ink on surface", passColors.ink, passColors.surface],
+      ["ink on raised", passColors.ink, passColors.raised],
+      ["ink-2 on bg", passColors.ink2, passColors.bg],
+      ["ink-2 on surface", passColors.ink2, passColors.surface],
+      ["ink-2 on raised", passColors.ink2, passColors.raised],
+      ["warning on surface", passColors.warning, passColors.surface],
+      ["critical on surface", passColors.critical, passColors.surface],
+      ["allergen ink on allergen bg", passColors.allergenInk, passColors.allergenBg],
+      ["ink on bump", passColors.ink, passColors.bump],
+      ["ink on fresh", passColors.ink, passColors.fresh],
+    ];
+    for (const [label, foreground, background] of textPairs) {
+      expect(contrast(foreground, background), label).toBeGreaterThanOrEqual(4.5);
+    }
+    const uiPairs: Array<[string, string, string]> = [
+      ["warning focus on bg", passColors.warning, passColors.bg],
+      ["warning focus on surface", passColors.warning, passColors.surface],
+      ["critical on raised", passColors.critical, passColors.raised],
+    ];
+    for (const [label, foreground, background] of uiPairs) {
+      expect(contrast(foreground, background), label).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

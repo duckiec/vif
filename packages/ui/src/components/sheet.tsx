@@ -1,9 +1,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { X } from "lucide-react";
-import type { PanInfo } from "motion/react";
-import { motion, useDragControls, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { defaultLabels } from "../defaults.js";
 import { cn } from "../utils.js";
 
@@ -46,15 +44,64 @@ export function Sheet({
   className,
   overlayClassName,
 }: SheetProps) {
-  const controls = useDragControls();
-  const reducedMotion = useReducedMotion();
-  const allowDrag = (dragToDismiss ?? side === "bottom") && !reducedMotion;
-  const dragAxis = side === "bottom" ? "y" : "x";
+  const [dragOffset, setDragOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const dragState = useRef<{
+    pointerId: number;
+    start: number;
+    last: number;
+    lastTime: number;
+    velocity: number;
+  } | null>(null);
+  const allowDrag = dragToDismiss ?? side === "bottom";
 
-  const handleDragEnd = (_event: PointerEvent | MouseEvent | TouchEvent, info: PanInfo) => {
-    const offset = side === "bottom" ? info.offset.y : info.offset.x;
-    const velocity = side === "bottom" ? info.velocity.y : info.velocity.x;
-    if (offset > 100 || velocity > 500) {
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>): void => {
+    if (!allowDrag) {
+      return;
+    }
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const start = side === "bottom" ? event.clientY : event.clientX;
+    dragState.current = {
+      pointerId: event.pointerId,
+      start,
+      last: start,
+      lastTime: performance.now(),
+      velocity: 0,
+    };
+    setDragging(true);
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>): void => {
+    const state = dragState.current;
+    if (!state || state.pointerId !== event.pointerId) {
+      return;
+    }
+    const point = side === "bottom" ? event.clientY : event.clientX;
+    const offset = Math.max(0, point - state.start);
+    const now = performance.now();
+    const elapsed = Math.max(1, now - state.lastTime);
+    state.velocity = (point - state.last) / elapsed;
+    state.last = point;
+    state.lastTime = now;
+    setDragOffset(offset);
+  };
+
+  const finishDrag = (event: PointerEvent<HTMLDivElement>): void => {
+    const state = dragState.current;
+    if (!state || state.pointerId !== event.pointerId) {
+      return;
+    }
+    const shouldDismiss = dragOffset > 100 || state.velocity > 0.5;
+    dragState.current = null;
+    setDragging(false);
+    setDragOffset(0);
+    if (shouldDismiss) {
       onOpenChange?.(false);
     }
   };
@@ -71,16 +118,8 @@ export function Sheet({
           className={cn("vif-overlay fixed inset-0 z-sheet bg-scrim", overlayClassName)}
         />
         <DialogPrimitive.Content asChild>
-          <motion.div
+          <div
             data-side={side}
-            drag={allowDrag ? dragAxis : false}
-            dragControls={controls}
-            dragListener={false}
-            dragConstraints={{ top: 0, bottom: 0, left: 0, right: 0 }}
-            dragElastic={0.18}
-            dragMomentum={false}
-            dragSnapToOrigin
-            onDragEnd={handleDragEnd}
             className={cn(
               "vif-sheet-content fixed z-sheet flex flex-col border-line bg-surface-raised text-ink shadow-3",
               side === "bottom"
@@ -88,15 +127,25 @@ export function Sheet({
                 : "inset-y-0 right-0 h-full w-full border-l sm:w-dialog-sm",
               className,
             )}
+            style={
+              dragOffset > 0 || dragging
+                ? {
+                    transform:
+                      side === "bottom"
+                        ? `translateY(${dragOffset}px)`
+                        : `translateX(${dragOffset}px)`,
+                    transition: dragging ? "none" : "transform 180ms var(--ease-standard)",
+                  }
+                : undefined
+            }
           >
             {side === "bottom" ? (
               <div
                 className="flex h-5 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
-                onPointerDown={(event) => {
-                  if (allowDrag) {
-                    controls.start(event);
-                  }
-                }}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={finishDrag}
+                onPointerCancel={finishDrag}
                 aria-hidden="true"
               >
                 <span className="h-1 w-9 rounded-full bg-line-strong" />
@@ -134,7 +183,7 @@ export function Sheet({
                 {footer}
               </div>
             ) : null}
-          </motion.div>
+          </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

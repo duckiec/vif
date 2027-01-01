@@ -1400,6 +1400,7 @@ export const frCA = {
     qrMenuTabsLabel: "Menus",
     qrCategoriesLabel: "Catégories",
     qrViewItem: "Voir {name}",
+    qrItemAction: "Voir le détail",
     qrNoResults: "Aucun article ne correspond à ce filtre.",
     qrPrintedAt: "Généré le {date}",
     qrEmpty: "Aucun article disponible pour le moment.",

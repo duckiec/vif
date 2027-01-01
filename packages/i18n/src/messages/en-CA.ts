@@ -1387,6 +1387,7 @@ export const enCA = {
     qrMenuTabsLabel: "Menus",
     qrCategoriesLabel: "Categories",
     qrViewItem: "View {name}",
+    qrItemAction: "View details",
     qrNoResults: "No items match this filter.",
     qrPrintedAt: "Generated {date}",
     qrEmpty: "No items available right now.",

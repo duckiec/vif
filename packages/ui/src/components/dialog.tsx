@@ -21,6 +21,7 @@ export interface DialogProps {
   className?: string;
   contentClassName?: string;
   overlayClassName?: string;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /**
@@ -44,6 +45,7 @@ export function Dialog({
   className,
   contentClassName,
   overlayClassName,
+  onCloseAutoFocus,
 }: DialogProps) {
   const width =
     size === "sm"
@@ -72,6 +74,7 @@ export function Dialog({
               className,
             )}
             {...(destructive ? { "data-destructive": "true" } : {})}
+            {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
           >
             <div className="flex items-start justify-between gap-4 p-6 pb-0">
               <div className="min-w-0">

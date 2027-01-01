@@ -180,7 +180,7 @@ export function LoginForm() {
   return (
     <Card padding="lg">
       {step === "credentials" ? (
-        <form onSubmit={handleCredentials} className="flex flex-col gap-5" noValidate>
+        <form onSubmit={handleCredentials} method="post" className="flex flex-col gap-5" noValidate>
           <header className="flex flex-col gap-1.5">
             <h1 className="text-2xl font-semibold tracking-tight text-ink">
               {tAuth("loginTitle")}

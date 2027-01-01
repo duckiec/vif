@@ -44,7 +44,9 @@
     "clean": "turbo run clean",
     "test:notifications": "pnpm build && vitest run packages/domain/src/notifications.test.ts packages/integrations/src/notifications-sandbox.test.ts apps/web/src/features/integrations/notifications-model.test.ts && vitest run --config vitest.db.config.ts tests/integration/notifications.test.mjs",
     "test:security": "pnpm build && vitest run packages/domain/src/security.test.ts packages/domain/src/rbac.test.ts apps/api/src/env.test.ts apps/api/src/security/security.test.ts apps/web/src/lib/security-headers.test.ts && vitest run --config vitest.db.config.ts tests/integration/security.test.mjs && node scripts/security-scan.mjs && pnpm audit --audit-level=high",
-    "test:compliance": "pnpm build && vitest run packages/domain/src/compliance.test.ts packages/domain/src/guests.test.ts packages/domain/src/payments.test.ts packages/domain/src/menu.test.ts packages/domain/src/notifications.test.ts apps/web/src/features/compliance/model.test.ts && vitest run --config vitest.db.config.ts tests/integration/compliance.test.mjs && node scripts/compliance-audit.mjs && node scripts/french-audit.mjs"
+    "test:compliance": "pnpm build && vitest run packages/domain/src/compliance.test.ts packages/domain/src/guests.test.ts packages/domain/src/payments.test.ts packages/domain/src/menu.test.ts packages/domain/src/notifications.test.ts apps/web/src/features/compliance/model.test.ts && vitest run --config vitest.db.config.ts tests/integration/compliance.test.mjs && node scripts/compliance-audit.mjs && node scripts/french-audit.mjs",
+    "test:a11y": "pnpm build && vitest run packages/domain/src/accessibility.test.ts packages/tokens/src/tokens.test.ts packages/ui/src/test/overlays.test.tsx && node scripts/a11y-audit.mjs && playwright test tests/e2e/a11y.spec.ts",
+    "test:perf": "pnpm build && vitest run packages/domain/src/performance.test.ts && node scripts/perf-audit.mjs"
   },
   "pnpm": {
     "overrides": {
@@ -57,10 +59,14 @@
     }
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.0",
     "@types/node": "22.20.8",
+    "axe-core": "4.14.1",
     "jsdom": "31.3.0",
+    "lighthouse": "13.9.1",
+    "puppeteer-core": "26.3.0",
     "socket.io-client": "4.8.4",
     "turbo": "2.11.14",
     "typescript": "5.9.3",
