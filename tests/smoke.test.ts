@@ -7462,3 +7462,294 @@ describe("STEP-028 Training mode and demo data", () => {
     expect(read("PLAN.md")).toContain("STEP-028");
   });
 });
+
+describe("STEP-029 Security hardening", () => {
+  it("ships layered rate limits, strict CORS/CSP headers, secret validation/scan, audit contracts, dependency overrides, and threat/pen-test docs", () => {
+    for (const file of [
+      "packages/domain/src/security.ts",
+      "packages/domain/src/security.test.ts",
+      "apps/api/src/security/rate-limit.ts",
+      "apps/api/src/security/security-headers.ts",
+      "apps/api/src/security/security.test.ts",
+      "apps/api/src/env.test.ts",
+      "apps/web/src/lib/security-headers.ts",
+      "apps/web/src/lib/security-headers.test.ts",
+      "scripts/security-scan.mjs",
+      "tests/integration/security.test.mjs",
+      "docs/security.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const domain = read("packages/domain/src/security.ts");
+    for (const contract of [
+      "SECURITY_RATE_LIMIT_WINDOW_MS = 60_000",
+      "SECURITY_RATE_LIMITS",
+      "globalPerMinute: 1000",
+      "authPerMinute: 100",
+      "publicBookingCreatePerMinute: 60",
+      "publicExportPerMinute: 60",
+      "evaluateRateLimit",
+      "securityRateLimitBucketsForPath",
+      "areRateLimitsExemptPath",
+      "normalizeCorsOrigin",
+      "parseCorsOrigins",
+      "isCorsOriginAllowed",
+      "API_CONTENT_SECURITY_POLICY",
+      "apiSecurityHeaders",
+      "buildWebContentSecurityPolicy",
+      "webSecurityHeaders",
+      "validateProductionSecret",
+      "SECRET_SCAN_RULES",
+      "PRIVILEGED_AUDIT_ACTIONS",
+      "isPrivilegedAuditAction",
+    ]) {
+      expect(domain, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./security.js"');
+    expect(read("packages/domain/package.json")).toContain('"./security"');
+    expect(read("packages/domain/src/rbac.test.ts")).toContain("RBAC matrix");
+
+    const app = read("apps/api/src/app.ts");
+    for (const contract of [
+      "registerSecurityHeaders",
+      "registerSecurityRateLimits",
+      "registerCors",
+      "registerRequestObservability",
+    ]) {
+      expect(app, contract).toContain(contract);
+    }
+    const hookSection = app.slice(app.indexOf("const fastify"));
+    expect(hookSection.indexOf("registerSecurityHeaders(fastify")).toBeLessThan(
+      hookSection.indexOf("registerCors(fastify"),
+    );
+    expect(hookSection.indexOf("registerRequestObservability(fastify")).toBeLessThan(
+      hookSection.indexOf("registerSecurityRateLimits(fastify"),
+    );
+
+    const cors = read("apps/api/src/cors.ts");
+    for (const contract of [
+      "resolveCorsOrigins",
+      "isAllowedCorsOrigin",
+      "corsHeadersForOrigin",
+      "parseCorsOrigins",
+      "isCorsOriginAllowed",
+      "no wildcards",
+      "https:// origins in production",
+      "access-control-allow-credentials",
+      "access-control-allow-origin",
+      'vary: "Origin"',
+    ]) {
+      expect(cors, contract).toContain(contract);
+    }
+
+    const env = read("apps/api/src/env.ts");
+    for (const contract of [
+      "interface SecurityConfig",
+      "resolveSecurityConfig",
+      "SECURITY_RATE_LIMIT_PER_MINUTE",
+      "SECURITY_AUTH_RATE_LIMIT_PER_MINUTE",
+      "SECURITY_PUBLIC_EXPORT_RATE_LIMIT_PER_MINUTE",
+      "validateProductionSecret",
+      "AUTH_JWT_SECRET",
+      "INTEGRATION_ENCRYPTION_KEY",
+      "LIGHTSPEED_WEBHOOK_SECRET",
+      "MONERIS_WEBHOOK_SECRET",
+      "TWILIO_WEBHOOK_SECRET",
+      "POSTMARK_WEBHOOK_SECRET",
+    ]) {
+      expect(env, contract).toContain(contract);
+    }
+    expect(read("apps/api/src/index.ts")).toContain("resolveSecurityConfig");
+    expect(read(".env.example")).toContain("SECURITY_RATE_LIMIT_PER_MINUTE=1000");
+    expect(read(".env.example")).toContain("SECURITY_AUTH_RATE_LIMIT_PER_MINUTE=100");
+    expect(read(".env.example")).toContain("SECURITY_PUBLIC_EXPORT_RATE_LIMIT_PER_MINUTE=60");
+    expect(read(".env.example")).toContain("wildcards, paths, credentials");
+
+    const rateLimit = read("apps/api/src/security/rate-limit.ts");
+    for (const contract of [
+      "export class FixedWindowRateLimiter",
+      "export function registerSecurityRateLimits",
+      "maxBuckets = 20_000",
+      "evaluateRateLimit",
+      "areRateLimitsExemptPath",
+      "securityRateLimitBucketsForPath",
+      'code: "rate_limited"',
+      "status: 429",
+      '"retry-after"',
+      "x-ratelimit-limit",
+      "x-ratelimit-remaining",
+      "x-ratelimit-reset",
+      "request.rate_limited",
+    ]) {
+      expect(rateLimit, contract).toContain(contract);
+    }
+    const headers = read("apps/api/src/security/security-headers.ts");
+    for (const contract of ["registerSecurityHeaders", "apiSecurityHeaders", "production"]) {
+      expect(headers, contract).toContain(contract);
+    }
+    const publicRateLimit = read("apps/api/src/reservations/public-rate-limit.service.ts");
+    expect(publicRateLimit).toContain("FixedWindowRateLimiter");
+    for (const file of [
+      "apps/api/src/reservations/public-reservations.controller.ts",
+      "apps/api/src/menus/public-menus.controller.ts",
+    ]) {
+      expect(read(file), file).toContain("SECURITY_RATE_LIMITS");
+    }
+    for (const file of [
+      "apps/api/src/floors/floors.controller.ts",
+      "apps/api/src/menus/menus.controller.ts",
+      "apps/api/src/host-board/host-board.controller.ts",
+    ]) {
+      const source = read(file);
+      expect(source, file).toContain("apiSecurityHeaders");
+      expect(source, file).toContain("corsHeadersForOrigin");
+    }
+
+    const webConfig = read("apps/web/next.config.ts");
+    for (const contract of [
+      "resolveWebSecurityHeaders",
+      "poweredByHeader: false",
+      "headers()",
+      "securityHeaders",
+    ]) {
+      expect(webConfig, contract).toContain(contract);
+    }
+    const webHeaders = read("apps/web/src/lib/security-headers.ts");
+    for (const contract of [
+      "webSecurityHeaders",
+      "NEXT_PUBLIC_API_URL",
+      "NEXT_PUBLIC_SENTRY_DSN",
+    ]) {
+      expect(webHeaders, contract).toContain(contract);
+    }
+
+    const scan = read("scripts/security-scan.mjs");
+    for (const contract of [
+      "SECRET_SCAN_RULES",
+      "git",
+      "forbidden-file",
+      ".env",
+      ".pem",
+      ".key",
+      "forbiddenNames",
+    ]) {
+      expect(scan, contract).toContain(contract);
+    }
+
+    const integration = read("tests/integration/security.test.mjs");
+    for (const contract of [
+      "default-src 'none'",
+      "access-control-allow-origin",
+      "access-control-allow-credentials",
+      "OPTIONS",
+      "429",
+      "retry-after",
+      "rate_limited",
+      "x-ratelimit-limit",
+      "1000",
+      "venueGetPaths",
+      "rbac.denied",
+      "role_table_grants",
+      "vif_app",
+      "INSERT",
+      "SELECT",
+      "x-moneris-signature",
+      "x-lightspeed-signature",
+    ]) {
+      expect(integration, contract).toContain(contract);
+    }
+
+    const apiSource = listFiles("apps/api/src", /\.ts$/).reduce(
+      (combined, file) => combined + read(file),
+      "",
+    );
+    for (const action of [
+      "auth.login",
+      "auth.logout",
+      "auth.mfa_enabled",
+      "staff.invited",
+      "staff.invite_accepted",
+      "staff.role_changed",
+      "venue.updated",
+      "rbac.denied",
+      "approval.granted",
+      "approval.pin_rejected",
+      "floor.created",
+      "floor.published",
+      "floor.deleted",
+      "menu.published",
+      "guest.merged",
+      "guest.exported",
+      "guest.anonymized",
+      "check.closed",
+      "check.reopened",
+      "check.comp_applied",
+      "check.discount_applied",
+      "close.completed",
+      "close.reopened",
+      "payment.refunded",
+      "training.reset",
+      "integration.lightspeed.connected",
+      "integration.lightspeed.disconnected",
+      "integration.moneris.connected",
+      "integration.moneris.disconnected",
+      "integration.notifications.connected",
+      "integration.notifications.disconnected",
+      "integration.quickbooks.connected",
+      "integration.quickbooks.disconnected",
+      "sync.conflict.resolved",
+    ]) {
+      expect(apiSource, `privileged audit action ${action}`).toContain(action);
+    }
+
+    const pkg = read("package.json");
+    for (const contract of [
+      '"test:security"',
+      "packages/domain/src/security.test.ts",
+      "packages/domain/src/rbac.test.ts",
+      "apps/api/src/security/security.test.ts",
+      "apps/web/src/lib/security-headers.test.ts",
+      "tests/integration/security.test.mjs",
+      "scripts/security-scan.mjs",
+      "pnpm audit --audit-level=high",
+      '"postcss": "8.5.35"',
+      '"node-forge": "1.7.0"',
+      '"glob": "15.0.21"',
+      '"minimatch": "11.0.33"',
+      '"@isaacs/nonrecursive-glob-match": "1.1.15"',
+      '"esbuild": "0.28.2"',
+    ]) {
+      expect(pkg, contract).toContain(contract);
+    }
+
+    const docs = read("docs/security.md");
+    for (const contract of [
+      "STEP-029",
+      "Threat model",
+      "Pen-test checklist",
+      "T-01",
+      "T-20",
+      "PT-01",
+      "PT-28",
+      "RBAC matrix",
+      "PRIVILEGED_AUDIT_ACTIONS",
+      "SECURITY_RATE_LIMITS",
+      "Retry-After",
+      "CSP",
+      "CORS",
+      "Content-Security-Policy",
+      "validateProductionSecret",
+      "scripts/security-scan.mjs",
+      "pnpm audit",
+      "pnpm test:security",
+      "vif_app",
+      "0 vulnerabilities",
+      "no high/critical",
+    ]) {
+      expect(docs, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/security.md");
+    expect(read("PLAN.md")).toContain("STEP-029");
+  });
+});

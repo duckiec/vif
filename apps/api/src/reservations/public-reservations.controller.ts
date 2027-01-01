@@ -10,6 +10,7 @@ import {
   Query,
   Req,
 } from "@nestjs/common";
+import { SECURITY_RATE_LIMITS } from "@vif/domain/security";
 import type { FastifyRequest } from "fastify";
 import { requestMeta } from "../auth/request-meta.js";
 import { ProblemException, parseInput } from "../problem.js";
@@ -42,7 +43,7 @@ export class PublicReservationsController {
 
   @Get(":slug")
   getVenueProfile(@Param("slug") slug: string, @Req() request: FastifyRequest) {
-    this.enforceRateLimit(request, "profile", 600);
+    this.enforceRateLimit(request, "profile", SECURITY_RATE_LIMITS.publicVenueProfilePerMinute);
     return this.reservations.getPublicVenueProfile(slug);
   }
 
@@ -52,7 +53,11 @@ export class PublicReservationsController {
     @Query() query: unknown,
     @Req() request: FastifyRequest,
   ) {
-    this.enforceRateLimit(request, "availability", 600);
+    this.enforceRateLimit(
+      request,
+      "availability",
+      SECURITY_RATE_LIMITS.publicAvailabilityPerMinute,
+    );
     const input = parseInput(publicAvailabilityQuerySchema, query ?? {});
     return this.reservations.getPublicAvailability(slug, input);
   }
@@ -64,7 +69,7 @@ export class PublicReservationsController {
     @Body() body: unknown,
     @Req() request: FastifyRequest,
   ) {
-    this.enforceRateLimit(request, "create", 60);
+    this.enforceRateLimit(request, "create", SECURITY_RATE_LIMITS.publicBookingCreatePerMinute);
     const input = parseInput(publicCreateReservationSchema, body);
     return this.reservations.createPublicReservation(slug, input, requestMeta(request));
   }
@@ -76,7 +81,7 @@ export class PublicReservationsController {
     @Query() query: unknown,
     @Req() request: FastifyRequest,
   ) {
-    this.enforceRateLimit(request, "manage", 180);
+    this.enforceRateLimit(request, "manage", SECURITY_RATE_LIMITS.publicBookingManagePerMinute);
     const input = parseInput(publicManageQuerySchema, query ?? {});
     return this.reservations.getPublicReservation(slug, code, input.token);
   }
@@ -89,7 +94,7 @@ export class PublicReservationsController {
     @Body() body: unknown,
     @Req() request: FastifyRequest,
   ) {
-    this.enforceRateLimit(request, "cancel", 60);
+    this.enforceRateLimit(request, "cancel", SECURITY_RATE_LIMITS.publicBookingCancelPerMinute);
     const input = parseInput(publicCancelSchema, body);
     return this.reservations.cancelPublicReservation(slug, code, input.token, requestMeta(request));
   }

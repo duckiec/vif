@@ -27,6 +27,10 @@
       "types": "./dist/realtime.d.ts",
       "default": "./dist/realtime.js"
     },
+    "./security": {
+      "types": "./dist/security.d.ts",
+      "default": "./dist/security.js"
+    },
     "./sync": {
       "types": "./dist/sync.d.ts",
       "default": "./dist/sync.js"

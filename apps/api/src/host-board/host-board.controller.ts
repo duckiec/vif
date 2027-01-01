@@ -12,6 +12,7 @@ import {
   Res,
   UseGuards,
 } from "@nestjs/common";
+import { apiSecurityHeaders } from "@vif/domain/security";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AuthGuard, CurrentActor } from "../auth/auth.guard.js";
 import type { Actor } from "../auth/auth.types.js";
@@ -64,6 +65,7 @@ export class HostBoardController {
     const raw = reply.raw;
     raw.writeHead(200, {
       ...corsHeadersForOrigin(origin),
+      ...apiSecurityHeaders({ production: process.env.NODE_ENV === "production" }),
       "content-type": "text/event-stream; charset=utf-8",
       "cache-control": "no-cache, no-transform",
       connection: "keep-alive",

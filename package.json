@@ -42,7 +42,18 @@
     "deploy:staging:local": "node scripts/deploy.mjs staging --local",
     "deploy:production": "node scripts/deploy.mjs production",
     "clean": "turbo run clean",
-    "test:notifications": "pnpm build && vitest run packages/domain/src/notifications.test.ts packages/integrations/src/notifications-sandbox.test.ts apps/web/src/features/integrations/notifications-model.test.ts && vitest run --config vitest.db.config.ts tests/integration/notifications.test.mjs"
+    "test:notifications": "pnpm build && vitest run packages/domain/src/notifications.test.ts packages/integrations/src/notifications-sandbox.test.ts apps/web/src/features/integrations/notifications-model.test.ts && vitest run --config vitest.db.config.ts tests/integration/notifications.test.mjs",
+    "test:security": "pnpm build && vitest run packages/domain/src/security.test.ts packages/domain/src/rbac.test.ts apps/api/src/env.test.ts apps/api/src/security/security.test.ts apps/web/src/lib/security-headers.test.ts && vitest run --config vitest.db.config.ts tests/integration/security.test.mjs && node scripts/security-scan.mjs && pnpm audit --audit-level=high"
+  },
+  "pnpm": {
+    "overrides": {
+      "@isaacs/nonrecursive-glob-match": "1.1.15",
+      "esbuild": "0.28.2",
+      "glob": "15.0.21",
+      "minimatch": "11.0.33",
+      "node-forge": "1.7.0",
+      "postcss": "8.5.35"
+    }
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

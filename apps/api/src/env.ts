@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { type DatabaseConfig, resolveDatabaseConfig } from "@vif/db";
+import { SECURITY_RATE_LIMITS, validateProductionSecret } from "@vif/domain/security";
 
 const ROOT_ENV_FILE = fileURLToPath(new URL("../../../.env", import.meta.url));
 const LOCAL_REDIS_URL = "redis://localhost:6379";
@@ -67,12 +68,20 @@ export interface NotificationsConfig {
   venueMinuteLimit: number;
 }
 
+export interface SecurityConfig {
+  production: boolean;
+  rateLimitPerMinute: number;
+  authRateLimitPerMinute: number;
+  publicExportRateLimitPerMinute: number;
+}
+
 export interface ApiConfig {
   host: string;
   port: number;
   database: DatabaseConfig;
   redisUrl: string;
   auth: AuthConfig;
+  security: SecurityConfig;
   observability: ObservabilityConfig;
   integrations: IntegrationsConfig;
   notifications: NotificationsConfig;
@@ -118,8 +127,11 @@ export function resolveAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthCon
   if (!jwtSecret) {
     throw new Error("AUTH_JWT_SECRET is required when NODE_ENV=production");
   }
-  if (production && jwtSecret.length < 32) {
-    throw new Error("AUTH_JWT_SECRET must be at least 32 characters in production");
+  if (production) {
+    const problem = validateProductionSecret(jwtSecret);
+    if (problem) {
+      throw new Error(`AUTH_JWT_SECRET ${problem} in production`);
+    }
   }
   return {
     jwtSecret,
@@ -187,13 +199,22 @@ export function resolveIntegrationsConfig(
   if (!encryptionKey) {
     throw new Error("INTEGRATION_ENCRYPTION_KEY is required when NODE_ENV=production");
   }
-  if (production && encryptionKey.length < 32) {
-    throw new Error("INTEGRATION_ENCRYPTION_KEY must be at least 32 characters in production");
+  if (production) {
+    const problem = validateProductionSecret(encryptionKey);
+    if (problem) {
+      throw new Error(`INTEGRATION_ENCRYPTION_KEY ${problem} in production`);
+    }
   }
   const webhookSecret =
     env.LIGHTSPEED_WEBHOOK_SECRET ?? (production ? undefined : LOCAL_LIGHTSPEED_WEBHOOK_SECRET);
   if (!webhookSecret) {
     throw new Error("LIGHTSPEED_WEBHOOK_SECRET is required when NODE_ENV=production");
+  }
+  if (production) {
+    const problem = validateProductionSecret(webhookSecret);
+    if (problem) {
+      throw new Error(`LIGHTSPEED_WEBHOOK_SECRET ${problem} in production`);
+    }
   }
   const monerisModeRaw = (env.MONERIS_MODE ?? "sandbox").trim().toLowerCase();
   if (monerisModeRaw !== "sandbox") {
@@ -205,6 +226,12 @@ export function resolveIntegrationsConfig(
     env.MONERIS_WEBHOOK_SECRET ?? (production ? undefined : LOCAL_MONERIS_WEBHOOK_SECRET);
   if (!monerisWebhookSecret) {
     throw new Error("MONERIS_WEBHOOK_SECRET is required when NODE_ENV=production");
+  }
+  if (production) {
+    const problem = validateProductionSecret(monerisWebhookSecret);
+    if (problem) {
+      throw new Error(`MONERIS_WEBHOOK_SECRET ${problem} in production`);
+    }
   }
   const monerisOfflineLimitCents = parsePositiveInt(
     env.MONERIS_OFFLINE_LIMIT_CENTS,
@@ -249,10 +276,22 @@ export function resolveNotificationsConfig(
   if (!twilioWebhookSecret) {
     throw new Error("TWILIO_WEBHOOK_SECRET is required when NODE_ENV=production");
   }
+  if (production) {
+    const problem = validateProductionSecret(twilioWebhookSecret);
+    if (problem) {
+      throw new Error(`TWILIO_WEBHOOK_SECRET ${problem} in production`);
+    }
+  }
   const postmarkWebhookSecret =
     env.POSTMARK_WEBHOOK_SECRET ?? (production ? undefined : LOCAL_POSTMARK_WEBHOOK_SECRET);
   if (!postmarkWebhookSecret) {
     throw new Error("POSTMARK_WEBHOOK_SECRET is required when NODE_ENV=production");
+  }
+  if (production) {
+    const problem = validateProductionSecret(postmarkWebhookSecret);
+    if (problem) {
+      throw new Error(`POSTMARK_WEBHOOK_SECRET ${problem} in production`);
+    }
   }
   const optional = (value: string | undefined): string | null => {
     const trimmed = value?.trim();
@@ -282,6 +321,27 @@ export function resolveNotificationsConfig(
   };
 }
 
+export function resolveSecurityConfig(env: NodeJS.ProcessEnv = process.env): SecurityConfig {
+  return {
+    production: env.NODE_ENV === "production",
+    rateLimitPerMinute: parsePositiveInt(
+      env.SECURITY_RATE_LIMIT_PER_MINUTE,
+      SECURITY_RATE_LIMITS.globalPerMinute,
+      "SECURITY_RATE_LIMIT_PER_MINUTE",
+    ),
+    authRateLimitPerMinute: parsePositiveInt(
+      env.SECURITY_AUTH_RATE_LIMIT_PER_MINUTE,
+      SECURITY_RATE_LIMITS.authPerMinute,
+      "SECURITY_AUTH_RATE_LIMIT_PER_MINUTE",
+    ),
+    publicExportRateLimitPerMinute: parsePositiveInt(
+      env.SECURITY_PUBLIC_EXPORT_RATE_LIMIT_PER_MINUTE,
+      SECURITY_RATE_LIMITS.publicExportPerMinute,
+      "SECURITY_PUBLIC_EXPORT_RATE_LIMIT_PER_MINUTE",
+    ),
+  };
+}
+
 export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const redisUrl = env.REDIS_URL ?? (env.NODE_ENV === "production" ? undefined : LOCAL_REDIS_URL);
   if (!redisUrl) {
@@ -293,6 +353,7 @@ export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfi
     database: resolveDatabaseConfig(env),
     redisUrl,
     auth: resolveAuthConfig(env),
+    security: resolveSecurityConfig(env),
     observability: resolveObservabilityConfig(env),
     integrations: resolveIntegrationsConfig(env),
     notifications: resolveNotificationsConfig(env),

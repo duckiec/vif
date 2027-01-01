@@ -10,6 +10,8 @@ import { registerRequestObservability } from "./observability/request-observabil
 import { createErrorReporter } from "./observability/sentry.js";
 import { createTelemetry } from "./observability/telemetry.js";
 import { ProblemFilter } from "./problem.js";
+import { registerSecurityRateLimits } from "./security/rate-limit.js";
+import { registerSecurityHeaders } from "./security/security-headers.js";
 
 export interface CreateAppOptions {
   /** Custom log sink for tests/tools; defaults to stdout JSON. */
@@ -35,8 +37,15 @@ export async function createApp(options: CreateAppOptions = {}): Promise<NestFas
   );
 
   const fastify = app.getHttpAdapter().getInstance();
+  registerSecurityHeaders(fastify, { production: config.security.production });
   registerCors(fastify);
   registerRequestObservability(fastify, { logger, telemetry });
+  registerSecurityRateLimits(fastify, {
+    rateLimitPerMinute: config.security.rateLimitPerMinute,
+    authRateLimitPerMinute: config.security.authRateLimitPerMinute,
+    publicExportRateLimitPerMinute: config.security.publicExportRateLimitPerMinute,
+    logger,
+  });
   fastify.addHook("onClose", async () => {
     await telemetry.shutdown();
     await errorReporter.flush(2_000);

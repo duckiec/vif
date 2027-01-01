@@ -1,4 +1,5 @@
 import { Controller, Get, Inject, Param, Query, Req } from "@nestjs/common";
+import { SECURITY_RATE_LIMITS } from "@vif/domain/security";
 import type { FastifyRequest } from "fastify";
 import { ProblemException, parseInput } from "../problem.js";
 import { PublicRateLimiterService } from "../reservations/public-rate-limit.service.js";
@@ -19,7 +20,11 @@ export class PublicMenusController {
     @Req() request: FastifyRequest,
   ) {
     const ip = request.ip || "unknown";
-    const result = this.rateLimiter.check(`public:menu:${ip}`, 600, 60_000);
+    const result = this.rateLimiter.check(
+      `public:menu:${ip}`,
+      SECURITY_RATE_LIMITS.publicMenuPerMinute,
+      60_000,
+    );
     if (!result.allowed) {
       throw new ProblemException("rate_limited", {
         detail: "Too many requests. Try again shortly.",

@@ -256,8 +256,18 @@ async function deployLocal(target, options) {
     VIF_ENV: environment.name === "preview" ? "preview" : "staging",
     DATABASE_URL: process.env.DATABASE_URL ?? "postgresql://vif:vif@localhost:5432/vif",
     REDIS_URL: process.env.REDIS_URL ?? "redis://localhost:6379",
-    AUTH_JWT_SECRET:
-      process.env.AUTH_JWT_SECRET ?? "vif-local-staging-rehearsal-secret-not-for-production",
+    // Rehearsal-only strong secrets; real environments supply these via Fly secrets.
+    AUTH_JWT_SECRET: process.env.AUTH_JWT_SECRET ?? "Rehearsal-Staging-Auth-Key-9fK2mQ7x-Vif-2026",
+    INTEGRATION_ENCRYPTION_KEY:
+      process.env.INTEGRATION_ENCRYPTION_KEY ?? "Rehearsal-Staging-Encrypt-Key-4tN8pW2z-Vif2026",
+    LIGHTSPEED_WEBHOOK_SECRET:
+      process.env.LIGHTSPEED_WEBHOOK_SECRET ?? "Rehearsal-Staging-Lightspeed-Webhook-Key-7rP3xV9m",
+    MONERIS_WEBHOOK_SECRET:
+      process.env.MONERIS_WEBHOOK_SECRET ?? "Rehearsal-Staging-Moneris-Webhook-Key-2kN6qW8z",
+    TWILIO_WEBHOOK_SECRET:
+      process.env.TWILIO_WEBHOOK_SECRET ?? "Rehearsal-Staging-Twilio-Webhook-Key-5mT9yB3v",
+    POSTMARK_WEBHOOK_SECRET:
+      process.env.POSTMARK_WEBHOOK_SECRET ?? "Rehearsal-Staging-Postmark-Webhook-Key-8cH4jL6p",
     API_HOST: "127.0.0.1",
     API_PORT: String(apiPort),
     VIF_API_URL: `http://127.0.0.1:${apiPort}`,

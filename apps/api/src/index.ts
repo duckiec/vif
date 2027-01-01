@@ -14,6 +14,8 @@ export {
   resolveIntegrationsConfig,
   resolveNotificationsConfig,
   resolveObservabilityConfig,
+  resolveSecurityConfig,
+  type SecurityConfig,
 } from "./env.js";
 export type { HealthReport } from "./health/health.types.js";
 export { createLogger, scrubSensitive } from "./observability/logger.js";

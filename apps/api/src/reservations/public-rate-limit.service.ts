@@ -1,17 +1,15 @@
 import { Injectable } from "@nestjs/common";
-
-interface Bucket {
-  count: number;
-  resetAt: number;
-}
+import { FixedWindowRateLimiter } from "../security/rate-limit.js";
 
 /**
- * In-process fixed-window rate limiter for unauthenticated public booking
- * endpoints (BR-R-12). STEP-035 can move the same keys to Redis edge limiter.
+ * In-process fixed-window rate limiter for unauthenticated public booking and
+ * menu endpoints (BR-R-12, AT-AUTH-13). The global API limiter also protects
+ * every route; public booking limits are stricter than authenticated traffic.
+ * STEP-035 can move the same keys to a Redis edge limiter.
  */
 @Injectable()
 export class PublicRateLimiterService {
-  private readonly buckets = new Map<string, Bucket>();
+  private readonly limiter = new FixedWindowRateLimiter();
 
   check(
     key: string,
@@ -19,25 +17,7 @@ export class PublicRateLimiterService {
     windowMs: number,
     nowMs: number = Date.now(),
   ): { allowed: boolean; retryAfterSec: number } {
-    if (this.buckets.size > 10_000) {
-      for (const [bucketKey, bucket] of this.buckets) {
-        if (bucket.resetAt <= nowMs) {
-          this.buckets.delete(bucketKey);
-        }
-      }
-    }
-    const current = this.buckets.get(key);
-    if (!current || current.resetAt <= nowMs) {
-      this.buckets.set(key, { count: 1, resetAt: nowMs + windowMs });
-      return { allowed: true, retryAfterSec: 0 };
-    }
-    if (current.count >= limit) {
-      return {
-        allowed: false,
-        retryAfterSec: Math.max(1, Math.ceil((current.resetAt - nowMs) / 1000)),
-      };
-    }
-    current.count += 1;
-    return { allowed: true, retryAfterSec: 0 };
+    const decision = this.limiter.consume(key, limit, windowMs, nowMs);
+    return { allowed: decision.allowed, retryAfterSec: decision.retryAfterSec };
   }
 }

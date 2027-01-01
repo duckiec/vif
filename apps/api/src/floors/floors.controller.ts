@@ -14,11 +14,13 @@ import {
   Res,
   UseGuards,
 } from "@nestjs/common";
+import { apiSecurityHeaders } from "@vif/domain/security";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AuthGuard, CurrentActor } from "../auth/auth.guard.js";
 import type { Actor } from "../auth/auth.types.js";
 import { PolicyService } from "../auth/policy.service.js";
 import { requestMeta } from "../auth/request-meta.js";
+import { corsHeadersForOrigin } from "../cors.js";
 import { parseInput } from "../problem.js";
 import { FloorEventsService } from "./floor-events.service.js";
 import { floorCreateSchema, floorSaveSchema } from "./floor-plan.js";
@@ -92,9 +94,12 @@ export class FloorsController {
     @Res() reply: FastifyReply,
   ): Promise<void> {
     await this.policies.assertVenueAccess(actor, venueId, requestMeta(request));
+    const origin = typeof request.headers.origin === "string" ? request.headers.origin : undefined;
     reply.hijack();
     const raw = reply.raw;
     raw.writeHead(200, {
+      ...corsHeadersForOrigin(origin),
+      ...apiSecurityHeaders({ production: process.env.NODE_ENV === "production" }),
       "content-type": "text/event-stream; charset=utf-8",
       "cache-control": "no-cache, no-transform",
       connection: "keep-alive",
