@@ -27,7 +27,7 @@ RUN pnpm --filter @vif/tokens build \
  && pnpm --filter @vif/ui build \
  && pnpm --filter kds build
 
-FROM nginxinc/nginx-unprivileged:1.29.3-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine AS runtime
 USER 101:101
 COPY --from=build /repo/apps/kds/dist /usr/share/nginx/html
 COPY --chown=101:101 deploy/selfhost/kds.nginx.conf /etc/nginx/conf.d/default.conf
