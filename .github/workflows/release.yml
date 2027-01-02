@@ -1,0 +1,402 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "9.15.9"
+
+jobs:
+  prepare:
+    name: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate release tag and extract notes
+        id: meta
+        env:
+          VIF_TAG: ${{ github.ref_name }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+
+          const tag = process.env.VIF_TAG ?? "";
+          const match = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(tag);
+          if (!match) {
+            console.error(`Release tags must match vX.Y.Z (received: ${tag || "<empty>"})`);
+            process.exit(1);
+          }
+          const version = tag.slice(1);
+          let notes = "";
+          try {
+            const changelog = readFileSync("CHANGELOG.md", "utf8");
+            const heading = new RegExp(
+              `^## \\[v?${version.replace(/\./g, "\\.")}\\](?:\\s+-.*)?\\s*$`,
+              "m",
+            );
+            const found = heading.exec(changelog);
+            if (found && found.index !== undefined) {
+              const body = changelog.slice(found.index + found[0].length);
+              const next = body.search(/^## \[/m);
+              notes = (next === -1 ? body : body.slice(0, next)).trim();
+            }
+          } catch {
+            notes = "";
+          }
+          if (!notes) {
+            const log = execFileSync(
+              "git",
+              ["log", "--no-merges", "--pretty=format:- %s (%h)", "-25"],
+              { encoding: "utf8" },
+            ).trim();
+            notes = log
+              ? `Generated from git history for ${tag}:\n\n${log}`
+              : "No changelog entries were found for this release.";
+          }
+          const images = ["api", "web", "kds", "hub"].map(
+            (component) => `- \`ghcr.io/duckiec/vif-${component}:${version}\` (${component})`,
+          );
+          const body = [
+            `# Vif ${tag}`,
+            "",
+            notes,
+            "",
+            "## Container images",
+            "",
+            "Multi-arch images for `linux/amd64` and `linux/arm64`, also published as `X.Y`, `X`, and `latest` (pin production deployments to the exact version or digest):",
+            "",
+            ...images,
+            "",
+            "## Supply chain",
+            "",
+            "- Each image carries Buildx SBOM and `mode=max` provenance attestations plus a GitHub build-provenance attestation.",
+            "- SPDX JSON SBOMs, provenance digest records, and `SHA256SUMS` are attached to this release.",
+            "",
+            "Verify an image:",
+            "",
+            "```bash",
+            `gh attestation verify oci://ghcr.io/duckiec/vif-api:${version} --repo duckiec/vif`,
+            `docker buildx imagetools inspect ghcr.io/duckiec/vif-api:${version}`,
+            "```",
+            "",
+          ].join("\n");
+          mkdirSync("release-notes", { recursive: true });
+          writeFileSync("release-notes/release-notes.md", body);
+          appendFileSync(process.env.GITHUB_OUTPUT ?? "/dev/null", `version=${version}\n`);
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes/release-notes.md
+          retention-days: 14
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  test-db:
+    name: test-db
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_USER: vif
+          POSTGRES_PASSWORD: vif
+          POSTGRES_DB: vif
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vif -d vif"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+      redis:
+        image: redis:7.4.12-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://vif:vif@localhost:5432/vif
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:db
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_USER: vif
+          POSTGRES_PASSWORD: vif
+          POSTGRES_DB: vif
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vif -d vif"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+      redis:
+        image: redis:7.4.12-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://vif:vif@localhost:5432/vif
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:security
+      - run: pnpm test:history
+
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm test:docs
+
+  publish:
+    name: publish (${{ matrix.component }})
+    needs: [lint, typecheck, test, test-db, security, docs, prepare]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: api
+            image: ghcr.io/duckiec/vif-api
+            dockerfile: apps/api/Dockerfile
+          - component: web
+            image: ghcr.io/duckiec/vif-web
+            dockerfile: apps/web/Dockerfile
+          - component: kds
+            image: ghcr.io/duckiec/vif-kds
+            dockerfile: apps/kds/Dockerfile
+          - component: hub
+            image: ghcr.io/duckiec/vif-hub
+            dockerfile: apps/hub/Dockerfile
+    env:
+      VIF_VERSION: ${{ needs.prepare.outputs.version }}
+      VIF_RELEASE: ${{ github.ref_name }}
+      GITHUB_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up QEMU for multi-arch builds
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ matrix.image }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=Vif ${{ matrix.component }}
+            org.opencontainers.image.description=Vif restaurant OS — ${{ matrix.component }} image
+            org.opencontainers.image.source=https://github.com/duckiec/vif
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+      - name: Build and push ${{ matrix.component }} multi-arch image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VIF_VERSION=${{ needs.prepare.outputs.version }}
+            VIF_RELEASE=${{ github.ref_name }}
+            GITHUB_SHA=${{ github.sha }}
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=release-${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=release-${{ matrix.component }}
+      - name: Create release asset directories
+        run: mkdir -p release-assets/sbom release-assets/provenance
+      - name: Generate SPDX SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ matrix.image }}@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: release-assets/sbom/${{ matrix.component }}.spdx.json
+          upload-artifact: false
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ matrix.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: Record provenance metadata
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets/provenance
+          cat > "release-assets/provenance/${{ matrix.component }}.txt" <<EOF
+          image=${{ matrix.image }}
+          digest=${{ steps.build.outputs.digest }}
+          version=${{ needs.prepare.outputs.version }}
+          release=${{ github.ref_name }}
+          revision=${{ github.sha }}
+          platforms=linux/amd64,linux/arm64
+          verify=gh attestation verify oci://${{ matrix.image }}@${{ steps.build.outputs.digest }} --repo ${{ github.repository }}
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-${{ matrix.component }}
+          path: release-assets/
+          retention-days: 14
+
+  release:
+    name: create-release
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-assets-*
+          path: release-assets
+          merge-multiple: true
+      - name: Assemble flattened release assets and checksums
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          for component in api web kds hub; do
+            cp "release-assets/sbom/${component}.spdx.json" "release-files/vif-${component}.spdx.json"
+            cp "release-assets/provenance/${component}.txt" "release-files/vif-${component}-provenance.txt"
+          done
+          (cd release-files && sha256sum *.spdx.json *-provenance.txt > SHA256SUMS)
+          cat release-files/SHA256SUMS
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Vif ${{ github.ref_name }}
+          body_path: release-notes/release-notes.md
+          files: |
+            release-files/*.spdx.json
+            release-files/*-provenance.txt
+            release-files/SHA256SUMS
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false

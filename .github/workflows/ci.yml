@@ -188,6 +188,322 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm test:docs
+
+  secret-scan:
+    name: secret-scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Full-history secret scan
+        run: pnpm test:history
+
+  dependency-review:
+    name: dependency-review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+  docker-build:
+    name: docker-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            dockerfile: apps/api/Dockerfile
+          - name: web
+            dockerfile: apps/web/Dockerfile
+          - name: kds
+            dockerfile: apps/kds/Dockerfile
+          - name: hub
+            dockerfile: apps/hub/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ${{ matrix.name }} image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          push: false
+          load: false
+          tags: ghcr.io/duckiec/vif-${{ matrix.name }}:ci
+          build-args: |
+            VIF_VERSION=ci
+            VIF_RELEASE=ci-${{ github.sha }}
+            GITHUB_SHA=${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/duckiec/vif
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=ci
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  compose-smoke:
+    name: compose-smoke
+    runs-on: ubuntu-latest
+    needs: [docker-build]
+    env:
+      VIF_VERSION: ci
+      VIF_RELEASE: ci-${{ github.sha }}
+      GITHUB_SHA: ${{ github.sha }}
+      VIF_HTTP_PORT: "8080"
+      VIF_KDS_PORT: "8082"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Build local release images
+        run: |
+          set -euo pipefail
+          for component in api web kds hub; do
+            docker buildx build --load \
+              --platform linux/amd64 \
+              --file "apps/${component}/Dockerfile" \
+              --tag "ghcr.io/duckiec/vif-${component}:${VIF_VERSION}" \
+              --build-arg "VIF_VERSION=${VIF_VERSION}" \
+              --build-arg "VIF_RELEASE=${VIF_RELEASE}" \
+              --build-arg "GITHUB_SHA=${GITHUB_SHA}" \
+              --label "org.opencontainers.image.source=https://github.com/duckiec/vif" \
+              --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+              --label "org.opencontainers.image.version=${VIF_VERSION}" \
+              --cache-from "type=gha,scope=${component}" \
+              --cache-to "type=gha,mode=max,scope=${component}" \
+              .
+          done
+      - name: Prepare self-host environment
+        run: node scripts/ci/selfhost-env.mjs "$VIF_VERSION" "$VIF_RELEASE"
+      - name: Verify compose config and no demo seed
+        run: |
+          set -euo pipefail
+          test -f deploy/selfhost/compose.yml
+          if grep -Eq 'db:seed:demo|seed[[:space:]]+--demo|VIF_SEED_DEMO[=:][[:space:]]*["'"'"']?(1|true|yes|on)' deploy/selfhost/compose.yml; then
+            echo "deploy/selfhost/compose.yml must never run the demo seed" >&2
+            exit 1
+          fi
+          docker compose -f deploy/selfhost/compose.yml config >/dev/null
+      - name: Start fresh stack and smoke test
+        run: |
+          set -euo pipefail
+          compose=(docker compose -f deploy/selfhost/compose.yml --env-file deploy/selfhost/.env)
+          "${compose[@]}" down -v --remove-orphans || true
+          "${compose[@]}" up -d
+          for attempt in $(seq 1 90); do
+            cid="$("${compose[@]}" ps -q migrate | head -n1)"
+            if [ -n "$cid" ]; then
+              status="$(docker inspect -f '{{.State.Status}}' "$cid")"
+              code="$(docker inspect -f '{{.State.ExitCode}}' "$cid")"
+              if [ "$status" = "exited" ] && [ "$code" = "0" ]; then
+                echo "migrate completed"
+                break
+              fi
+              if [ "$status" = "exited" ] && [ "$code" != "0" ]; then
+                echo "migrate failed with exit code $code" >&2
+                "${compose[@]}" logs --no-color migrate
+                exit 1
+              fi
+            fi
+            if [ "$attempt" = "90" ]; then
+              echo "migrate did not complete" >&2
+              "${compose[@]}" logs --no-color
+              exit 1
+            fi
+            sleep 2
+          done
+          running="$("${compose[@]}" ps --services --status running)"
+          if printf '%s\n' "$running" | grep -Eq '^(hub|minio|s3|mailpit|mail|observability)$'; then
+            echo "optional profile service started by default: $running" >&2
+            exit 1
+          fi
+          wait_for_ready() {
+            for attempt in $(seq 1 60); do
+              if curl -fsS "http://127.0.0.1:${VIF_HTTP_PORT}/readyz" >/dev/null 2>&1; then
+                return 0
+              fi
+              if "${compose[@]}" exec -T api node -e "fetch('http://127.0.0.1:3001/readyz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" >/dev/null 2>&1; then
+                return 0
+              fi
+              sleep 2
+            done
+            "${compose[@]}" logs --no-color
+            return 1
+          }
+          wait_for_ready
+          curl -fsS "http://127.0.0.1:${VIF_HTTP_PORT}/login" | grep -q "Connexion"
+          curl -fsS "http://127.0.0.1:${VIF_KDS_PORT}/" | grep -q 'id="root"'
+          curl -fsS "http://127.0.0.1:${VIF_HTTP_PORT}/book/maison-orme" | grep -q "<html"
+          curl -fsS "http://127.0.0.1:${VIF_HTTP_PORT}/qr/maison-orme" | grep -q "<html"
+          echo "compose smoke passed"
+      - name: Tear down fresh stack
+        if: always()
+        run: |
+          docker compose -f deploy/selfhost/compose.yml --env-file deploy/selfhost/.env down -v --remove-orphans || true
+          rm -f deploy/selfhost/.env
+
+  migration-upgrade:
+    name: migration-upgrade
+    runs-on: ubuntu-latest
+    needs: [docker-build]
+    env:
+      VIF_VERSION: ci
+      VIF_RELEASE: ci-${{ github.sha }}
+      GITHUB_SHA: ${{ github.sha }}
+      VIF_HTTP_PORT: "8080"
+      VIF_KDS_PORT: "8082"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Build local release images
+        run: |
+          set -euo pipefail
+          for component in api web kds hub; do
+            docker buildx build --load \
+              --platform linux/amd64 \
+              --file "apps/${component}/Dockerfile" \
+              --tag "ghcr.io/duckiec/vif-${component}:${VIF_VERSION}" \
+              --build-arg "VIF_VERSION=${VIF_VERSION}" \
+              --build-arg "VIF_RELEASE=${VIF_RELEASE}" \
+              --build-arg "GITHUB_SHA=${GITHUB_SHA}" \
+              --cache-from "type=gha,scope=${component}" \
+              --cache-to "type=gha,mode=max,scope=${component}" \
+              .
+          done
+      - name: Prepare self-host environment
+        run: node scripts/ci/selfhost-env.mjs "$VIF_VERSION" "$VIF_RELEASE"
+      - name: Exercise migration and upgrade path
+        run: |
+          set -euo pipefail
+          compose=(docker compose -f deploy/selfhost/compose.yml --env-file deploy/selfhost/.env)
+          wait_for_migrate() {
+            for attempt in $(seq 1 90); do
+              cid="$("${compose[@]}" ps -q migrate | head -n1)"
+              if [ -n "$cid" ]; then
+                status="$(docker inspect -f '{{.State.Status}}' "$cid")"
+                code="$(docker inspect -f '{{.State.ExitCode}}' "$cid")"
+                if [ "$status" = "exited" ] && [ "$code" = "0" ]; then
+                  return 0
+                fi
+                if [ "$status" = "exited" ] && [ "$code" != "0" ]; then
+                  "${compose[@]}" logs --no-color migrate
+                  return 1
+                fi
+              fi
+              if [ "$attempt" = "90" ]; then
+                "${compose[@]}" logs --no-color
+                return 1
+              fi
+              sleep 2
+            done
+          }
+          wait_for_ready() {
+            for attempt in $(seq 1 60); do
+              if curl -fsS "http://127.0.0.1:${VIF_HTTP_PORT}/readyz" >/dev/null 2>&1; then
+                return 0
+              fi
+              if "${compose[@]}" exec -T api node -e "fetch('http://127.0.0.1:3001/readyz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" >/dev/null 2>&1; then
+                return 0
+              fi
+              sleep 2
+            done
+            "${compose[@]}" logs --no-color
+            return 1
+          }
+          table_count() {
+            "${compose[@]}" exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from information_schema.tables where table_schema = '\''public'\''"' | tr -d '[:space:]'
+          }
+          "${compose[@]}" down -v --remove-orphans || true
+          previous="$(git tag --list 'v*' --sort=-v:refname | head -n1 || true)"
+          upgrade_from=""
+          if [ -n "$previous" ]; then
+            previous_version="${previous#v}"
+            if docker buildx imagetools inspect "ghcr.io/duckiec/vif-api:${previous_version}" >/dev/null 2>&1; then
+              upgrade_from="$previous"
+              echo "Deploying previous release ${previous} before upgrading"
+              sed -i "s/^VIF_VERSION=.*/VIF_VERSION=${previous_version}/" deploy/selfhost/.env
+              "${compose[@]}" up -d
+              wait_for_migrate
+              wait_for_ready
+            fi
+          fi
+          if [ -z "$upgrade_from" ]; then
+            echo "No published previous release image available; exercising the migration/upgrade path on a fresh current stack"
+            sed -i "s/^VIF_VERSION=.*/VIF_VERSION=${VIF_VERSION}/" deploy/selfhost/.env
+            "${compose[@]}" up -d
+            wait_for_migrate
+            wait_for_ready
+          fi
+          before="$(table_count)"
+          echo "tables_before_upgrade=${before}"
+          sed -i "s/^VIF_VERSION=.*/VIF_VERSION=${VIF_VERSION}/" deploy/selfhost/.env
+          "${compose[@]}" up -d
+          wait_for_migrate
+          "${compose[@]}" run --rm migrate
+          "${compose[@]}" up -d --force-recreate --no-deps api web kds
+          wait_for_ready
+          after="$(table_count)"
+          echo "tables_after_upgrade=${after}"
+          if [ "$after" -lt "$before" ] || [ "$after" -le 0 ]; then
+            echo "unexpected schema table counts before=${before} after=${after}" >&2
+            exit 1
+          fi
+          curl -fsS "http://127.0.0.1:${VIF_HTTP_PORT}/login" | grep -q "Connexion"
+          curl -fsS "http://127.0.0.1:${VIF_KDS_PORT}/" | grep -q 'id="root"'
+          echo "migration/upgrade path passed (${upgrade_from:-fresh-rerun})"
+      - name: Tear down migration/upgrade stack
+        if: always()
+        run: |
+          docker compose -f deploy/selfhost/compose.yml --env-file deploy/selfhost/.env down -v --remove-orphans || true
+          rm -f deploy/selfhost/.env
+
   deploy-staging:
     name: deploy-staging
     needs: [lint, typecheck, unit, integration, e2e, visual, build]
