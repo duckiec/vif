@@ -4,7 +4,7 @@
 # NEXT_PUBLIC_API_URL / VIF_PUBLIC_API_URL are compiled into the browser bundle
 # and CSP headers at build time; rebuild this image when the public API origin
 # changes. VIF_API_URL is server-only and is supplied at runtime (http://api:3001).
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 WORKDIR /repo
 
@@ -44,7 +44,7 @@ RUN pnpm --filter @vif/tokens build \
  && mkdir -p apps/web/public \
  && pnpm --filter web build
 
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
