@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="vif-arch-title vif-arch-desc">
+  <title id="vif-arch-title">Vif architecture</title>
+  <desc id="vif-arch-desc">Clients and an optional venue hub connect to the Vif API, which uses Postgres, Redis, storage, and optional providers. Monorepo packages support the API and apps.</desc>
+
+  <defs>
+    <linearGradient id="arch-paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#faf7f0"/>
+      <stop offset="1" stop-color="#efe9dc"/>
+    </linearGradient>
+    <filter id="arch-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#191711" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="560" rx="26" fill="url(#arch-paper)"/>
+  <g fill="none" stroke="#d8d0bf" stroke-width="1" opacity="0.55">
+    <path d="M0 46H1200"/>
+    <path d="M0 514H1200"/>
+  </g>
+
+  <text x="48" y="78" fill="#5c564a" font-family="Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" letter-spacing="2.2">ARCHITECTURE</text>
+  <text x="48" y="102" fill="#191711" font-family="Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="600">Surfaces, one API, and the data behind it</text>
+
+  <!-- connectors behind cards -->
+  <g fill="none" stroke="#b8ae9c" stroke-width="2">
+    <!-- left surfaces to API -->
+    <path d="M286 145 H 392"/>
+    <path d="M286 237 H 392"/>
+    <path d="M286 329 H 392"/>
+    <path d="M286 425 H 340 V 390 H 392" stroke-dasharray="2 8" stroke-linecap="round" stroke="#2e6b4f"/>
+    <!-- API to right stores -->
+    <path d="M 676 145 H 782"/>
+    <path d="M 676 237 H 782"/>
+    <path d="M 676 329 H 782"/>
+    <path d="M 676 425 H 782"/>
+  </g>
+  <g fill="#b8ae9c">
+    <circle cx="392" cy="145" r="3.5"/>
+    <circle cx="392" cy="237" r="3.5"/>
+    <circle cx="392" cy="329" r="3.5"/>
+    <circle cx="676" cy="145" r="3.5"/>
+    <circle cx="676" cy="237" r="3.5"/>
+    <circle cx="676" cy="329" r="3.5"/>
+    <circle cx="676" cy="425" r="3.5"/>
+  </g>
+  <circle cx="392" cy="390" r="3.5" fill="#2e6b4f"/>
+  <circle cx="340" cy="425" r="3.5" fill="#2e6b4f"/>
+
+  <!-- left: surfaces -->
+  <g font-family="Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="48" y="116" width="238" height="58" rx="14" fill="#ffffff" stroke="#cfc7b6" stroke-width="2" filter="url(#arch-shadow)"/>
+    <text x="68" y="142" fill="#191711" font-size="14" font-weight="600">Manager web &amp; public pages</text>
+    <text x="68" y="161" fill="#5c564a" font-size="11.5">booking · QR menu · reports · settings</text>
+
+    <rect x="48" y="208" width="238" height="58" rx="14" fill="#ffffff" stroke="#cfc7b6" stroke-width="2" filter="url(#arch-shadow)"/>
+    <text x="68" y="234" fill="#191711" font-size="14" font-weight="600">Tablet</text>
+    <text x="68" y="253" fill="#5c564a" font-size="11.5">host board · server ordering</text>
+
+    <rect x="48" y="300" width="238" height="58" rx="14" fill="#ffffff" stroke="#cfc7b6" stroke-width="2" filter="url(#arch-shadow)"/>
+    <text x="68" y="326" fill="#191711" font-size="14" font-weight="600">KDS</text>
+    <text x="68" y="345" fill="#5c564a" font-size="11.5">tickets · expo · printer fallback</text>
+
+    <rect x="48" y="392" width="238" height="66" rx="14" fill="#e2efe7" stroke="#2e6b4f" stroke-width="2" filter="url(#arch-shadow)"/>
+    <text x="68" y="418" fill="#1f4b37" font-size="14" font-weight="600">Venue Hub</text>
+    <text x="68" y="437" fill="#2e6b4f" font-size="11.5">LAN sockets · print spool · offline outbox</text>
+    <text x="258" y="426" fill="#2e6b4f" font-size="10" text-anchor="end">optional</text>
+  </g>
+
+  <!-- center: API -->
+  <g filter="url(#arch-shadow)">
+    <rect x="392" y="116" width="284" height="342" rx="22" fill="#15130e"/>
+  </g>
+  <rect x="412" y="142" width="58" height="4" rx="2" fill="#c9431b"/>
+  <text x="412" y="178" fill="#fbf8f1" font-family="Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="24" font-weight="700">Vif API</text>
+  <text x="412" y="202" fill="#b8ae9c" font-family="Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">NestJS + Fastify · REST + Socket.IO</text>
+
+  <g font-family="Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">
+    <rect x="412" y="230" width="244" height="42" rx="10" fill="#241f18"/>
+    <text x="428" y="256" fill="#fbf8f1">Row-level security · RBAC · audit</text>
+
+    <rect x="412" y="282" width="244" height="42" rx="10" fill="#241f18"/>
+    <text x="428" y="308" fill="#fbf8f1">Auth, orders, KDS, payments, reports</text>
+
+    <rect x="412" y="334" width="244" height="42" rx="10" fill="#241f18"/>
+    <text x="428" y="360" fill="#fbf8f1">Realtime fan-out · workers · jobs</text>
+
+    <rect x="412" y="386" width="244" height="44" rx="10" fill="#2b1710" stroke="#c9431b" stroke-width="1.5"/>
+    <text x="428" y="413" fill="#f7e3da">Sandbox vendor adapters by default</text>
+  </g>
+
+  <!-- right: data and providers -->
+  <g font-family="Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="782" y="116" width="370" height="58" rx="14" fill="#ffffff" stroke="#cfc7b6" stroke-width="2" filter="url(#arch-shadow)"/>
+    <text x="802" y="142" fill="#191711" font-size="14" font-weight="600">Postgres 16</text>
+    <text x="802" y="161" fill="#5c564a" font-size="11.5">tenant RLS · migrations run before API traffic</text>
+
+    <rect x="782" y="208" width="370" height="58" rx="14" fill="#ffffff" stroke="#cfc7b6" stroke-width="2" filter="url(#arch-shadow)"/>
+    <text x="802" y="234" fill="#191711" font-size="14" font-weight="600">Redis 7</text>
+    <text x="802" y="253" fill="#5c564a" font-size="11.5">Socket.IO fan-out · queues</text>
+
+    <rect x="782" y="300" width="370" height="58" rx="14" fill="#ffffff" stroke="#cfc7b6" stroke-width="2" filter="url(#arch-shadow)"/>
+    <text x="802" y="326" fill="#191711" font-size="14" font-weight="600">Storage</text>
+    <text x="802" y="345" fill="#5c564a" font-size="11.5">local volume by default · S3 or MinIO optional</text>
+
+    <rect x="782" y="392" width="370" height="66" rx="14" fill="#f7ebd5" stroke="#9a5b00" stroke-width="2" filter="url(#arch-shadow)"/>
+    <text x="802" y="418" fill="#6a4000" font-size="14" font-weight="600">Optional providers</text>
+    <text x="802" y="437" fill="#7a4a04" font-size="11.5">SMTP / Postmark · Twilio · Lightspeed · Moneris · QuickBooks</text>
+  </g>
+
+  <!-- bottom: packages -->
+  <g font-family="Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="48" y="500" fill="#5c564a" font-size="10.5" font-weight="600" letter-spacing="1.8">PACKAGES</text>
+    <g font-family="Geist Mono, SFMono-Regular, Consolas, monospace" font-size="11" fill="#5c564a">
+      <rect x="146" y="484" width="94" height="26" rx="13" fill="#f0ebe0" stroke="#d8d0bf"/>
+      <text x="193" y="501" text-anchor="middle">domain</text>
+      <rect x="248" y="484" width="58" height="26" rx="13" fill="#f0ebe0" stroke="#d8d0bf"/>
+      <text x="277" y="501" text-anchor="middle">db</text>
+      <rect x="314" y="484" width="128" height="26" rx="13" fill="#f0ebe0" stroke="#d8d0bf"/>
+      <text x="378" y="501" text-anchor="middle">integrations</text>
+      <rect x="450" y="484" width="44" height="26" rx="13" fill="#f0ebe0" stroke="#d8d0bf"/>
+      <text x="472" y="501" text-anchor="middle">ui</text>
+      <rect x="502" y="484" width="62" height="26" rx="13" fill="#f0ebe0" stroke="#d8d0bf"/>
+      <text x="533" y="501" text-anchor="middle">i18n</text>
+      <rect x="572" y="484" width="70" height="26" rx="13" fill="#f0ebe0" stroke="#d8d0bf"/>
+      <text x="607" y="501" text-anchor="middle">tokens</text>
+      <rect x="650" y="484" width="72" height="26" rx="13" fill="#f0ebe0" stroke="#d8d0bf"/>
+      <text x="686" y="501" text-anchor="middle">fiscal</text>
+      <rect x="730" y="484" width="110" height="26" rx="13" fill="#f0ebe0" stroke="#d8d0bf"/>
+      <text x="785" y="501" text-anchor="middle">api-client</text>
+    </g>
+  </g>
+</svg>

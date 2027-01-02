@@ -1,11 +1,11 @@
-# Data Processing Agreement (DPA) and Subprocessor Register
+# Data processing agreement (DPA) and subprocessor register
 
 **Status:** Executed pilot DPA summary + reusable template · **Version:** 1.0 · **Date:** 2026-12-31
 **Controller:** Maison Orme (fictional pilot restaurant), represented by Privacy Officer **Élise Bouchard** (`confidentialite@maison-orme.example`).
 **Processor:** Vif (restaurant OS platform), represented by its engineering/security lead.
 **Governing law:** Quebec (Loi sur la protection des renseignements personnels dans le secteur privé, as amended by Law 25) and applicable Canadian law; non-exclusive jurisdiction of the courts of Quebec.
 
-This document contains the executed pilot schedule and the template clauses used with subprocessors. It supports [`docs/pia.md`](./pia.md) and is reviewed alongside [`docs/security.md`](./security.md) and [`docs/compliance.md`](./compliance.md).
+This Data Processing Agreement (DPA) contains the executed pilot schedule and the template clauses used with subprocessors. It supports [`docs/pia.md`](./pia.md) and is reviewed alongside [`docs/security.md`](./security.md) and [`docs/compliance.md`](./compliance.md).
 
 ## 1. DPA template
 

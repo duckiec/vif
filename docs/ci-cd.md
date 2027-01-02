@@ -1,4 +1,4 @@
-# CI/CD, Environments, Observability, and Seed Runner
+# CI/CD, environments, observability, and seed runner
 
 > **Status:** Implemented in `STEP-006`; `STEP-007` registers the deterministic Maison Orme dataset on the seed runner. Local verification uses Docker-in-WSL for infrastructure, mock Sentry/OTLP backends, and a local staging rehearsal; real cloud deploys and Sentry/OTLP ingestion require the repository remote, GitHub/Fly.io credentials, and project DSNs/endpoints listed below.
 

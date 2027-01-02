@@ -1,84 +1,96 @@
 # Documentation style guide
 
-Vif docs are working documents for people installing, operating, or changing the software. They should sound like notes from the maintainers: direct, specific, and easy to check against the code.
+Vif docs should read like notes from maintainers: short, concrete, and easy to check against the code. This guide applies to the root [README](../README.md), `docs/`, release notes, and contributor docs. Project history and step tables stay in [PLAN.md](../PLAN.md) and [CHANGELOG.md](../CHANGELOG.md).
 
-This guide applies to the root [README](../README.md), everything under `docs/`, release notes, and contributor docs. Internal project history and step logs belong in [PLAN.md](../PLAN.md) and [CHANGELOG.md](../CHANGELOG.md).
+## Core rules
 
-## What good documentation does
+- Answer the reader's next question first: what this is, whether it fits, how to run it, where to go deeper.
+- Prefer short paragraphs, active voice, present tense, and simple words. One idea per paragraph.
+- Show the shortest working path with prerequisites, exact commands, and expected output.
+- Link to reference pages instead of repeating the same table in several places.
+- State limits plainly: sandbox-only, untested, manual, or unsupported.
+- Use sentence-case headings, descriptive link text, and alt text on images.
+- Keep one visible purpose per section. If a sentence adds no fact, step, reason, or warning, cut it.
 
-- Answers the reader's next question in the first screen: what this is, whether it fits, how to try it, and where to read more.
-- Leads with plain facts. A first sentence such as "Vif is restaurant software for full-service dining rooms in Quebec" works better than a slogan.
-- Shows the shortest working path with tested commands, prerequisites, and expected output. Put full reference tables in a linked guide.
-- Uses active voice and names the actor. "The migration job creates the schema" is clearer than "the schema is created".
-- States limits plainly. Say what is sandbox-only, what is not implemented, what is manual, and what has not been verified on a given platform.
-- Keeps one owner per fact. Link to the detailed guide instead of repeating the same table in three places.
-- Uses sentence-case headings and descriptive link text. "Install with Docker Compose" is better than "Click here".
-- Mixes paragraph, list, table, and code formats based on the content. Prose explains decisions. Bullets list parallel items. Tables compare values. Code blocks show commands.
-- Adds alt text to every image, including the SVG banner in the README.
-- Leaves a clear next step at the end of a page, such as a verification command or a related guide.
+## Anti-slop rules
 
-## What to keep out
+### Content and tone
 
-Think of this as the negative prompt for any doc change.
+| Don't | Why it fails | Do |
+| --- | --- | --- |
+| Hype words: "blazing", "seamless", "powerful", "robust", "comprehensive", "cutting-edge", "effortless", "world-class" | Claims without evidence; readers cannot check them | Name the feature, measured result, or limit |
+| Significance inflation: "testament to", "pivotal role", "marks a turning point", "underscores the importance" | Inflates the subject without informing the reader | State the consequence or delete the sentence |
+| Generic attribution: "experts say", "widely considered", "many teams" | Vague authority; cannot be verified | Name the source, or cut the claim |
+| Trailing analysis clauses: "..., highlighting the importance of..." | Adds fake depth | End at the fact |
+| Negative parallelism: "It's not just X, it's Y" or "Not only X, but also Y" | Formulaic rhythm | State what it is once |
+| Rule-of-three padding: "fast, reliable, and scalable" | Sounds balanced, often says one thing | Keep only the true item, or give specifics |
+| Filler openers and transitions: "It's worth noting", "At the end of the day", "Moreover", "Additionally" | Delays the point | Start with the point |
+| Chatbot phrasing: "Certainly", "Here's a breakdown", "Let me know if", "I hope this helps" | Assistant voice, not documentation | Delete |
+| Meta-narration: "This section explains", "As discussed below" | Narrates instead of informing | State the content |
+| Fancy verbs: "leverage", "utilize", "facilitate", "delve", "empower", "streamline", "harness", "elevate", "unlock" | Wordy or promotional | "use", "help", "start", "show", "cut" |
+| Copula avoidance: "serves as", "boasts", "stands as" | Stiff, inflated | "is", "are", "has" |
+| Brochure words: "vibrant", "nestled", "renowned", "rich heritage", "diverse array" | Travel-copy tone | A concrete place, number, or detail |
+| Invented benchmarks, quotes, users, dates, or citations | False evidence | Measure it, link a source, or say it is unknown |
+| Recap endings that repeat the page | Adds length, no value | End on the last real step or link |
 
-### Tone and wording
+### Formatting and layout
 
-- Hype adjectives without evidence: "blazing fast", "seamless", "powerful", "robust", "comprehensive", "cutting-edge", "world-class", "best-in-class", "revolutionary", "game-changer", "effortless", "elegant".
-- Chatbot artifacts: "Certainly", "Of course", "Here's a breakdown", "Let me know if", "I hope this helps", "Great question".
-- Filler phrases: "It is worth noting that", "At the end of the day", "In today's fast-paced world", "It is important to note".
-- Significance inflation and fancy verbs: "serves as", "boasts", "stands as", "testament to", "pivotal", "leverage", "utilize", "delve", "empower", "elevate", "unlock".
-- The "It is not just X, it is Y" construction, and three-item synonym chains used for rhythm.
-- Cheerleading, self-congratulation, and generic uplift. State the feature and the limit.
-- Claims that are not measured. Use a measured number, a file name, or nothing. Never invent benchmarks, quotes, users, or dates.
-- Visible uncertainty from a real maintainer is fine when it is honest: "not verified on macOS yet" is useful.
+| Don't | Do |
+| --- | --- |
+| Em dashes as universal connectors | Use a period, comma, colon, or parentheses. Keep dashes only in product strings, ranges, or code. |
+| Title Case headings in prose docs | Use sentence case. Keep product names and acronyms capitalized. |
+| Bold applied to whole sentences or every bullet lead | Reserve bold for UI labels, flags, and short terms. |
+| Emoji as heading prefixes or list markers | Use plain headings and bullets. |
+| Horizontal rules between every section | Let headings divide the page. |
+| Badge walls, visitor counters, live stat widgets | At most a few factual badges or one useful diagram. |
+| A giant list where a short table or paragraph works | Pick the format that matches the content. Avoid identical three-bullet sections. |
+| Arrow chains in prose: "A → B → C" | Write the relationship as a sentence, unless it is literal UI or code syntax. |
+| A table of contents on a short page | GitHub already shows an outline. Add one only for long pages. |
+| Too many GitHub alerts, nested alerts, or custom alert titles | Use `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, or `[!CAUTION]` sparingly, one or two per page, with the marker on its own line. |
+| Placeholders, TODOs, or sample secrets left in published docs | Remove placeholders and use obvious `.example` values where an example is needed. |
+| Huge feature inventories and API dumps | Summarize what the reader can do and link the reference. |
+| Duplicate setup steps across pages | Keep one canonical quickstart and link to it. |
+| Internal step labels in user-facing titles | Keep `STEP-###` in `PLAN.md`, changelogs, tests, and evidence. |
 
-### Formatting that looks generated
+## Verify, do not trust memory
 
-- Em dashes used as all-purpose connectors. Use a period, comma, colon, or parentheses, then read the sentence again. Keep dashes only where they are part of a product string, a range, or a command.
-- Decorative horizontal rules between sections. Headings already divide a page.
-- Emoji as heading prefixes or list markers.
-- Bold text applied to whole sentences or to every bullet lead-in. Reserve bold for UI labels, flags, and short defined terms.
-- A bullet list where a short paragraph would be easier to read. Do not write every section as three matching bullets.
-- Walls of badges, visitor counters, live stats cards, typing SVGs, and third-party widgets that break or add noise.
-- A table of contents on a short page. GitHub already builds an outline.
-- Nested heading levels used to fake indentation.
-- Placeholders left in published docs: `[Insert ...]`, `TODO`, sample URLs that look real, or copied credentials.
-- Internal step labels such as `STEP-044` in user-facing titles and intros. Keep them in `PLAN.md`, changelogs, test names, and evidence records where they help trace work.
+Do not trust model recall or internal training data for facts. Check each claim against a source you can see:
 
-### Structure and maintenance
+- Commands and scripts: read `package.json`, `scripts/`, and workflow files.
+- Environment variables and defaults: read the config schema, `.env.example`, or deployment file.
+- Versions and dependencies: read the manifests and lockfile.
+- Links and paths: run `pnpm test:docs` and `pnpm prelaunch:check`.
+- External behavior or standards: open the official documentation and link it.
+- Behavior you cannot run or verify: say that it is unverified, or leave it out.
 
-- Marketing copy on a technical page. Do not sell the product to someone who is already reading the install guide.
-- Huge feature inventories that restate the API or database. Summarize what the reader can do and link to the reference.
-- Duplicated setup steps in three files that drift apart. Keep one canonical quickstart and link to it.
-- Installation instructions that were not run on a clean checkout.
-- Screenshots or examples that show fictional data without saying it is fictional.
-- Commands without a language tag, expected result, or working directory when those matter.
-- Secrets, tokens, real contact data, guest data, or card data in examples. Use `.example` domains and obvious placeholders.
+If a claim cannot be checked, do not write it as fact. Keep required safety and compliance text intact unless the code and its checks change together.
 
 ## Page shapes
 
-**README:** banner or screenshot, one-sentence description, small badge row, a short pitch, the working quickstart, self-hosting path, curated doc links, status, community links, license. Put the first runnable command high on the page. Keep the deeper reference in `docs/`.
-
-**Task guide:** what it does, what you need first, numbered steps with real commands, how to verify the result, how to undo or recover, and links to related pages.
-
-**Reference:** exact names, defaults, accepted values, and security notes. Tables are appropriate here. State whether a value is required in production and what happens when it is missing.
-
-**Runbook:** trigger, symptoms, owner, escalation, ordered steps, rollback, and verification. Use direct imperative steps. Safety warnings stay explicit.
-
-**Release note:** what changed for the reader, fixes, upgrade notes, and verification. Link to the full changelog for detail instead of repeating it.
+- **README:** banner, one-sentence description, small factual badge row, short overview, architecture visual, quickstart, self-hosting path, compact link table, status, community, license.
+- **Task guide:** what it does, requirements, numbered steps, verification, rollback or recovery, related links.
+- **Reference:** exact names, defaults, accepted values, and security notes. Tables belong here.
+- **Runbook:** trigger, symptoms, owner, escalation, steps, rollback, verification.
+- **Release note:** what changed for the reader, fixes, upgrade notes, and verification. Link the changelog for detail.
 
 ## Before you commit
 
-Ask two questions about the diff:
+Ask: what makes this page read as machine-written or padded? What can I cut, merge, or verify?
 
-1. What makes this page read as machine-written or padded?
-2. What can I cut, merge, or verify so the remaining text is more useful?
-
-Then run the relevant checks:
+Then run:
 
 ```bash
 pnpm test:docs
 pnpm prelaunch:check
 ```
 
-Use `pnpm test` for code changes, `pnpm test:compliance` for privacy or runbook changes, and `pnpm test:pilot` for pilot-readiness docs. Do not reword a required safety instruction unless you also update the check that protects it.
+Use `pnpm test` for code changes, `pnpm test:compliance` for privacy or runbook changes, and `pnpm test:pilot` for pilot docs.
+
+## References checked 2027-01-02
+
+- [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Signs_of_AI_writing)
+- [CantDetect: AI writing style guide](https://cantdetect.com/en/guides/ai-writing-style-guide)
+- [Dynatrace: Remove AI writing patterns](https://styleguide.dynatrace.com/docs/best-practices/remove-ai-writing-patterns-from-content)
+- [Google developer documentation style guide](https://developers.google.com/style)
+- [GitHub Docs: Basic writing and formatting syntax](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)
+- [GitHub Docs: Adding an image with dark and light themes](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/quickstart-for-writing-on-github)

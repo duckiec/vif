@@ -1,4 +1,6 @@
-# Printing (STEP-021)
+# Printing
+
+**Step:** `STEP-021`.
 
 The Venue Hub prints **kitchen tickets** and **non-fiscal service receipts** using
 ESC/POS profiles for Epson and Star printers. Printing is durable and LAN-first:

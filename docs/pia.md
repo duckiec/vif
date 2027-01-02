@@ -1,4 +1,4 @@
-# Privacy Impact Assessment (PIA): Vif / Maison Orme pilot
+# Privacy impact assessment (PIA): Vif / Maison Orme pilot
 
 | Field | Value |
 | --- | --- |

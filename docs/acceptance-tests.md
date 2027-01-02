@@ -1,4 +1,4 @@
-# Acceptance Tests & RBAC Matrix
+# Acceptance tests and RBAC matrix
 
 > **Status:** Plan complete. Tests are implemented progressively from `STEP-005` onward; this file is the source of truth for expected behavior.
 > **Fixtures:** deterministic Maison Orme seed (`docs/maison-orme.md` §9; RNG `MAISON-ORME-2026`).

@@ -1,4 +1,4 @@
-# Release, Versioning, and Supply-Chain Policy
+# Release, versioning, and supply-chain policy
 
 > **Status:** Implemented in `STEP-047`. This document is the release/versioning policy and operator reference for the GHCR release pipeline and supply-chain CI. It complements [`docs/ci-cd.md`](./ci-cd.md), [`docs/security.md`](./security.md), and [`CHANGELOG.md`](../CHANGELOG.md).
 

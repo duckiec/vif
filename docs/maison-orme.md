@@ -1,4 +1,4 @@
-# Maison Orme: Fictional Pilot Pack
+# Maison Orme: fictional pilot pack
 
 > **Maison Orme is entirely fictional.** Name, people, address, menu, prices, metrics, and technology assumptions are invented for requirements, UX, seed data, and acceptance testing. Any resemblance to a real restaurant, person, or business is coincidental.
 >

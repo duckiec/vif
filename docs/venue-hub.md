@@ -1,4 +1,6 @@
-# Venue Hub (STEP-020)
+# Venue Hub
+
+**Step:** `STEP-020`.
 
 The **Venue Hub** is the on-site appliance for Vif: a Node.js + Fastify service that runs on a
 Mac mini (or a Linux mini PC) and keeps tablets, KDS, printers, and sync alive on the restaurant

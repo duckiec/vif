@@ -6,8 +6,8 @@ All notable changes to Vif are documented in this file. The format is based on [
 
 ### Changed
 
-- Rewrote the root `README.md` around a new SVG banner, a shorter product overview, a working quickstart, self-hosting commands, and a curated documentation index.
-- Added `docs/writing-style.md` with the project's documentation rules and negative examples, then applied a style pass across `docs/`: removed decorative rules and em dashes, tightened headings, and trimmed boilerplate.
+- Rewrote the root `README.md` around light/dark SVG banners, an architecture diagram, a shorter overview, a working quickstart, self-hosting commands, and a compact documentation table.
+- Added `docs/writing-style.md` with anti-slop rules, negative examples, source references, and a verify-don't-guess checklist. Applied a style pass across `docs/`: removed decorative rules and prose em dashes, tightened headings, and trimmed boilerplate.
 - Updated `docs/launch-checklist.md`, `README.md`, and the self-host verification matrix with the 2027-01-02 public repository, `v0.1.0` release, GHCR image, and security-setting status.
 
 ## [0.1.0] - 2027-01-01
