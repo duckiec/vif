@@ -7,7 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 
 export interface InvitePreview {
-  email: string;
+  email: string | null;
+  username: string | null;
   name: string;
   role: string;
   venueName: string | null;
@@ -20,7 +21,10 @@ interface ProblemBody {
   errors?: Array<{ field?: string }>;
 }
 
-/** Invite acceptance: name, password, locale; creates the account and signs in. */
+/**
+ * Invite acceptance: name, password, locale, and any optional login handle not
+ * already reserved by the invite; creates the account and signs in.
+ */
 export function InviteForm({ token, preview }: { token: string; preview: InvitePreview }) {
   const tAuth = useTranslations("auth");
   const tRoles = useTranslations("roles");
@@ -28,6 +32,8 @@ export function InviteForm({ token, preview }: { token: string; preview: InviteP
   const activeLocale = useLocale();
 
   const [name, setName] = useState(preview.name);
+  const [email, setEmail] = useState(preview.email ?? "");
+  const [username, setUsername] = useState(preview.username ?? "");
   const [password, setPassword] = useState("");
   const [locale, setLocale] = useState<"fr-CA" | "en-CA">(
     activeLocale === "en-CA" ? "en-CA" : "fr-CA",
@@ -51,16 +57,22 @@ export function InviteForm({ token, preview }: { token: string; preview: InviteP
     setError(undefined);
     setPending(true);
     try {
+      const payload: Record<string, string> = {
+        token,
+        name: name.trim(),
+        password,
+        locale,
+      };
+      if (email.trim()) {
+        payload.email = email.trim();
+      }
+      if (username.trim()) {
+        payload.username = username.trim();
+      }
       const response = await fetch("/api/auth/invites/accept", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          token,
-          email: preview.email,
-          name: name.trim(),
-          password,
-          locale,
-        }),
+        body: JSON.stringify(payload),
       });
       if (response.ok) {
         router.replace("/dashboard");
@@ -96,7 +108,8 @@ export function InviteForm({ token, preview }: { token: string; preview: InviteP
             {tAuth("inviteBody", { venue: preview.venueName ?? preview.tenantName })}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="tag">{preview.email}</Badge>
+            {preview.email ? <Badge variant="tag">{preview.email}</Badge> : null}
+            {preview.username ? <Badge variant="tag">{`@${preview.username}`}</Badge> : null}
             <Badge variant="tag">{tRoles(preview.role)}</Badge>
           </div>
         </header>
@@ -125,6 +138,29 @@ export function InviteForm({ token, preview }: { token: string; preview: InviteP
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
+        {preview.email ? null : (
+          <Input
+            label={tAuth("emailLabel")}
+            placeholder={tAuth("emailPlaceholder")}
+            type="email"
+            name="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        )}
+        {preview.username ? null : (
+          <Input
+            label={tAuth("inviteUsernameLabel")}
+            placeholder={tAuth("inviteUsernamePlaceholder")}
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+          />
+        )}
         <Input
           label={tAuth("passwordLabel")}
           placeholder={tAuth("passwordPlaceholder")}

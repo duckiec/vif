@@ -19,14 +19,14 @@ Prerequisites: Node `>=22`, pnpm `9.15.9`, and Docker (on Windows, Docker inside
 ```bash
 pnpm install
 pnpm dev:infra
-pnpm db:reset
+pnpm db:reset:demo           # explicit opt-in fictional Maison Orme demo seed
 pnpm --filter api dev        # terminal 1
 pnpm --filter web dev        # terminal 2
 pnpm --filter tablet web     # terminal 3
 pnpm --filter kds dev        # terminal 4
 ```
 
-`pnpm db:reset` prints local-only credentials once; owner `elise@maison-orme.example` requires the printed TOTP secret. See [`README.md`](./README.md) and [`docs/README.md`](./docs/README.md).
+`pnpm db:reset:demo` prints local-only credentials once; owner `elise@maison-orme.example` requires the printed TOTP secret. The demo seed is strictly opt-in: plain `pnpm db:reset`/`pnpm db:seed` only apply the safe baseline and never load fictional data automatically. For a real first run use `pnpm db:reset` then `pnpm bootstrap --tenant ... --venue ... --owner ... --username ...` (email optional, no SMTP needed), and `pnpm admin reset-password --identifier <username-or-email>` for offline recovery. See [`docs/bootstrap.md`](./docs/bootstrap.md), [`README.md`](./README.md), and [`docs/README.md`](./docs/README.md).
 
 ## Making a change
 

@@ -5,7 +5,7 @@ Vif is a pre-1.0 source-available project. Community support is best effort and 
 ## Before opening an issue
 
 - Read [`README.md`](./README.md), [`docs/README.md`](./docs/README.md), and the relevant docs in [`docs/`](./docs/).
-- For local setup: check `pnpm dev:infra`, `pnpm db:reset`, and the API `/health` endpoint.
+- For local setup: check `pnpm dev:infra`, `pnpm db:reset` (safe baseline) or `pnpm db:reset:demo` (opt-in fictional demo data), `pnpm bootstrap` / `pnpm admin reset-password` ([`docs/bootstrap.md`](./docs/bootstrap.md)), and the API `/health` endpoint.
 - For pilot/runbook questions: see [`docs/runbooks/README.md`](./docs/runbooks/README.md) and [`docs/support-runbook.md`](./docs/support-runbook.md).
 - For self-host packaging status: see M7 in [`PLAN.md`](./PLAN.md) (Compose/self-host commands land under `STEP-041`..`STEP-049`).
 

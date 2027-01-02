@@ -43,7 +43,7 @@ interface DbModule {
     context: { db: unknown; pool: TestPool },
     batches?: ReadonlyArray<unknown>,
   ): Promise<unknown>;
-  defaultSeedBatches: ReadonlyArray<unknown>;
+  demoSeedBatches: ReadonlyArray<unknown>;
 }
 
 interface MenuItemDto {
@@ -209,7 +209,7 @@ test.describe("menu builder and allergens (STEP-012)", () => {
     );
     const db = (dbModule.createDb as (databasePool: TestPool) => unknown)(pool);
     await dbModule.runMigrations(db);
-    await dbModule.runSeedBatches({ db, pool }, dbModule.defaultSeedBatches);
+    await dbModule.runSeedBatches({ db, pool }, dbModule.demoSeedBatches);
   });
 
   test.beforeEach(async () => {

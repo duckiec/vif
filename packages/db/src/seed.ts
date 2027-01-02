@@ -58,13 +58,36 @@ export const baselineBatch: SeedBatch = {
   },
 };
 
-/** Ordered seed batches run by `pnpm db:seed`, `pnpm db:reset`, and tests. */
-export const defaultSeedBatches: ReadonlyArray<SeedBatch> = [
+/**
+ * Safe default seed batches: schema marker only. Fictional/demo data (Maison
+ * Orme, Bistro Test, demo staff credentials) is strictly opt-in.
+ */
+export const defaultSeedBatches: ReadonlyArray<SeedBatch> = [baselineBatch];
+
+/** Explicit opt-in demo/fixture batches (`pnpm db:seed:demo`, `pnpm db:reset:demo`). */
+export const demoSeedBatches: ReadonlyArray<SeedBatch> = [
   baselineBatch,
   authFixturesBatch,
   featureFlagsBatch,
   maisonOrmeBatch,
 ];
+
+/** Selects the batch list for a CLI invocation; demo data is never implicit. */
+export function seedBatchesForOptions(options: { demo?: boolean } = {}): ReadonlyArray<SeedBatch> {
+  return options.demo ? demoSeedBatches : defaultSeedBatches;
+}
+
+/** `--demo` or `VIF_SEED_DEMO=1|true|yes|on` explicitly opts into fictional data. */
+export function resolveSeedDemoOption(
+  args: ReadonlyArray<string>,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (args.includes("--demo")) {
+    return true;
+  }
+  const raw = env.VIF_SEED_DEMO?.trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+}
 
 function extractAuthOutput(output: unknown): AuthSeedResult | null {
   if (typeof output !== "object" || output === null) {

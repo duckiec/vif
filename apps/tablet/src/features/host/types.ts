@@ -247,7 +247,8 @@ export interface BlockTableResult {
 
 export interface HostAuthUser {
   id: string;
-  email: string;
+  email: string | null;
+  username: string | null;
   name: string;
   locale: string;
   mfaEnabled: boolean;

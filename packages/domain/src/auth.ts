@@ -143,10 +143,43 @@ const locale = z.enum(supportedLocales);
 const role = z.enum(roles);
 const name = z.string().trim().min(1).max(120);
 
-export const loginSchema = z.object({
-  email,
-  password: z.string().min(1).max(256),
-});
+const blankToUndefined = (value: unknown): unknown =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
+/** Lowercase login handle: 3-32 chars, starts alphanumeric, no `@`. */
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3)
+  .max(32)
+  .regex(
+    /^[a-z0-9][a-z0-9._-]*$/,
+    "Username must use letters, numbers, dots, hyphens, or underscores.",
+  );
+
+export function normalizeUsername(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+const optionalEmail = z.preprocess(blankToUndefined, email.optional());
+const optionalUsername = z.preprocess(blankToUndefined, usernameSchema.optional());
+const optionalPassword = z.preprocess(blankToUndefined, password.optional());
+
+/**
+ * Password login by username or email. Existing clients sending `{ email, password }`
+ * stay compatible; username-first clients send `{ username, password }`.
+ */
+export const loginSchema = z
+  .object({
+    email: optionalEmail,
+    username: optionalUsername,
+    password: z.string().min(1).max(256),
+  })
+  .refine((value) => Boolean(value.email || value.username), {
+    message: "Email or username is required.",
+    path: ["username"],
+  });
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const mfaVerifySchema = z.object({
@@ -160,22 +193,50 @@ export const mfaEnableSchema = z.object({
 });
 export type MfaEnableInput = z.infer<typeof mfaEnableSchema>;
 
-export const inviteCreateSchema = z.object({
-  email,
-  name,
-  role,
-  venueId: z.string().trim().min(1).max(80).optional(),
-});
+/** Invite a staff member by email, by username, or both; email delivery is optional. */
+export const inviteCreateSchema = z
+  .object({
+    email: optionalEmail,
+    username: optionalUsername,
+    name,
+    role,
+    venueId: z.string().trim().min(1).max(80).optional(),
+  })
+  .refine((value) => Boolean(value.email || value.username), {
+    message: "Email or username is required.",
+    path: ["email"],
+  });
 export type InviteCreateInput = z.infer<typeof inviteCreateSchema>;
 
-export const inviteAcceptSchema = z.object({
-  token: z.string().min(10).max(500),
-  email,
-  name,
-  password,
-  locale: locale.default("fr-CA"),
-});
+/** Accept an invite; identity fields must match the identifiers reserved on the invite. */
+export const inviteAcceptSchema = z
+  .object({
+    token: z.string().min(10).max(500),
+    email: optionalEmail,
+    username: optionalUsername,
+    name,
+    password,
+    locale: locale.default("fr-CA"),
+  })
+  .refine((value) => Boolean(value.email || value.username), {
+    message: "Email or username is required.",
+    path: ["username"],
+  });
 export type InviteAcceptInput = z.infer<typeof inviteAcceptSchema>;
+
+/** First-run bootstrap input. Password is generated when omitted. */
+export const bootstrapInputSchema = z.object({
+  tenantName: z.string().trim().min(1).max(120),
+  venueName: z.string().trim().min(1).max(120),
+  ownerName: z.string().trim().min(1).max(120),
+  username: usernameSchema,
+  email: optionalEmail,
+  password: optionalPassword,
+  locale: locale.default("fr-CA"),
+  timezone: z.string().trim().min(1).max(80).default("America/Toronto"),
+});
+export type BootstrapInput = z.input<typeof bootstrapInputSchema>;
+export type BootstrapInputParsed = z.output<typeof bootstrapInputSchema>;
 
 export const membershipRoleUpdateSchema = z.object({
   role,

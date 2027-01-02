@@ -184,7 +184,7 @@ async function main() {
   markerTenantId = (await sourcePool.query("select id from tenant order by id limit 1")).rows[0]
     ?.id;
   if (!markerTenantId) {
-    throw new Error("Restore drill requires a seeded database; run pnpm db:reset first.");
+    throw new Error("Restore drill requires a seeded demo database; run pnpm db:reset:demo first.");
   }
   await sourcePool.query(
     `insert into audit_event (id, tenant_id, action, entity, entity_id, after, created_at)

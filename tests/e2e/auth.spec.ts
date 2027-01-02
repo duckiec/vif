@@ -111,13 +111,17 @@ test.describe("auth, tenancy, and RBAC (STEP-005)", () => {
     // Wrong password and unknown email produce the same generic, announced error.
     await signIn(page, fixtures.EMAILS.hostA, "not-the-right-password");
     await expect(
-      page.getByRole("alert").filter({ hasText: "Le courriel ou le mot de passe est incorrect." }),
+      page
+        .getByRole("alert")
+        .filter({ hasText: "Le nom d’utilisateur, le courriel ou le mot de passe est incorrect." }),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
 
     await signIn(page, "ghost@test.vif.example", "not-the-right-password");
     await expect(
-      page.getByRole("alert").filter({ hasText: "Le courriel ou le mot de passe est incorrect." }),
+      page
+        .getByRole("alert")
+        .filter({ hasText: "Le nom d’utilisateur, le courriel ou le mot de passe est incorrect." }),
     ).toBeVisible();
 
     // FR -> EN without a reload: the window marker survives.

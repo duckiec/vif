@@ -44,7 +44,7 @@ interface DbModule {
     context: { db: unknown; pool: TestPool },
     batches?: ReadonlyArray<unknown>,
   ): Promise<unknown>;
-  defaultSeedBatches: ReadonlyArray<unknown>;
+  demoSeedBatches: ReadonlyArray<unknown>;
 }
 
 const API_URL = "http://127.0.0.1:3001";

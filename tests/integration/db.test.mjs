@@ -5,11 +5,14 @@ import {
   createDb,
   createPool,
   defaultSeedBatches,
+  demoSeedBatches,
   FEATURE_FLAG_SEED_KEY,
   loadRootEnv,
   resolveDatabaseConfig,
+  resolveSeedDemoOption,
   runMigrations,
   runSeedBatches,
+  seedBatchesForOptions,
   seedFeatureFlags,
 } from "../../packages/db/dist/index.js";
 
@@ -60,24 +63,24 @@ describe("database migrations, RLS, and seed runner (requires `pnpm dev:infra`)"
   });
 
   it("runs the seed runner idempotently and skips applied batches", async () => {
-    await runSeedBatches(context, defaultSeedBatches);
+    await runSeedBatches(context, demoSeedBatches);
     const before = await snapshotSeedState();
     const keys = before.map((row) => row.seed_key);
     expect(keys).toEqual(
       expect.arrayContaining([BASELINE_SEED_KEY, AUTH_SEED_KEY, FEATURE_FLAG_SEED_KEY]),
     );
 
-    const second = await runSeedBatches(context, defaultSeedBatches);
+    const second = await runSeedBatches(context, demoSeedBatches);
     expect(second).toMatchObject({ applied: 0, skipped: 4, total: 4 });
     expect(second.batches.every((batch) => batch.status === "skipped")).toBe(true);
     expect(await snapshotSeedState()).toEqual(before);
   });
 
   it("re-applies a deleted batch, rejects checksum drift, and never persists credentials", async () => {
-    await runSeedBatches(context, defaultSeedBatches);
+    await runSeedBatches(context, demoSeedBatches);
 
     await pool.query("delete from seed_state where seed_key = $1", [BASELINE_SEED_KEY]);
-    const reapplied = await runSeedBatches(context, defaultSeedBatches);
+    const reapplied = await runSeedBatches(context, demoSeedBatches);
     expect(reapplied).toMatchObject({ applied: 1, skipped: 3, total: 4 });
     expect(reapplied.batches[0]).toMatchObject({
       key: BASELINE_SEED_KEY,
@@ -101,13 +104,13 @@ describe("database migrations, RLS, and seed runner (requires `pnpm dev:infra`)"
     await pool.query("update seed_state set checksum = 'drifted' where seed_key = $1", [
       BASELINE_SEED_KEY,
     ]);
-    await expect(runSeedBatches(context, defaultSeedBatches)).rejects.toThrow(/checksum changed/);
+    await expect(runSeedBatches(context, demoSeedBatches)).rejects.toThrow(/checksum changed/);
     await pool.query("delete from seed_state where seed_key = $1", [BASELINE_SEED_KEY]);
-    await runSeedBatches(context, defaultSeedBatches);
+    await runSeedBatches(context, demoSeedBatches);
   });
 
   it("seeds the Maison Orme feature flags once and keeps venue overrides", async () => {
-    await runSeedBatches(context, defaultSeedBatches);
+    await runSeedBatches(context, demoSeedBatches);
 
     const flags = await pool.query(
       "select key, enabled, rules from feature_flag where tenant_id = 'ten_orme' order by key asc",
@@ -132,5 +135,25 @@ describe("database migrations, RLS, and seed runner (requires `pnpm dev:infra`)"
 
     const rerun = await seedFeatureFlags(pool);
     expect(rerun).toEqual({ inserted: 0, skipped: 5, total: 5 });
+  });
+
+  it("keeps fictional Maison Orme demo data strictly opt-in and never default in production", () => {
+    expect(defaultSeedBatches.map((batch) => batch.key)).toEqual([BASELINE_SEED_KEY]);
+    expect(demoSeedBatches.map((batch) => batch.key)).toEqual([
+      BASELINE_SEED_KEY,
+      AUTH_SEED_KEY,
+      FEATURE_FLAG_SEED_KEY,
+      "maison-orme.dataset",
+    ]);
+    expect(seedBatchesForOptions({ demo: false })).toBe(defaultSeedBatches);
+    expect(seedBatchesForOptions({})).toBe(defaultSeedBatches);
+    expect(seedBatchesForOptions({ demo: true })).toBe(demoSeedBatches);
+
+    expect(resolveSeedDemoOption([], { NODE_ENV: "production" })).toBe(false);
+    expect(resolveSeedDemoOption([], { VIF_SEED_DEMO: "0" })).toBe(false);
+    expect(resolveSeedDemoOption([], { VIF_SEED_DEMO: "false" })).toBe(false);
+    expect(resolveSeedDemoOption(["--demo"], { NODE_ENV: "production" })).toBe(true);
+    expect(resolveSeedDemoOption([], { VIF_SEED_DEMO: "1" })).toBe(true);
+    expect(resolveSeedDemoOption([], { VIF_SEED_DEMO: "true" })).toBe(true);
   });
 });

@@ -9,7 +9,7 @@ import { RealtimeService } from "../../apps/api/dist/realtime/realtime.service.j
 import {
   createDb,
   createPool,
-  defaultSeedBatches,
+  demoSeedBatches,
   loadRootEnv,
   resolveDatabaseConfig,
   runMigrations,
@@ -172,7 +172,7 @@ async function presenceFromRest(baseUrl, token, predicate, timeoutMs = 8_000) {
 
 beforeAll(async () => {
   await runMigrations(appDb);
-  await runSeedBatches({ db: appDb, pool }, defaultSeedBatches);
+  await runSeedBatches({ db: appDb, pool }, demoSeedBatches);
 });
 
 beforeEach(async () => {

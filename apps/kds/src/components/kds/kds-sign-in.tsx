@@ -31,7 +31,7 @@ function loginErrorKey(error: unknown): MessageKey {
 
 export function KdsSignIn({ onSignedIn }: { onSignedIn: (session: KdsSession) => void }) {
   const { t } = useKdsI18n();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
@@ -44,7 +44,7 @@ export function KdsSignIn({ onSignedIn }: { onSignedIn: (session: KdsSession) =>
     setSubmitting(true);
     setErrorKey(null);
     try {
-      const session = await signInKds(email.trim(), password);
+      const session = await signInKds(identifier.trim(), password);
       setPassword("");
       onSignedIn(session);
     } catch (error) {
@@ -97,15 +97,15 @@ export function KdsSignIn({ onSignedIn }: { onSignedIn: (session: KdsSession) =>
           ) : null}
 
           <Input
-            label={t("auth.emailLabel")}
-            type="email"
+            label={t("auth.identifierLabel")}
+            type="text"
             inputSize="xl"
-            value={email}
+            value={identifier}
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder={t("auth.emailPlaceholder")}
-            onChange={(event) => setEmail(event.target.value)}
+            placeholder={t("auth.identifierPlaceholder")}
+            onChange={(event) => setIdentifier(event.target.value)}
           />
           <Input
             label={t("auth.passwordLabel")}
@@ -122,7 +122,7 @@ export function KdsSignIn({ onSignedIn }: { onSignedIn: (session: KdsSession) =>
             size="xl"
             fullWidth
             loading={submitting}
-            disabled={submitting || email.trim().length === 0 || password.length === 0}
+            disabled={submitting || identifier.trim().length === 0 || password.length === 0}
           >
             {submitting ? t("auth.signingIn") : t("auth.signIn")}
           </Button>

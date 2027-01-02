@@ -14,7 +14,8 @@ interface StaffRow {
   membership_id: string;
   user_id: string;
   name: string;
-  email: string;
+  email: string | null;
+  username: string | null;
   role: Role;
   venue_id: string | null;
   venue_name: string | null;
@@ -26,7 +27,8 @@ export interface StaffMember {
   membershipId: string;
   userId: string;
   name: string;
-  email: string;
+  email: string | null;
+  username: string | null;
   role: Role;
   venueId: string | null;
   venueName: string | null;
@@ -36,7 +38,8 @@ export interface StaffMember {
 
 export interface CreatedInvite {
   id: string;
-  email: string;
+  email: string | null;
+  username: string | null;
   name: string;
   role: Role;
   venueId: string | null;
@@ -51,6 +54,7 @@ function toStaffMember(row: StaffRow): StaffMember {
     userId: row.user_id,
     name: row.name,
     email: row.email,
+    username: row.username,
     role: row.role,
     venueId: row.venue_id,
     venueName: row.venue_name,
@@ -60,7 +64,7 @@ function toStaffMember(row: StaffRow): StaffMember {
 }
 
 const STAFF_SELECT = `
-  select m.id as membership_id, m.user_id, u.name, u.email, m.role, m.venue_id,
+  select m.id as membership_id, m.user_id, u.name, u.email, u.username, m.role, m.venue_id,
          v.name as venue_name, m.created_at, m.updated_at
   from membership m
   join app_user u on u.id = m.user_id
@@ -107,41 +111,49 @@ export class StaffService {
     const inviteId = `inv_${randomUUID()}`;
     const expiresAt = new Date(Date.now() + this.config.auth.inviteTtlHours * 60 * 60 * 1000);
     const venueId = input.venueId ?? null;
+    const email = input.email ?? null;
+    const username = input.username ?? null;
 
     await this.database.withAppContext({ tenantId }, async (client) => {
       const existingMember = await client.query<{ id: string }>(
         `select m.id from membership m
          join app_user u on u.id = m.user_id
-         where m.tenant_id = $1 and u.email = $2
+         where m.tenant_id = $1
+           and ((u.email is not null and u.email = $2)
+             or (u.username is not null and u.username = $3))
          limit 1`,
-        [tenantId, input.email],
+        [tenantId, email, username],
       );
       if (existingMember.rows.length > 0) {
         throw new ProblemException("conflict", {
-          detail: "This email already belongs to a staff member.",
+          detail: "This email or username already belongs to a staff member.",
         });
       }
 
       const pending = await client.query<{ id: string }>(
         `select id from invite
-         where tenant_id = $1 and email = $2 and accepted_at is null and expires_at > now()
+         where tenant_id = $1 and accepted_at is null and expires_at > now()
+           and ((email is not null and email = $2)
+             or (username is not null and username = $3))
          limit 1`,
-        [tenantId, input.email],
+        [tenantId, email, username],
       );
       if (pending.rows.length > 0) {
         throw new ProblemException("conflict", {
-          detail: "An active invitation already exists for this email.",
+          detail: "An active invitation already exists for this email or username.",
         });
       }
 
       await client.query(
-        `insert into invite (id, tenant_id, venue_id, email, name, role, token_hash, invited_by, expires_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        `insert into invite
+           (id, tenant_id, venue_id, email, username, name, role, token_hash, invited_by, expires_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
           inviteId,
           tenantId,
           venueId,
-          input.email,
+          email,
+          username,
           input.name,
           input.role,
           hash,
@@ -157,14 +169,15 @@ export class StaffService {
         action: "staff.invited",
         entity: "invite",
         entityId: inviteId,
-        after: { email: input.email, name: input.name, role: input.role, venueId },
+        after: { email, username, name: input.name, role: input.role, venueId },
         meta,
       });
     });
 
     return {
       id: inviteId,
-      email: input.email,
+      email,
+      username,
       name: input.name,
       role: input.role,
       venueId,

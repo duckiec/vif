@@ -27,7 +27,7 @@ interface StaffManagerProps {
 }
 
 interface CreatedInvite {
-  email: string;
+  label: string;
   url: string;
 }
 
@@ -75,6 +75,7 @@ export function StaffManager({
   const [staff, setStaff] = useState<StaffMember[]>(initialStaff);
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteUsername, setInviteUsername] = useState("");
   const [inviteRole, setInviteRole] = useState<string>("host");
   const [inviteVenue, setInviteVenue] = useState<string>(allVenuesValue);
   const [invitePending, setInvitePending] = useState(false);
@@ -97,13 +98,24 @@ export function StaffManager({
     setInviteError(undefined);
     setCreatedInvite(null);
     setCopied(false);
+    const email = inviteEmail.trim();
+    const username = inviteUsername.trim();
+    if (!email && !username) {
+      setInviteError(t("inviteIdentityRequired"));
+      return;
+    }
     setInvitePending(true);
     try {
       const payload: Record<string, string> = {
         name: inviteName.trim(),
-        email: inviteEmail.trim(),
         role: inviteRole,
       };
+      if (email) {
+        payload.email = email;
+      }
+      if (username) {
+        payload.username = username;
+      }
       if (inviteVenue !== allVenuesValue) {
         payload.venueId = inviteVenue;
       }
@@ -113,15 +125,21 @@ export function StaffManager({
         body: JSON.stringify(payload),
       });
       const data = (await response.json().catch(() => null)) as
-        | ({ invitePath?: string } & ProblemBody)
+        | ({
+            invitePath?: string;
+            email?: string | null;
+            username?: string | null;
+          } & ProblemBody)
         | null;
       if (response.ok && data?.invitePath) {
+        const label = data.email ?? (data.username ? `@${data.username}` : inviteName.trim());
         setCreatedInvite({
-          email: inviteEmail.trim(),
+          label,
           url: `${window.location.origin}${data.invitePath}`,
         });
         setInviteName("");
         setInviteEmail("");
+        setInviteUsername("");
         return;
       }
       if (response.status === 403 && data?.code === "forbidden") {
@@ -207,12 +225,23 @@ export function StaffManager({
               onChange={(event) => setInviteName(event.target.value)}
             />
             <Input
+              label={t("inviteUsername")}
+              placeholder={t("inviteUsernamePlaceholder")}
+              hint={t("inviteOptional")}
+              name="inviteUsername"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={inviteUsername}
+              onChange={(event) => setInviteUsername(event.target.value)}
+            />
+            <Input
               label={t("inviteEmail")}
               placeholder={t("inviteEmailPlaceholder")}
+              hint={t("inviteOptional")}
               type="email"
               name="inviteEmail"
               autoComplete="off"
-              required
               value={inviteEmail}
               onChange={(event) => setInviteEmail(event.target.value)}
             />
@@ -232,6 +261,7 @@ export function StaffManager({
               ]}
             />
           </div>
+          <p className="text-sm text-ink-2">{t("inviteIdentityHint")}</p>
           <div className="flex justify-end">
             <Button
               type="submit"
@@ -249,6 +279,7 @@ export function StaffManager({
         {createdInvite ? (
           <div className="flex flex-col gap-3 rounded-md border border-line bg-surface-sunken p-4">
             <Feedback tone="success" message={t("inviteCreated")} />
+            <p className="text-sm font-medium text-ink">{createdInvite.label}</p>
             <Input
               label={t("inviteLinkLabel")}
               readOnly
@@ -293,7 +324,12 @@ export function StaffManager({
                         <Badge variant="tag">{t("youBadge")}</Badge>
                       ) : null}
                     </p>
-                    <p className="text-sm break-all text-ink-2">{member.email}</p>
+                    {member.username ? (
+                      <p className="text-sm break-all text-ink-2">{`@${member.username}`}</p>
+                    ) : null}
+                    {member.email ? (
+                      <p className="text-sm break-all text-ink-2">{member.email}</p>
+                    ) : null}
                     <p className="text-xs text-ink-2">{member.venueName ?? t("allVenues")}</p>
                   </div>
                   <div className="w-full sm:w-52">

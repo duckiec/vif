@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createDb,
   createPool,
-  defaultSeedBatches,
+  demoSeedBatches,
   loadRootEnv,
   localDateTime,
   resolveDatabaseConfig,
@@ -30,7 +30,7 @@ async function count(sql, params = []) {
 
 beforeAll(async () => {
   await runMigrations(db);
-  await runSeedBatches(context, defaultSeedBatches);
+  await runSeedBatches(context, demoSeedBatches);
 });
 
 afterAll(async () => {

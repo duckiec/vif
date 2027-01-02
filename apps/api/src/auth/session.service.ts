@@ -28,7 +28,8 @@ export const REALTIME_TICKET_TTL_SECONDS = 120;
 
 export interface SessionUser {
   id: string;
-  email: string;
+  email: string | null;
+  username: string | null;
   name: string;
   locale: SupportedLocale;
   mfaEnabled: boolean;
@@ -190,6 +191,7 @@ export class SessionService {
       tenantId,
       sessionId,
       email: user.email,
+      username: user.username,
       name: user.name,
       locale: user.locale,
       mfaEnabled: user.mfaEnabled,
@@ -279,11 +281,12 @@ export class SessionService {
 
         const userResult = await client.query<{
           id: string;
-          email: string;
+          email: string | null;
+          username: string | null;
           name: string;
           locale: SupportedLocale;
           mfa_enabled: boolean;
-        }>(`select id, email, name, locale, mfa_enabled from app_user where id = $1`, [
+        }>(`select id, email, username, name, locale, mfa_enabled from app_user where id = $1`, [
           payload.sub,
         ]);
         const user = userResult.rows[0];
@@ -301,6 +304,7 @@ export class SessionService {
           tenantId: payload.tid,
           sessionId: payload.sid,
           email: user.email,
+          username: user.username,
           name: user.name,
           locale: user.locale,
           mfaEnabled: user.mfa_enabled,

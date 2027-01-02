@@ -5,7 +5,7 @@ import { RealtimeService } from "../apps/api/dist/realtime/realtime.service.js";
 import {
   createDb,
   createPool,
-  defaultSeedBatches,
+  demoSeedBatches,
   loadRootEnv,
   resolveDatabaseConfig,
   runMigrations,
@@ -79,7 +79,7 @@ function fail(message) {
 
 async function main() {
   await runMigrations(db);
-  await runSeedBatches({ db, pool }, defaultSeedBatches);
+  await runSeedBatches({ db, pool }, demoSeedBatches);
   await installFixtures(pool);
 
   app = await createApp();

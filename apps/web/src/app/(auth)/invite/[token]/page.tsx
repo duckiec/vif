@@ -6,7 +6,8 @@ import { InviteForm } from "@/components/auth/invite-form";
 import { apiRequest } from "@/lib/api";
 
 interface InvitePreviewResponse {
-  email: string;
+  email: string | null;
+  username: string | null;
   name: string;
   role: string;
   venueName: string | null;

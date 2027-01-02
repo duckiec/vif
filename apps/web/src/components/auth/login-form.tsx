@@ -43,8 +43,9 @@ function ErrorBanner({ message }: { message: string }) {
 }
 
 /**
- * Staff sign-in flow (DESIGN.md 9.1): email + password, TOTP challenge when
- * MFA is enabled, then a venue picker when the actor can open several venues.
+ * Staff sign-in flow (DESIGN.md 9.1): username or email + password, TOTP
+ * challenge when MFA is enabled, then a venue picker when the actor can open
+ * several venues.
  */
 export function LoginForm() {
   const tAuth = useTranslations("auth");
@@ -52,7 +53,7 @@ export function LoginForm() {
   const router = useRouter();
 
   const [step, setStep] = useState<Step>("credentials");
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [challengeToken, setChallengeToken] = useState("");
   const [code, setCode] = useState("");
@@ -92,10 +93,14 @@ export function LoginForm() {
     setError(undefined);
     setPending(true);
     try {
+      const trimmed = identifier.trim();
+      const credentials = trimmed.includes("@")
+        ? { email: trimmed, password }
+        : { username: trimmed, password };
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(credentials),
       });
       const data = (await response.json().catch(() => null)) as AuthSuccess | null;
       if (!response.ok || !data) {
@@ -191,15 +196,16 @@ export function LoginForm() {
           {error ? <ErrorBanner message={error} /> : null}
 
           <Input
-            label={tAuth("emailLabel")}
-            placeholder={tAuth("emailPlaceholder")}
-            type="email"
-            name="email"
+            label={tAuth("identifierLabel")}
+            placeholder={tAuth("identifierPlaceholder")}
+            type="text"
+            name="identifier"
             autoComplete="username"
-            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
             required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
             aria-invalid={error ? true : undefined}
           />
           <Input

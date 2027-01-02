@@ -83,6 +83,11 @@
 | AT-AUTH-13 | Request with 1,000 req/min burst | Rate limit                              | 429 with `Retry-After`; public booking more restrictive                | P     |
 | AT-AUTH-14 | Password storage                 | Inspect DB                              | Argon2id hash only; no plaintext in logs                               | I     |
 | AT-AUTH-15 | Integration credentials at rest  | Inspect DB                              | Ciphertext only; never returned by API                                 | I     |
+| AT-AUTH-16 | Fresh DB, no SMTP configured     | `pnpm bootstrap`                        | First tenant/venue/owner created; one-time credentials printed; demo seed absent | I     |
+| AT-AUTH-17 | Account with username, no email  | Login by username or email              | Username-first login works; email nullable; legacy email login/migration compatible | I     |
+| AT-AUTH-18 | Staff invite without email       | Create/copy `/invite/<token>`; accept   | Copyable link works with no email sent; username invite creates account and login works | I     |
+| AT-AUTH-19 | Locked owner / lost MFA          | `pnpm admin reset-password`             | Password reset; lockout cleared; sessions revoked; optional MFA reset; audited | I     |
+| AT-AUTH-20 | Default seed or production seed  | `pnpm db:seed` / `pnpm db:reset`        | Only safe baseline runs; Maison Orme demo data requires explicit `--demo`/`VIF_SEED_DEMO` | I     |
 
 **Security tests (`AT-SEC-01…10`)** — OWASP API Top 10: broken object-level authorization on every `/v1/venues/{venueId}/...` route; mass assignment blocked by Zod whitelists; injection attempts on search/notes (parameterized queries); SSRF on integration URLs; webhook signature verification; CSP/CORS checks; secrets scan; dependency audit no high/critical; audit log append-only (no UPDATE/DELETE grant); PII absent from logs.
 

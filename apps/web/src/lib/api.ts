@@ -4,7 +4,8 @@ export interface StaffMember {
   membershipId: string;
   userId: string;
   name: string;
-  email: string;
+  email: string | null;
+  username: string | null;
   role: string;
   venueId: string | null;
   venueName: string | null;
@@ -15,7 +16,8 @@ export interface StaffMember {
 export interface MeResponse {
   user: {
     id: string;
-    email: string;
+    email: string | null;
+    username: string | null;
     name: string;
     locale: string;
     mfaEnabled: boolean;

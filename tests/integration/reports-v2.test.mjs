@@ -4,7 +4,7 @@ import { createApp, loadRootEnv } from "../../apps/api/dist/index.js";
 import {
   createDb,
   createPool,
-  defaultSeedBatches,
+  demoSeedBatches,
   resolveDatabaseConfig,
   runMigrations,
   runSeedBatches,
@@ -87,7 +87,7 @@ async function createUser(id, email, tenantId, venueId, role) {
 
 beforeAll(async () => {
   await runMigrations(appDb);
-  await runSeedBatches({ db: appDb, pool }, defaultSeedBatches);
+  await runSeedBatches({ db: appDb, pool }, demoSeedBatches);
   app = await createApp();
   await app.init();
   await app.getHttpAdapter().getInstance().ready();

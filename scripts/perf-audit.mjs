@@ -12,7 +12,7 @@ import { createApp } from "../apps/api/dist/index.js";
 import {
   createDb,
   createPool,
-  defaultSeedBatches,
+  demoSeedBatches,
   loadRootEnv,
   resolveDatabaseConfig,
   runMigrations,
@@ -756,7 +756,7 @@ async function main() {
   pool = createPool(resolveDatabaseConfig());
   db = createDb(pool);
   await runMigrations(db);
-  await runSeedBatches({ db, pool }, defaultSeedBatches);
+  await runSeedBatches({ db, pool }, demoSeedBatches);
   await installFixtures(pool);
   await setupOrderingFixture(pool);
   const domain = await import("../packages/domain/dist/index.js");

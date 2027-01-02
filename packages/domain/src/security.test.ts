@@ -193,6 +193,8 @@ describe("security secrets, scan rules, and privileged audit catalog", () => {
     expect(PRIVILEGED_AUDIT_ACTIONS.length).toBeGreaterThanOrEqual(20);
     for (const action of [
       "auth.login",
+      "auth.bootstrap",
+      "auth.password_reset",
       "rbac.denied",
       "staff.role_changed",
       "close.reopened",

@@ -582,7 +582,7 @@ Baseline propagation to servers: 15 min (verbal). Target with Vif: < 2 min acros
 
 ### 9.6 Reset behavior
 
-`pnpm db:seed` is idempotent by natural keys; `pnpm demo:reset` truncates venue-scoped operational tables for the training venue and reseeds today's book + live waitlist + open checks (5 open tables D04, D07, D13, PAT02, B01) so a demo can start mid-service.
+The fictional Maison Orme demo seed is opt-in (`pnpm db:reset:demo` / `pnpm db:seed:demo`; plain `pnpm db:reset`/`pnpm db:seed` apply only the safe baseline). `pnpm db:seed:demo` is idempotent by natural keys; `pnpm db:reset:demo` rebuilds and seeds the demo dataset, including the training venue's book + live waitlist + open checks (5 open tables D04, D07, D13, PAT02, B01) so a demo can start mid-service.
 
 ---
 

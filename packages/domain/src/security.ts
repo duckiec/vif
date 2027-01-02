@@ -358,6 +358,8 @@ export const PRIVILEGED_AUDIT_ACTIONS = [
   "auth.login",
   "auth.logout",
   "auth.mfa_enabled",
+  "auth.bootstrap",
+  "auth.password_reset",
   "staff.invited",
   "staff.invite_accepted",
   "staff.role_changed",

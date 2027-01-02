@@ -82,7 +82,9 @@ async function passwordHashes() {
 
 export async function cleanupFixtures(pool) {
   await pool.query("delete from tenant where id = any($1::text[])", [[TENANT_A, TENANT_B]]);
-  await pool.query("delete from app_user where email like '%@test.vif.example'");
+  await pool.query(
+    "delete from app_user where email like '%@test.vif.example' or username like 'test.%'",
+  );
 }
 
 export async function installFixtures(pool) {

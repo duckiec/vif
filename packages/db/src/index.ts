@@ -1,3 +1,5 @@
+export * from "./admin.js";
+export * from "./bootstrap.js";
 export * from "./client.js";
 export * from "./env.js";
 export * from "./migrate.js";

@@ -207,10 +207,13 @@ export async function fetchKdsSyncStatus(token: string, venueId: string): Promis
   };
 }
 
-export async function signInKds(email: string, password: string): Promise<KdsSession> {
+export async function signInKds(identifier: string, password: string): Promise<KdsSession> {
+  const body = identifier.includes("@")
+    ? { email: identifier, password }
+    : { username: identifier, password };
   const response = await requestJson<unknown>("/v1/auth/login", {
     method: "POST",
-    body: { email, password },
+    body,
   });
   return sessionFromLoginResponse(response);
 }

@@ -4,7 +4,7 @@ import { MenuEventsService } from "../../apps/api/dist/menus/menu-events.service
 import {
   createDb,
   createPool,
-  defaultSeedBatches,
+  demoSeedBatches,
   resolveDatabaseConfig,
   runMigrations,
   runSeedBatches,
@@ -155,7 +155,7 @@ function toTreePayload(tree, categories) {
 
 beforeAll(async () => {
   await runMigrations(appDb);
-  await runSeedBatches({ db: appDb, pool }, defaultSeedBatches);
+  await runSeedBatches({ db: appDb, pool }, demoSeedBatches);
   app = await createApp();
   await app.init();
   await app.getHttpAdapter().getInstance().ready();

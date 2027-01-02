@@ -44,7 +44,7 @@ export function HostSignIn() {
   const { t } = useI18n();
   const { colors } = usePreferences();
   const auth = useAuth();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -59,7 +59,7 @@ export function HostSignIn() {
     setSubmitting(true);
     setErrorKey(null);
     try {
-      await auth.signIn(email.trim(), password);
+      await auth.signIn(identifier.trim(), password);
       setPassword("");
     } catch (error) {
       setErrorKey(mapSignInError(error));
@@ -168,16 +168,15 @@ export function HostSignIn() {
         ) : (
           <>
             <View style={styles.fieldGroup}>
-              <FieldLabel>{t("auth.emailLabel")}</FieldLabel>
+              <FieldLabel>{t("auth.identifierLabel")}</FieldLabel>
               <TextInput
-                accessibilityLabel={t("auth.emailLabel")}
-                value={email}
-                onChangeText={setEmail}
+                accessibilityLabel={t("auth.identifierLabel")}
+                value={identifier}
+                onChangeText={setIdentifier}
                 autoCapitalize="none"
                 autoCorrect={false}
-                keyboardType="email-address"
                 autoComplete="username"
-                placeholder={t("auth.emailPlaceholder")}
+                placeholder={t("auth.identifierPlaceholder")}
                 placeholderTextColor={colors.ink2}
                 style={[
                   styles.input,
@@ -221,7 +220,7 @@ export function HostSignIn() {
               variant="primary"
               size="lg"
               fullWidth
-              disabled={submitting || email.trim().length === 0 || password.length === 0}
+              disabled={submitting || identifier.trim().length === 0 || password.length === 0}
               onPress={() => {
                 void submitCredentials();
               }}

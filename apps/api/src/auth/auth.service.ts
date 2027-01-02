@@ -24,7 +24,8 @@ import { type SessionResponse, SessionService } from "./session.service.js";
 
 interface UserRow {
   id: string;
-  email: string;
+  email: string | null;
+  username: string | null;
   name: string;
   password_hash: string;
   mfa_enabled: boolean;
@@ -38,7 +39,8 @@ interface InviteRow {
   id: string;
   tenant_id: string;
   venue_id: string | null;
-  email: string;
+  email: string | null;
+  username: string | null;
   name: string;
   role: Actor["roles"][number];
   expires_at: Date;
@@ -52,7 +54,8 @@ export type LoginResult =
 export type MfaVerifyResult = { mfaRequired: false } & SessionResponse;
 
 export interface InvitePreview {
-  email: string;
+  email: string | null;
+  username: string | null;
   name: string;
   role: Actor["roles"][number];
   venueName: string | null;
@@ -89,13 +92,20 @@ export class AuthService {
     return this.dummyHash;
   }
 
-  private async findUserByEmail(email: string): Promise<UserRow | null> {
+  private async findUserByLogin(
+    input: Pick<LoginInput, "email" | "username">,
+  ): Promise<UserRow | null> {
+    const column = input.username ? "username" : "email";
+    const value = input.username ?? input.email;
+    if (!value) {
+      return null;
+    }
     return this.database.withAppContext({}, async (client) => {
       const result = await client.query<UserRow>(
-        `select id, email, name, password_hash, mfa_enabled, mfa_secret, locale,
+        `select id, email, username, name, password_hash, mfa_enabled, mfa_secret, locale,
                 failed_login_attempts, locked_until
-         from app_user where email = $1 limit 1`,
-        [email],
+         from app_user where ${column} = $1 limit 1`,
+        [value],
       );
       return result.rows[0] ?? null;
     });
@@ -104,7 +114,7 @@ export class AuthService {
   private async findUserById(id: string): Promise<UserRow | null> {
     return this.database.withAppContext({}, async (client) => {
       const result = await client.query<UserRow>(
-        `select id, email, name, password_hash, mfa_enabled, mfa_secret, locale,
+        `select id, email, username, name, password_hash, mfa_enabled, mfa_secret, locale,
                 failed_login_attempts, locked_until
          from app_user where id = $1 limit 1`,
         [id],
@@ -121,7 +131,7 @@ export class AuthService {
   }
 
   private invalidCredentials(): ProblemException {
-    return new ProblemException("unauthorized", { detail: "Invalid email or password." });
+    return new ProblemException("unauthorized", { detail: "Invalid credentials." });
   }
 
   private checkUnknownLock(key: string, now: number): number | null {
@@ -153,13 +163,13 @@ export class AuthService {
   /** Password login. MFA-enabled accounts receive a short-lived challenge, never a session. */
   async login(input: LoginInput, meta: RequestMeta): Promise<LoginResult> {
     const now = Date.now();
-    const user = await this.findUserByEmail(input.email);
+    const user = await this.findUserByLogin(input);
 
     if (!user) {
-      // Equalize timing with a real Argon2id verification so unknown emails are
-      // indistinguishable from wrong passwords (no account enumeration).
+      // Equalize timing with a real Argon2id verification so unknown identifiers
+      // are indistinguishable from wrong passwords (no account enumeration).
       await verifyPassword(await this.dummyPasswordHash, input.password);
-      const key = tokenHash(input.email);
+      const key = tokenHash(input.username ? `username:${input.username}` : `email:${input.email}`);
       const remaining = this.checkUnknownLock(key, now);
       if (remaining !== null) {
         throw this.lockedProblem(remaining);
@@ -247,6 +257,7 @@ export class AuthService {
         {
           id: user.id,
           email: user.email,
+          username: user.username,
           name: user.name,
           locale: user.locale,
           mfaEnabled: false,
@@ -310,6 +321,7 @@ export class AuthService {
         {
           id: user.id,
           email: user.email,
+          username: user.username,
           name: user.name,
           locale: user.locale,
           mfaEnabled: true,
@@ -338,7 +350,10 @@ export class AuthService {
         );
       },
     );
-    return { secret, uri: totpUri({ secret, accountName: actor.email }) };
+    return {
+      secret,
+      uri: totpUri({ secret, accountName: actor.email ?? actor.username ?? actor.userId }),
+    };
   }
 
   async enableMfa(actor: Actor, code: string, meta: RequestMeta): Promise<{ mfaEnabled: true }> {
@@ -389,7 +404,7 @@ export class AuthService {
     const hash = tokenHash(token);
     return this.database.withAppContext({ inviteTokenHash: hash }, async (client) => {
       const result = await client.query<InviteRow>(
-        `select id, tenant_id, venue_id, email, name, role, expires_at, accepted_at
+        `select id, tenant_id, venue_id, email, username, name, role, expires_at, accepted_at
          from invite where token_hash = $1`,
         [hash],
       );
@@ -425,6 +440,7 @@ export class AuthService {
 
       return {
         email: invite.email,
+        username: invite.username,
         name: invite.name,
         role: invite.role,
         venueName,
@@ -445,7 +461,7 @@ export class AuthService {
     // used to burn CPU on Argon2id.
     await this.database.withAppContext({ inviteTokenHash: hash }, async (client) => {
       const result = await client.query<InviteRow>(
-        `select id, tenant_id, venue_id, email, name, role, expires_at, accepted_at
+        `select id, tenant_id, venue_id, email, username, name, role, expires_at, accepted_at
          from invite where token_hash = $1`,
         [hash],
       );
@@ -467,7 +483,7 @@ export class AuthService {
 
     return this.database.withAppContext({ inviteTokenHash: hash }, async (client) => {
       const initial = await client.query<InviteRow>(
-        `select id, tenant_id, venue_id, email, name, role, expires_at, accepted_at
+        `select id, tenant_id, venue_id, email, username, name, role, expires_at, accepted_at
          from invite where token_hash = $1`,
         [hash],
       );
@@ -477,7 +493,7 @@ export class AuthService {
       }
       await setAppContext(client, { tenantId: found.tenant_id });
       const locked = await client.query<InviteRow>(
-        `select id, tenant_id, venue_id, email, name, role, expires_at, accepted_at
+        `select id, tenant_id, venue_id, email, username, name, role, expires_at, accepted_at
          from invite where id = $1 for update`,
         [found.id],
       );
@@ -493,27 +509,47 @@ export class AuthService {
       if (new Date(invite.expires_at).getTime() <= Date.now()) {
         throw new ProblemException("invite_expired", { detail: "This invitation has expired." });
       }
-      if (invite.email !== input.email) {
+      if (invite.email && invite.email !== input.email) {
         throw new ProblemException("forbidden", {
           detail: "This invitation was issued for a different email address.",
         });
       }
-
-      const existing = await client.query<{ id: string }>(
-        `select id from app_user where email = $1 limit 1`,
-        [invite.email],
-      );
-      if (existing.rows.length > 0) {
-        throw new ProblemException("conflict", {
-          detail: "An account with this email already exists.",
+      if (invite.username && invite.username !== input.username) {
+        throw new ProblemException("forbidden", {
+          detail: "This invitation was issued for a different username.",
         });
+      }
+      const accountEmail = input.email ?? invite.email ?? null;
+      const accountUsername = input.username ?? invite.username ?? null;
+
+      if (accountEmail) {
+        const existingEmail = await client.query<{ id: string }>(
+          `select id from app_user where email = $1 limit 1`,
+          [accountEmail],
+        );
+        if (existingEmail.rows.length > 0) {
+          throw new ProblemException("conflict", {
+            detail: "An account with this email already exists.",
+          });
+        }
+      }
+      if (accountUsername) {
+        const existingUsername = await client.query<{ id: string }>(
+          `select id from app_user where username = $1 limit 1`,
+          [accountUsername],
+        );
+        if (existingUsername.rows.length > 0) {
+          throw new ProblemException("conflict", {
+            detail: "An account with this username already exists.",
+          });
+        }
       }
 
       const userId = `usr_${randomUUID()}`;
       await client.query(
-        `insert into app_user (id, email, name, password_hash, mfa_enabled, locale)
-         values ($1, $2, $3, $4, false, $5)`,
-        [userId, invite.email, input.name, passwordHash, input.locale],
+        `insert into app_user (id, email, username, name, password_hash, mfa_enabled, locale)
+         values ($1, $2, $3, $4, $5, false, $6)`,
+        [userId, accountEmail, accountUsername, input.name, passwordHash, input.locale],
       );
       const membershipId = `mem_${randomUUID()}`;
       await client.query(
@@ -549,7 +585,8 @@ export class AuthService {
         client,
         {
           id: userId,
-          email: invite.email,
+          email: accountEmail,
+          username: accountUsername,
           name: input.name,
           locale: input.locale,
           mfaEnabled: false,

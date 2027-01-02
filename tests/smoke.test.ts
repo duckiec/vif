@@ -9846,3 +9846,203 @@ describe("STEP-042 Runtime configuration and API contracts", () => {
     expect(read("docs/ci-cd.md")).toContain("Runtime configuration and API contracts (STEP-042)");
   });
 });
+
+describe("STEP-043 First-run bootstrap and optional email identity", () => {
+  it("ships bootstrap/recovery CLIs, optional email/username schema, copyable invites, and strict demo opt-in", () => {
+    for (const file of [
+      "packages/db/migrations/0018_auth_bootstrap.sql",
+      "packages/db/src/bootstrap.ts",
+      "packages/db/src/bootstrap-cli.ts",
+      "packages/db/src/admin.ts",
+      "packages/db/src/admin-cli.ts",
+      "tests/integration/bootstrap.test.mjs",
+      "docs/bootstrap.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const rootPkg = JSON.parse(read("package.json"));
+    for (const script of ["bootstrap", "admin", "db:seed:demo", "db:reset:demo"]) {
+      expect(rootPkg.scripts[script], script).toBeTruthy();
+    }
+    expect(rootPkg.scripts.bootstrap).toContain("bootstrap");
+    expect(rootPkg.scripts.admin).toContain("admin");
+    expect(rootPkg.scripts["db:seed:demo"]).toContain("--demo");
+    expect(rootPkg.scripts["db:reset:demo"]).toContain("--demo");
+    const dbPkg = JSON.parse(read("packages/db/package.json"));
+    expect(dbPkg.scripts.bootstrap).toContain("bootstrap-cli.ts");
+    expect(dbPkg.scripts.admin).toContain("admin-cli.ts");
+
+    const migration = read("packages/db/migrations/0018_auth_bootstrap.sql");
+    for (const contract of [
+      'ADD COLUMN "username" text',
+      'ALTER COLUMN "email" DROP NOT NULL',
+      'CREATE UNIQUE INDEX "app_user_username_key"',
+      "app_user_identity_present",
+      "app_user_username_format",
+      "invite_identity_present",
+      "invite_username_format",
+    ]) {
+      expect(migration, contract).toContain(contract);
+    }
+    const journal = read("packages/db/migrations/meta/_journal.json");
+    expect(journal).toContain("0018_auth_bootstrap");
+    const schema = read("packages/db/src/schema.ts");
+    expect(schema).toContain('username: text("username")');
+    expect(schema).toContain('uniqueIndex("app_user_username_key")');
+    expect(schema).toContain('email: text("email"),');
+
+    const domainAuth = read("packages/domain/src/auth.ts");
+    for (const contract of [
+      "usernameSchema",
+      "bootstrapInputSchema",
+      "optionalEmail",
+      "optionalUsername",
+      "Email or username is required.",
+      "normalizeUsername",
+    ]) {
+      expect(domainAuth, contract).toContain(contract);
+    }
+
+    const authService = read("apps/api/src/auth/auth.service.ts");
+    for (const contract of [
+      "findUserByLogin",
+      "accountUsername",
+      "accountEmail",
+      "This invitation was issued for a different username.",
+      'detail: "Invalid credentials."',
+      "actor.email ?? actor.username ?? actor.userId",
+    ]) {
+      expect(authService, contract).toContain(contract);
+    }
+    const authTypes = read("apps/api/src/auth/auth.types.ts");
+    expect(authTypes).toContain("username: string | null");
+    expect(authTypes).toContain("email: string | null");
+    const staffService = read("apps/api/src/auth/staff.service.ts");
+    for (const contract of [
+      "u.username",
+      "const username = input.username ?? null",
+      "This email or username already belongs to a staff member.",
+      "invitePath",
+    ]) {
+      expect(staffService, contract).toContain(contract);
+    }
+
+    const bootstrap = read("packages/db/src/bootstrap.ts");
+    for (const contract of [
+      "bootstrapFirstRun",
+      "generateInitialPassword",
+      "BootstrapError",
+      "already initialized",
+      "auth.bootstrap",
+      "insert into app_user",
+      "passwordGenerated",
+    ]) {
+      expect(bootstrap, contract).toContain(contract);
+    }
+    const bootstrapCli = read("packages/db/src/bootstrap-cli.ts");
+    for (const contract of [
+      "VIF_BOOTSTRAP_TENANT_NAME",
+      "VIF_BOOTSTRAP_USERNAME",
+      "--password",
+      "runMigrations",
+      "One-time credentials",
+    ]) {
+      expect(bootstrapCli, contract).toContain(contract);
+    }
+    const admin = read("packages/db/src/admin.ts");
+    for (const contract of [
+      "resetPassword",
+      "auth.password_reset",
+      "failed_login_attempts = 0",
+      "locked_until = null",
+      "revoked_at = now()",
+      "mfa_enabled = case when $3 then false",
+      "sessionsRevoked",
+    ]) {
+      expect(admin, contract).toContain(contract);
+    }
+    const adminCli = read("packages/db/src/admin-cli.ts");
+    for (const contract of ["reset-password", "--reset-mfa", "VIF_ADMIN_IDENTIFIER"]) {
+      expect(adminCli, contract).toContain(contract);
+    }
+
+    const seed = read("packages/db/src/seed.ts");
+    expect(seed).toContain(
+      "export const defaultSeedBatches: ReadonlyArray<SeedBatch> = [baselineBatch]",
+    );
+    expect(seed).toContain("export const demoSeedBatches: ReadonlyArray<SeedBatch> =");
+    expect(seed).toContain("resolveSeedDemoOption");
+    expect(seed).toContain("VIF_SEED_DEMO");
+    expect(seed).toContain("seedBatchesForOptions");
+    for (const cli of ["packages/db/src/seed-cli.ts", "packages/db/src/reset-cli.ts"]) {
+      const source = read(cli);
+      expect(source, cli).toContain("resolveSeedDemoOption");
+      expect(source, cli).toContain("seedBatchesForOptions");
+      expect(source, cli).toContain("--demo");
+    }
+
+    const webLogin = read("apps/web/src/components/auth/login-form.tsx");
+    for (const contract of ["identifierLabel", 'includes("@")', "username:", "email:"]) {
+      expect(webLogin, contract).toContain(contract);
+    }
+    const inviteForm = read("apps/web/src/components/auth/invite-form.tsx");
+    for (const contract of ["preview.username", "preview.email", "inviteUsernameLabel"]) {
+      expect(inviteForm, contract).toContain(contract);
+    }
+    const staffManager = read("apps/web/src/components/staff/staff-manager.tsx");
+    for (const contract of [
+      "inviteUsername",
+      "inviteIdentityHint",
+      "inviteIdentityRequired",
+      "inviteOptional",
+      "data.username",
+    ]) {
+      expect(staffManager, contract).toContain(contract);
+    }
+    expect(read("apps/kds/src/components/kds/kds-sign-in.tsx")).toContain("auth.identifierLabel");
+    expect(read("apps/tablet/src/components/host/host-sign-in.tsx")).toContain(
+      "auth.identifierLabel",
+    );
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const pair of [
+      ["identifierLabel", "identifierLabel"],
+      ["inviteUsernameLabel", "inviteUsernameLabel"],
+      ["inviteIdentityHint", "inviteIdentityHint"],
+      ["inviteIdentityRequired", "inviteIdentityRequired"],
+    ] as const) {
+      expect(fr).toContain(`${pair[0]}:`);
+      expect(en).toContain(`${pair[1]}:`);
+    }
+
+    const spec = JSON.parse(read("docs/openapi.json"));
+    expect(spec.paths["/v1/auth/login"]).toBeDefined();
+    expect(spec.paths["/v1/auth/invites/accept"]).toBeDefined();
+    expect(spec.paths["/v1/tenants/{tenantId}/invites"]).toBeDefined();
+
+    const doc = read("docs/bootstrap.md");
+    for (const contract of [
+      "pnpm bootstrap",
+      "pnpm admin reset-password",
+      "username",
+      "optional",
+      "copyable",
+      "pnpm db:seed:demo",
+      "pnpm db:reset:demo",
+      "VIF_SEED_DEMO",
+      "never runs automatically in production",
+      "0018_auth_bootstrap.sql",
+    ]) {
+      expect(doc, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/bootstrap.md");
+    expect(read("docs/README.md")).toContain("bootstrap.md");
+    for (const contract of ["AT-AUTH-16", "AT-AUTH-17", "AT-AUTH-18", "AT-AUTH-19", "AT-AUTH-20"]) {
+      expect(read("docs/acceptance-tests.md")).toContain(contract);
+    }
+    expect(read("CHANGELOG.md")).toContain("STEP-043");
+    expect(read("PLAN.md")).toContain("STEP-043");
+    expect(read(".env.example")).toContain("VIF_BOOTSTRAP_USERNAME");
+  });
+});

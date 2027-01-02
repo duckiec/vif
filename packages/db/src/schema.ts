@@ -105,7 +105,9 @@ export const appUser = pgTable(
   "app_user",
   {
     id: text("id").primaryKey(),
-    email: text("email").notNull(),
+    /** Optional email; either email or username must identify the account. */
+    email: text("email"),
+    username: text("username"),
     name: text("name").notNull(),
     passwordHash: text("password_hash").notNull(),
     /** Hashed 6-digit manager approval PIN (never plaintext, never shared passwords). */
@@ -118,7 +120,10 @@ export const appUser = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("app_user_email_key").on(table.email)],
+  (table) => [
+    uniqueIndex("app_user_email_key").on(table.email),
+    uniqueIndex("app_user_username_key").on(table.username),
+  ],
 );
 
 export type AppUser = typeof appUser.$inferSelect;
@@ -163,7 +168,8 @@ export const invite = pgTable(
       .notNull()
       .references(() => tenant.id, { onDelete: "cascade" }),
     venueId: text("venue_id").references(() => venue.id, { onDelete: "cascade" }),
-    email: text("email").notNull(),
+    email: text("email"),
+    username: text("username"),
     name: text("name").notNull(),
     role: text("role").$type<Role>().notNull(),
     tokenHash: text("token_hash").notNull(),
@@ -176,6 +182,7 @@ export const invite = pgTable(
   (table) => [
     uniqueIndex("invite_token_hash_key").on(table.tokenHash),
     index("invite_tenant_id_idx").on(table.tenantId),
+    index("invite_tenant_username_idx").on(table.tenantId, table.username),
   ],
 );
 

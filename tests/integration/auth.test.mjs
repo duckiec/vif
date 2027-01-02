@@ -201,7 +201,7 @@ describe("auth, tenancy, and RBAC (STEP-005, requires `pnpm dev:infra`)", () => 
     for (let attempt = 1; attempt <= 4; attempt += 1) {
       const response = await login(EMAILS.hostA, `wrong-${attempt}-password`);
       expect(response.statusCode).toBe(401);
-      expect(response.json().detail).toBe("Invalid email or password.");
+      expect(response.json().detail).toBe("Invalid credentials.");
       expect(response.json().detail).toBe(unknownFirst.json().detail);
     }
 
@@ -513,6 +513,120 @@ describe("auth, tenancy, and RBAC (STEP-005, requires `pnpm dev:infra`)", () => 
       "late@test.vif.example",
     ]);
     expect(user.rows).toHaveLength(0);
+  });
+
+  it("AT-AUTH-09c username-only copyable invites work without email and username-first login works", async () => {
+    const ownerToken = await tokenFor(EMAILS.ownerA, PASSWORDS.ownerA);
+    const missingIdentity = await call("POST", `/v1/tenants/${TENANT_A}/invites`, {
+      token: ownerToken,
+      payload: { name: "Sans Identifiant", role: "host" },
+    });
+    expect(missingIdentity.statusCode).toBe(422);
+
+    const inviteResponse = await call("POST", `/v1/tenants/${TENANT_A}/invites`, {
+      token: ownerToken,
+      payload: {
+        username: "Test.Username.Host",
+        name: "Hôte Sans Courriel",
+        role: "server",
+        venueId: VENUE_A1,
+      },
+    });
+    expect(inviteResponse.statusCode, inviteResponse.body).toBe(201);
+    const invite = inviteResponse.json();
+    expect(invite).toMatchObject({
+      email: null,
+      username: "test.username.host",
+      role: "server",
+    });
+    expect(invite.invitePath).toBe(`/invite/${invite.token}`);
+
+    const preview = await call("GET", `/v1/auth/invites/${invite.token}`);
+    expect(preview.statusCode, preview.body).toBe(200);
+    expect(preview.json()).toMatchObject({
+      email: null,
+      username: "test.username.host",
+      role: "server",
+      tenantName: "Test Tenant A",
+    });
+
+    const missing = await call("POST", "/v1/auth/invites/accept", {
+      payload: {
+        token: invite.token,
+        name: "Hôte Sans Courriel",
+        password: "Username-Host-2026!",
+        locale: "fr-CA",
+      },
+    });
+    expect(missing.statusCode).toBe(422);
+
+    const mismatch = await call("POST", "/v1/auth/invites/accept", {
+      payload: {
+        token: invite.token,
+        username: "test.wrong.host",
+        name: "Hôte Sans Courriel",
+        password: "Username-Host-2026!",
+        locale: "fr-CA",
+      },
+    });
+    expect(mismatch.statusCode).toBe(403);
+
+    const accepted = await call("POST", "/v1/auth/invites/accept", {
+      payload: {
+        token: invite.token,
+        username: "Test.Username.Host",
+        name: "Hôte Sans Courriel",
+        password: "Username-Host-2026!",
+        locale: "fr-CA",
+      },
+    });
+    expect(accepted.statusCode, accepted.body).toBe(200);
+    const session = accepted.json();
+    expect(session.user).toMatchObject({
+      email: null,
+      username: "test.username.host",
+      name: "Hôte Sans Courriel",
+    });
+    expect(session.roles).toEqual(["server"]);
+    expect(session.venues.map((venue) => venue.id)).toEqual([VENUE_A1]);
+    expect(extractCookie(accepted)).toContain("HttpOnly");
+
+    const loginResponse = await call("POST", "/v1/auth/login", {
+      payload: { username: "Test.Username.Host", password: "Username-Host-2026!" },
+    });
+    expect(loginResponse.statusCode, loginResponse.body).toBe(200);
+    expect(loginResponse.json().user).toMatchObject({
+      email: null,
+      username: "test.username.host",
+    });
+    const meResponse = await call("GET", "/v1/me", {
+      token: loginResponse.json().token,
+    });
+    expect(meResponse.statusCode, meResponse.body).toBe(200);
+    expect(meResponse.json().user).toMatchObject({
+      email: null,
+      username: "test.username.host",
+    });
+  });
+
+  it("AT-AUTH-01b existing email accounts can also sign in by an assigned username", async () => {
+    await pool.query("update app_user set username = 'test.owner.a' where id = $1", [
+      USER_IDS.ownerA,
+    ]);
+    const byUsername = await call("POST", "/v1/auth/login", {
+      payload: { username: "Test.Owner.A", password: PASSWORDS.ownerA },
+    });
+    expect(byUsername.statusCode, byUsername.body).toBe(200);
+    expect(byUsername.json().user).toMatchObject({
+      email: EMAILS.ownerA,
+      username: "test.owner.a",
+    });
+    const byEmail = await login(EMAILS.ownerA, PASSWORDS.ownerA);
+    expect(byEmail.statusCode, byEmail.body).toBe(200);
+    expect(byEmail.json().user).toMatchObject({
+      email: EMAILS.ownerA,
+      username: "test.owner.a",
+    });
   });
 
   it("AT-AUTH-10 managers cannot grant owner or modify owners; denials are audited and role changes take effect next request", async () => {

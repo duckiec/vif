@@ -28,7 +28,8 @@ export interface Actor {
   userId: string;
   tenantId: string;
   sessionId: string;
-  email: string;
+  email: string | null;
+  username: string | null;
   name: string;
   locale: SupportedLocale;
   mfaEnabled: boolean;
@@ -52,7 +53,8 @@ export function permissionsForRoles(roles: ReadonlyArray<Role>): PermissionActio
 export interface MeResponse {
   user: {
     id: string;
-    email: string;
+    email: string | null;
+    username: string | null;
     name: string;
     locale: SupportedLocale;
     mfaEnabled: boolean;
@@ -75,6 +77,7 @@ export function toMe(actor: Actor): MeResponse {
     user: {
       id: actor.userId,
       email: actor.email,
+      username: actor.username,
       name: actor.name,
       locale: actor.locale,
       mfaEnabled: actor.mfaEnabled,

@@ -125,12 +125,15 @@ async function requestJson<T>(path: string, options: RequestOptions = {}): Promi
 }
 
 export async function loginHost(
-  email: string,
+  identifier: string,
   password: string,
 ): Promise<HostLoginSession | HostMfaChallenge> {
+  const body = identifier.includes("@")
+    ? { email: identifier, password }
+    : { username: identifier, password };
   return requestJson<HostLoginSession | HostMfaChallenge>("/v1/auth/login", {
     method: "POST",
-    body: { email, password },
+    body,
   });
 }
 

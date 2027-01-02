@@ -41,7 +41,7 @@ export interface AuthContextValue {
   status: AuthStatus;
   session: HostAuthSession | null;
   challengeToken: string | null;
-  signIn: (email: string, password: string) => Promise<{ mfaRequired: boolean }>;
+  signIn: (identifier: string, password: string) => Promise<{ mfaRequired: boolean }>;
   verifyMfa: (code: string) => Promise<void>;
   cancelMfa: () => void;
   signOut: () => Promise<void>;
@@ -127,8 +127,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(
-    async (email: string, password: string): Promise<{ mfaRequired: boolean }> => {
-      const result: HostLoginSession | HostMfaChallenge = await loginHost(email, password);
+    async (identifier: string, password: string): Promise<{ mfaRequired: boolean }> => {
+      const result: HostLoginSession | HostMfaChallenge = await loginHost(identifier, password);
       if (result.mfaRequired) {
         setChallengeToken(result.challengeToken);
         return { mfaRequired: true };

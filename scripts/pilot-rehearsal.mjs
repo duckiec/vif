@@ -49,7 +49,7 @@ async function main() {
   const venueRows = await pool.query("select id, name from venue where id = $1", [VENUE_ID]);
   if (venueRows.rowCount === 0) {
     throw new Error(
-      `Seeded venue ${VENUE_ID} not found. Run pnpm db:reset (or db:migrate + db:seed) first.`,
+      `Seeded venue ${VENUE_ID} not found. Run pnpm db:reset:demo (or db:migrate + db:seed:demo) first.`,
     );
   }
 

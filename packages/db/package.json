@@ -20,6 +20,8 @@
     "migrate": "tsx src/migrate-cli.ts",
     "seed": "tsx src/seed-cli.ts",
     "reset": "tsx src/reset-cli.ts",
+    "bootstrap": "tsx src/bootstrap-cli.ts",
+    "admin": "tsx src/admin-cli.ts",
     "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\""
   },
   "dependencies": {

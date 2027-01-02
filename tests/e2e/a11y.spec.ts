@@ -45,7 +45,7 @@ interface DbModule {
     context: { db: unknown; pool: TestPool },
     batches?: ReadonlyArray<unknown>,
   ): Promise<unknown>;
-  defaultSeedBatches: ReadonlyArray<unknown>;
+  demoSeedBatches: ReadonlyArray<unknown>;
 }
 
 const MANAGE_TOKEN = "a11y-manage-token";
@@ -291,7 +291,7 @@ test.describe("accessibility and performance (STEP-031)", () => {
     pool = dbModule.createPool(dbModule.resolveDatabaseConfig());
     const db = dbModule.createDb(pool);
     await dbModule.runMigrations(db);
-    await dbModule.runSeedBatches({ db, pool }, dbModule.defaultSeedBatches);
+    await dbModule.runSeedBatches({ db, pool }, dbModule.demoSeedBatches);
     const domain = (await loadDist("packages/domain/dist/index.js")) as unknown as {
       hashPassword(password: string): Promise<string>;
     };
