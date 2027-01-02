@@ -1,6 +1,6 @@
 {
   "name": "@vif/ui",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "sideEffects": false,
   "description": "Web design system components from DESIGN.md (Service Clair).",

@@ -200,6 +200,7 @@ export function buildInitEnvironment({
   let apiUrl;
   let kdsUrl;
   let siteAddress;
+  let kdsSiteAddress;
   let productionMode;
   let webPort;
   let kdsPort;
@@ -227,9 +228,16 @@ export function buildInitEnvironment({
         flags.kdsUrl ?? processEnv.VIF_PUBLIC_KDS_URL,
         "VIF_PUBLIC_KDS_URL",
         true,
-      ) ?? webUrl;
+      ) ?? `https://kds.${domain}`;
     siteAddress = String(flags.siteAddress ?? processEnv.VIF_SITE_ADDRESS ?? domain).trim();
-    webPort = parsePortFlag(flags.webPort ?? processEnv.VIF_WEB_PORT, "VIF_WEB_PORT", 443);
+    kdsSiteAddress = String(
+      flags.kdsSiteAddress ?? processEnv.VIF_KDS_SITE_ADDRESS ?? new URL(kdsUrl).hostname,
+    ).trim();
+    webPort = parsePortFlag(
+      flags.webPort ?? processEnv.VIF_HTTP_PORT ?? processEnv.VIF_WEB_PORT,
+      "VIF_HTTP_PORT",
+      443,
+    );
     kdsPort = parsePortFlag(flags.kdsPort ?? processEnv.VIF_KDS_PORT, "VIF_KDS_PORT", 443);
     mode = `HTTPS domain (${domain})`;
   } else {
@@ -254,8 +262,8 @@ export function buildInitEnvironment({
       throw new InitError("--host must be a browser-reachable address, not 0.0.0.0 or ::");
     }
     webPort = parsePortFlag(
-      flags.webPort ?? processEnv.VIF_WEB_PORT,
-      "VIF_WEB_PORT",
+      flags.webPort ?? processEnv.VIF_HTTP_PORT ?? processEnv.VIF_WEB_PORT,
+      "VIF_HTTP_PORT",
       DEFAULT_WEB_PORT,
     );
     kdsPort = parsePortFlag(
@@ -283,7 +291,10 @@ export function buildInitEnvironment({
         "VIF_PUBLIC_KDS_URL",
         false,
       ) ?? defaultKds;
-    siteAddress = String(flags.siteAddress ?? processEnv.VIF_SITE_ADDRESS ?? webUrl).trim();
+    siteAddress = String(flags.siteAddress ?? processEnv.VIF_SITE_ADDRESS ?? `:${webPort}`).trim();
+    kdsSiteAddress = String(
+      flags.kdsSiteAddress ?? processEnv.VIF_KDS_SITE_ADDRESS ?? `:${kdsPort}`,
+    ).trim();
   }
 
   const corsRaw = String(flags.corsOrigins ?? processEnv.VIF_CORS_ORIGINS ?? "").trim();
@@ -321,15 +332,17 @@ export function buildInitEnvironment({
     API_HOST: "0.0.0.0",
     API_PORT: "3001",
     VIF_SITE_ADDRESS: siteAddress,
+    VIF_KDS_SITE_ADDRESS: kdsSiteAddress,
     VIF_ACME_EMAIL: String(flags.acmeEmail ?? processEnv.VIF_ACME_EMAIL ?? "").trim(),
     COMPOSE_PROFILES: profiles.join(","),
-    VIF_WEB_PORT: String(webPort),
+    VIF_HTTP_PORT: String(webPort),
     VIF_KDS_PORT: String(kdsPort),
     VIF_HUB_PORT: String(hubPort),
     VIF_PUBLIC_WEB_URL: webUrl,
     VIF_PUBLIC_API_URL: apiUrl,
     VIF_PUBLIC_KDS_URL: kdsUrl,
     VIF_CORS_ORIGINS: corsRaw,
+    VIF_ALLOW_INSECURE_HTTP: productionMode ? "false" : "true",
     VIF_TRUST_PROXY: "true",
     VIF_COOKIE_NAME: "vif_session",
     VIF_COOKIE_DOMAIN: cookieDomain,
@@ -358,7 +371,7 @@ export function buildInitEnvironment({
     S3_PORT: "9000",
     S3_CONSOLE_PORT: "9001",
     S3_REGION: "us-east-1",
-    S3_BUCKET: "vif",
+    S3_BUCKET: "vif-selfhost",
     S3_ENDPOINT: "http://minio:9000",
     S3_CONSOLE_URL: "http://localhost:9001",
     S3_ACCESS_KEY: s3AccessKey,
@@ -373,7 +386,7 @@ export function buildInitEnvironment({
     SMTP_FROM_EMAIL: "no-reply@vif.local",
     HUB_HOST: "0.0.0.0",
     HUB_PORT: String(hubPort),
-    HUB_DATA_DIR: "/data",
+    HUB_DATA_DIR: "/data/hub",
     HUB_VENUE_ID: "ven_default",
     HUB_VENUE_NAME: "Main Venue",
     HUB_INSTANCE_NAME: "Vif Hub",
@@ -434,15 +447,17 @@ const TEMPLATE_SECTIONS = [
     "# Caddy / public URLs (origins only; no paths, queries, or credentials)",
     [
       "VIF_SITE_ADDRESS",
+      "VIF_KDS_SITE_ADDRESS",
       "VIF_ACME_EMAIL",
       "COMPOSE_PROFILES",
-      "VIF_WEB_PORT",
+      "VIF_HTTP_PORT",
       "VIF_KDS_PORT",
       "VIF_HUB_PORT",
       "VIF_PUBLIC_WEB_URL",
       "VIF_PUBLIC_API_URL",
       "VIF_PUBLIC_KDS_URL",
       "VIF_CORS_ORIGINS",
+      "VIF_ALLOW_INSECURE_HTTP",
       "VIF_TRUST_PROXY",
       "VIF_COOKIE_NAME",
       "VIF_COOKIE_DOMAIN",
@@ -660,7 +675,7 @@ export async function runInit({
       "-T",
       "api",
       "node",
-      "packages/db/dist/bootstrap-cli.js",
+      "node_modules/@vif/db/dist/bootstrap-cli.js",
       "--tenant",
       bootstrapValues.tenantName,
       "--venue",

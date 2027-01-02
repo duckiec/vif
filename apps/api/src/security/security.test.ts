@@ -49,6 +49,14 @@ describe("API CORS configuration", () => {
     expect(
       resolveCorsOrigins({ NODE_ENV: "production", VIF_CORS_ORIGINS: "https://app.vif.test" }),
     ).toEqual(["https://app.vif.test"]);
+    expect(
+      resolveCorsOrigins({
+        NODE_ENV: "production",
+        VIF_ENV: "local",
+        VIF_ALLOW_INSECURE_HTTP: "true",
+        VIF_CORS_ORIGINS: "http://localhost:8080,http://localhost:8082",
+      }),
+    ).toEqual(["http://localhost:8080", "http://localhost:8082"]);
   });
 
   it("allows configured and local-dev origins but rejects unknown origins in production", () => {

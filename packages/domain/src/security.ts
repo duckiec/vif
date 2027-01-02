@@ -203,6 +203,8 @@ export function apiSecurityHeaders(options: SecurityHeaderOptions = {}): Record<
 export interface WebSecurityOptions {
   production?: boolean;
   development?: boolean;
+  /** Explicit self-host/local/LAN opt-in: keep production headers without forcing HTTPS upgrades. */
+  allowInsecureHttp?: boolean;
   apiOrigins?: ReadonlyArray<string | null | undefined>;
   sentryDsn?: string | null | undefined;
 }
@@ -270,7 +272,7 @@ export function buildWebContentSecurityPolicy(options: WebSecurityOptions = {}):
     "worker-src 'self' blob:",
     "manifest-src 'self'",
   ];
-  if (options.production) {
+  if (options.production && !options.allowInsecureHttp) {
     directives.push("upgrade-insecure-requests");
   }
   return directives.join("; ");
@@ -286,7 +288,7 @@ export function webSecurityHeaders(options: WebSecurityOptions = {}): Record<str
     "x-dns-prefetch-control": "off",
     "x-frame-options": "DENY",
   };
-  if (options.production) {
+  if (options.production && !options.allowInsecureHttp) {
     headers["strict-transport-security"] = "max-age=63072000; includeSubDomains";
   }
   return headers;

@@ -10,6 +10,12 @@ import { normalizePublicUrl } from "./env.js";
  * `VIF_CORS_ORIGINS` as comma-separated https origins, or derived from the
  * public web/KDS URLs when the explicit list is empty.
  */
+function allowsInsecureHttp(env: NodeJS.ProcessEnv): boolean {
+  return ["1", "true", "yes", "on"].includes(
+    (env.VIF_ALLOW_INSECURE_HTTP ?? "").trim().toLowerCase(),
+  );
+}
+
 export function resolveCorsOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
   const parsed = parseCorsOrigins(env.VIF_CORS_ORIGINS);
   if (parsed.invalid.length > 0) {
@@ -29,7 +35,7 @@ export function resolveCorsOrigins(env: NodeJS.ProcessEnv = process.env): string
     }
     origins = [...new Set(derived)];
   }
-  if (env.NODE_ENV === "production") {
+  if (env.NODE_ENV === "production" && !allowsInsecureHttp(env)) {
     const insecure = origins.filter((origin) => !origin.startsWith("https://"));
     if (insecure.length > 0) {
       throw new Error(
@@ -46,7 +52,7 @@ export function isAllowedCorsOrigin(
   configuredOrigins?: ReadonlyArray<string>,
 ): boolean {
   return isCorsOriginAllowed(origin, configuredOrigins ?? resolveCorsOrigins(env), {
-    production: env.NODE_ENV === "production",
+    production: env.NODE_ENV === "production" && !allowsInsecureHttp(env),
   });
 }
 
@@ -62,7 +68,9 @@ export function corsHeadersForOrigin(
   const normalized = normalizeCorsOrigin(origin);
   if (
     !normalized ||
-    !isCorsOriginAllowed(normalized, origins, { production: env.NODE_ENV === "production" })
+    !isCorsOriginAllowed(normalized, origins, {
+      production: env.NODE_ENV === "production" && !allowsInsecureHttp(env),
+    })
   ) {
     return {};
   }
@@ -81,7 +89,7 @@ export function corsHeadersForOrigin(
 /** Adds CORS headers to normal and preflight requests before auth runs. */
 export function registerCors(fastify: FastifyInstance, env: NodeJS.ProcessEnv = process.env): void {
   const configuredOrigins = resolveCorsOrigins(env);
-  const production = env.NODE_ENV === "production";
+  const production = env.NODE_ENV === "production" && !allowsInsecureHttp(env);
   fastify.addHook("onRequest", async (request, reply) => {
     const origin = typeof request.headers.origin === "string" ? request.headers.origin : undefined;
     const headers = corsHeadersForOrigin(origin, env, configuredOrigins);

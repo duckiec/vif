@@ -82,6 +82,7 @@ Options:
   --api-url <origin>      Override VIF_PUBLIC_API_URL
   --kds-url <origin>      Override VIF_PUBLIC_KDS_URL
   --site-address <addr>   Override VIF_SITE_ADDRESS for Caddy
+  --kds-site-address <addr> Override VIF_KDS_SITE_ADDRESS for Caddy
   --acme-email <email>    Optional ACME email for HTTPS
   --cookie-domain <domain> Optional cookie domain
   --cors-origins <list>   Optional comma-separated CORS origins
@@ -100,7 +101,7 @@ without --force, so you can create the first admin later:
   pnpm selfhost:init --bootstrap
 
 Bootstrapping runs "pnpm bootstrap" inside the API container:
-  docker compose exec -T api node packages/db/dist/bootstrap-cli.js ...`,
+  docker compose exec -T api node node_modules/@vif/db/dist/bootstrap-cli.js ...`,
   up: `Usage: pnpm selfhost:up [options] [services...]
 
 Options:
@@ -196,6 +197,7 @@ const FLAG_SPECS = {
       "api-url",
       "kds-url",
       "site-address",
+      "kds-site-address",
       "acme-email",
       "cookie-domain",
       "cors-origins",

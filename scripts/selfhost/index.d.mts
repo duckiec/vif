@@ -126,7 +126,7 @@ export interface ComposeContext {
   project?: string;
   profiles?: string[];
 }
-export function composeBaseArgs(options: ComposeContext): string[];
+export function composeBaseArgs(options: ComposeContext & { https?: boolean }): string[];
 export function composeCommand(options: ComposeContext, subcommandArgs: string[]): string[];
 export function formatCommand(args: string[]): string;
 export function ensureCommandSuccess(result: RunnerResult, label: string): RunnerResult;

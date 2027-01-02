@@ -1,6 +1,6 @@
 {
   "name": "@vif/tokens",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Design tokens from DESIGN.md as CSS variables, self-hosted fonts, and TypeScript constants.",
   "license": "SEE LICENSE IN LICENSE",

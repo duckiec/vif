@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { isAbsolute, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, isAbsolute, resolve } from "node:path";
 import {
   COMPOSE_PROJECT,
   DEFAULT_COMPOSE_FILE,
@@ -160,13 +161,32 @@ export function resolveProfiles(env = {}, extra = []) {
   return normalizeProfileList([...fromEnv, ...(Array.isArray(extra) ? extra : [extra])]);
 }
 
+function envFileEnablesHttps(envFile) {
+  if (!envFile) {
+    return false;
+  }
+  try {
+    return /^VIF_HTTPS=(?:true|1|yes|on)$/im.test(readFileSync(envFile, "utf8"));
+  } catch {
+    return false;
+  }
+}
+
 export function composeBaseArgs({
   composeFile,
   envFile,
   project = COMPOSE_PROJECT,
   profiles = [],
+  https,
 }) {
   const args = ["compose", "-p", project, "-f", composeFile];
+  const useHttps = https === true || (https === undefined && envFileEnablesHttps(envFile));
+  if (useHttps) {
+    const httpsOverride = resolve(dirname(composeFile), "compose.https.yml");
+    if (existsSync(httpsOverride)) {
+      args.push("-f", httpsOverride);
+    }
+  }
   if (envFile) {
     args.push("--env-file", envFile);
   }

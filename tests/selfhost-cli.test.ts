@@ -264,7 +264,10 @@ describe("init/setup", () => {
     expect(existsSync(envFile)).toBe(true);
     const env = selfhost.readEnvFile(envFile);
     expect(env.VIF_VERSION).toBe("0.1.0");
-    expect(env.VIF_SITE_ADDRESS).toBe("http://localhost:8080");
+    expect(env.VIF_SITE_ADDRESS).toBe(":8080");
+    expect(env.VIF_KDS_SITE_ADDRESS).toBe(":8082");
+    expect(env.VIF_HTTP_PORT).toBe("8080");
+    expect(env.VIF_ALLOW_INSECURE_HTTP).toBe("true");
     expect(env.VIF_PUBLIC_API_URL).toBe("http://localhost:8080");
     expect(env.VIF_PUBLIC_KDS_URL).toBe("http://localhost:8082");
     expect(env.VIF_COOKIE_SECURE).toBe("false");
@@ -323,10 +326,12 @@ describe("init/setup", () => {
     expect(domain.env.VIF_HTTPS).toBe("true");
     expect(domain.env.VIF_COOKIE_SECURE).toBe("true");
     expect(domain.env.VIF_SITE_ADDRESS).toBe("vif.example.com");
+    expect(domain.env.VIF_KDS_SITE_ADDRESS).toBe("kds.vif.example.com");
+    expect(domain.env.VIF_ALLOW_INSECURE_HTTP).toBe("false");
     expect(domain.env.VIF_ACME_EMAIL).toBe("ops@example.com");
     expect(domain.env.VIF_PUBLIC_WEB_URL).toBe("https://vif.example.com");
     expect(domain.env.VIF_PUBLIC_API_URL).toBe("https://vif.example.com");
-    expect(domain.env.VIF_PUBLIC_KDS_URL).toBe("https://vif.example.com");
+    expect(domain.env.VIF_PUBLIC_KDS_URL).toBe("https://kds.vif.example.com");
     expect(selfhost.validateEnvConfig(domain.env).errors).toEqual([]);
 
     const lan = selfhost.buildInitEnvironment({
@@ -337,7 +342,10 @@ describe("init/setup", () => {
     expect(lan.env.VIF_PUBLIC_WEB_URL).toBe("http://192.168.1.20:8090");
     expect(lan.env.VIF_PUBLIC_API_URL).toBe("http://192.168.1.20:8090");
     expect(lan.env.VIF_PUBLIC_KDS_URL).toBe("http://192.168.1.20:8092");
-    expect(lan.env.VIF_SITE_ADDRESS).toBe("http://192.168.1.20:8090");
+    expect(lan.env.VIF_SITE_ADDRESS).toBe(":8090");
+    expect(lan.env.VIF_KDS_SITE_ADDRESS).toBe(":8092");
+    expect(lan.env.VIF_HTTP_PORT).toBe("8090");
+    expect(lan.env.VIF_ALLOW_INSECURE_HTTP).toBe("true");
     expect(selfhost.validateEnvConfig(lan.env).errors).toEqual([]);
 
     const profiles = selfhost.buildInitEnvironment({
@@ -380,7 +388,8 @@ describe("init/setup", () => {
       processEnv: { VIF_LAN: "true", VIF_HOST: "10.1.2.3", VIF_WEB_PORT: "9090" },
     });
     expect(lanFromEnv.env.VIF_PUBLIC_WEB_URL).toBe("http://10.1.2.3:9090");
-    expect(lanFromEnv.env.VIF_SITE_ADDRESS).toBe("http://10.1.2.3:9090");
+    expect(lanFromEnv.env.VIF_SITE_ADDRESS).toBe(":9090");
+    expect(lanFromEnv.env.VIF_HTTP_PORT).toBe("9090");
   });
 
   it("bootstraps the first admin via the API container and prints credentials once", async () => {
@@ -419,7 +428,7 @@ describe("init/setup", () => {
     expect(calls.length).toBe(2);
     expect(calls[0]?.args).toContain("up");
     expect(calls[1]?.args).toContain("exec");
-    expect(calls[1]?.args).toContain("packages/db/dist/bootstrap-cli.js");
+    expect(calls[1]?.args).toContain("node_modules/@vif/db/dist/bootstrap-cli.js");
     expect(calls[1]?.args).toContain("Bistro Test");
     const combined = output.out.join("\n");
     expect(combined.split("OneTimePass!12345").length - 1).toBe(1);
@@ -998,6 +1007,9 @@ describe("backup and restore", () => {
             if (/^CREATE DATABASE/i.test(sql)) {
               state.tables = {};
               state.migrations = { count: 0, lastCreatedAt: "", lastHash: "" };
+              return ok();
+            }
+            if (sql.includes("pg_roles") && sql.includes("vif_app")) {
               return ok();
             }
             return { status: 1, stdout: "", stderr: `unexpected sql: ${sql.slice(0, 40)}` };

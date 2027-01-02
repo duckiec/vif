@@ -38,6 +38,19 @@ describe("web security headers", () => {
     expect(csp).toContain("wss://api.example.test");
   });
 
+  it("supports explicit insecure-HTTP local/LAN mode without forcing HTTPS upgrades", () => {
+    const headers = resolveWebSecurityHeaders({
+      NODE_ENV: "production",
+      VIF_ALLOW_INSECURE_HTTP: "true",
+      VIF_PUBLIC_API_URL: "http://localhost:8080",
+    });
+    const csp = headers["content-security-policy"] ?? "";
+    expect(csp).toContain("http://localhost:8080");
+    expect(csp).not.toContain("upgrade-insecure-requests");
+    expect(headers["strict-transport-security"]).toBeUndefined();
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+  });
+
   it("allows HMR eval and local websockets only outside production", () => {
     const headers = resolveWebSecurityHeaders({
       NODE_ENV: "development",

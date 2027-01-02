@@ -193,6 +193,30 @@ describe("API security configuration", () => {
     expect(() => resolveRuntimeConfig({ VIF_ENV: "production", NODE_ENV: "production" })).toThrow(
       "VIF_PUBLIC_WEB_URL is required in production",
     );
+    expect(
+      resolveRuntimeConfig({
+        VIF_ENV: "production",
+        NODE_ENV: "production",
+        VIF_PUBLIC_WEB_URL: "http://localhost:8080",
+        VIF_PUBLIC_API_URL: "http://localhost:8080",
+        VIF_PUBLIC_KDS_URL: "http://localhost:8082",
+        VIF_ALLOW_INSECURE_HTTP: "true",
+      }),
+    ).toMatchObject({
+      publicWebUrl: "http://localhost:8080",
+      publicApiUrl: "http://localhost:8080",
+      publicKdsUrl: "http://localhost:8082",
+      corsOrigins: ["http://localhost:8080", "http://localhost:8082"],
+    });
+    expect(() =>
+      resolveRuntimeConfig({
+        VIF_ENV: "production",
+        NODE_ENV: "production",
+        VIF_PUBLIC_WEB_URL: "https://app.example.test",
+        VIF_PUBLIC_API_URL: "https://api.example.test",
+        VIF_ALLOW_INSECURE_HTTP: "sometimes",
+      }),
+    ).toThrow("boolean");
     expect(() =>
       resolveRuntimeConfig({ VIF_PUBLIC_WEB_URL: "https://app.example.test/path" }),
     ).toThrow("origin without a path");

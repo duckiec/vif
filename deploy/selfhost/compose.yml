@@ -23,7 +23,7 @@ x-logging: &default-logging
     max-file: "3"
 
 x-api-build: &api-build
-  context: .
+  context: ../..
   dockerfile: apps/api/Dockerfile
 
 services:
@@ -85,7 +85,7 @@ services:
     build: *api-build
     environment:
       NODE_ENV: production
-      VIF_ENV: production
+      VIF_ENV: "${VIF_ENV:-production}"
       API_HOST: 0.0.0.0
       API_PORT: "3001"
       TZ: "${TZ:-America/Toronto}"
@@ -96,6 +96,8 @@ services:
       VIF_PUBLIC_API_URL: "${VIF_PUBLIC_API_URL:-http://localhost:8080}"
       VIF_PUBLIC_KDS_URL: "${VIF_PUBLIC_KDS_URL:-http://localhost:8082}"
       VIF_CORS_ORIGINS: "${VIF_CORS_ORIGINS:-}"
+      # Explicit local/LAN HTTP opt-in; set false in .env for HTTPS/domain mode.
+      VIF_ALLOW_INSECURE_HTTP: "${VIF_ALLOW_INSECURE_HTTP:-false}"
       VIF_TRUST_PROXY: "true"
       VIF_COOKIE_NAME: "${VIF_COOKIE_NAME:-vif_session}"
       VIF_COOKIE_DOMAIN: "${VIF_COOKIE_DOMAIN:-}"
@@ -161,11 +163,13 @@ services:
   web:
     image: ghcr.io/duckiec/vif-web:${VIF_VERSION:-0.1.0}
     build:
-      context: .
+      context: ../..
       dockerfile: apps/web/Dockerfile
       args:
         VIF_PUBLIC_API_URL: "${VIF_PUBLIC_API_URL:-http://localhost:8080}"
         NEXT_PUBLIC_API_URL: "${VIF_PUBLIC_API_URL:-http://localhost:8080}"
+        VIF_ALLOW_INSECURE_HTTP: "${VIF_ALLOW_INSECURE_HTTP:-false}"
+        NEXT_PUBLIC_ALLOW_INSECURE_HTTP: "${VIF_ALLOW_INSECURE_HTTP:-false}"
         VIF_ENV: "${VIF_ENV:-production}"
         NEXT_PUBLIC_VIF_ENV: "${VIF_ENV:-production}"
         NEXT_PUBLIC_VIF_RELEASE: "${VIF_VERSION:-0.1.0}"
@@ -181,6 +185,7 @@ services:
       VIF_API_URL: http://api:3001
       VIF_PUBLIC_WEB_URL: "${VIF_PUBLIC_WEB_URL:-http://localhost:8080}"
       VIF_PUBLIC_API_URL: "${VIF_PUBLIC_API_URL:-http://localhost:8080}"
+      VIF_ALLOW_INSECURE_HTTP: "${VIF_ALLOW_INSECURE_HTTP:-false}"
       VIF_COOKIE_NAME: "${VIF_COOKIE_NAME:-vif_session}"
       VIF_COOKIE_DOMAIN: "${VIF_COOKIE_DOMAIN:-}"
       VIF_COOKIE_SECURE: "${VIF_COOKIE_SECURE:-false}"
@@ -201,7 +206,7 @@ services:
   kds:
     image: ghcr.io/duckiec/vif-kds:${VIF_VERSION:-0.1.0}
     build:
-      context: .
+      context: ../..
       dockerfile: apps/kds/Dockerfile
       args:
         # "/" keeps KDS API + Socket.IO calls same-origin behind Caddy's KDS site.
@@ -305,7 +310,7 @@ services:
     profiles: ["hub"]
     image: ghcr.io/duckiec/vif-hub:${VIF_VERSION:-0.1.0}
     build:
-      context: .
+      context: ../..
       dockerfile: apps/hub/Dockerfile
     environment:
       NODE_ENV: production

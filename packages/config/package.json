@@ -1,6 +1,6 @@
 {
   "name": "@vif/config",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Shared TypeScript, Biome, and Tailwind 4 presets for Vif apps and packages.",
   "license": "SEE LICENSE IN LICENSE",

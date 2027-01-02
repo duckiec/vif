@@ -121,7 +121,7 @@ describe("STEP-045 self-host Compose kit", () => {
     };
     for (const [service, dockerfile] of Object.entries(expectedDockerfiles)) {
       const build = buildOf(compose.services[service] ?? {});
-      expect(build?.context).toBe(".");
+      expect(build?.context).toBe("../..");
       expect(build?.dockerfile).toBe(dockerfile);
     }
     expect(buildOf(compose.services.migrate ?? {})?.dockerfile).toBe("apps/api/Dockerfile");
@@ -258,7 +258,8 @@ describe("STEP-045 self-host Compose kit", () => {
   it("wires production API env and STEP-044 provider defaults", () => {
     const apiEnv = environmentOf(compose.services.api ?? {});
     expect(apiEnv.NODE_ENV).toBe("production");
-    expect(apiEnv.VIF_ENV).toBe("production");
+    expect(apiEnv.VIF_ENV).toBe("${VIF_ENV:-production}");
+    expect(apiEnv.VIF_ALLOW_INSECURE_HTTP).toBe("${VIF_ALLOW_INSECURE_HTTP:-false}");
     expect(apiEnv.VIF_TRUST_PROXY).toBe("true");
     expect(apiEnv.API_HOST).toBe("0.0.0.0");
     expect(apiEnv.API_PORT).toBe("3001");
@@ -346,7 +347,8 @@ describe("STEP-045 self-host Compose kit", () => {
       "VIF_PUBLIC_WEB_URL=http://localhost:8080",
       "VIF_PUBLIC_API_URL=http://localhost:8080",
       "VIF_PUBLIC_KDS_URL=http://localhost:8082",
-      "VIF_ENV=production",
+      "VIF_ENV=local",
+      "VIF_ALLOW_INSECURE_HTTP=true",
       "VIF_TRUST_PROXY=true",
       "VIF_COOKIE_NAME=vif_session",
       "VIF_COOKIE_DOMAIN=",

@@ -97,7 +97,6 @@ export function buildPgDumpArgs({
     database,
     "--format=plain",
     "--no-owner",
-    "--no-privileges",
   ]);
 }
 
@@ -220,6 +219,9 @@ export function buildMigrateArgs(context) {
 export const SQL_LIST_TABLES = `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name;`;
 
 export const SQL_MIGRATIONS = `SELECT CASE WHEN to_regclass('drizzle.__drizzle_migrations') IS NULL THEN '0||' ELSE (SELECT count(*)::text || '|' || coalesce(max(created_at)::text, '') || '|' || coalesce((SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC, id DESC LIMIT 1), '') FROM drizzle.__drizzle_migrations) END;`;
+
+/** Ensures the non-owner runtime role exists before restoring ACL grants from the dump. */
+export const SQL_ENSURE_RUNTIME_ROLE = `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vif_app') THEN CREATE ROLE vif_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS; END IF; END $$;`;
 
 export function sqlTableStats(tableName) {
   return `SELECT count(*)::text || '|' || md5(coalesce(string_agg(md5(row_to_json(t)::text), '' ORDER BY md5(row_to_json(t)::text)), '')) FROM public.${quoteIdent(tableName)} AS t;`;
@@ -794,6 +796,18 @@ export async function runRestore({
       encoding: "utf8",
     }),
     "create database",
+  );
+  ensureCommandSuccess(
+    runner(
+      buildPsqlQueryArgs({
+        ...context,
+        env,
+        database: "postgres",
+        sql: SQL_ENSURE_RUNTIME_ROLE,
+      }),
+      { encoding: "utf8" },
+    ),
+    "ensure runtime role",
   );
 
   let volumesRestored = 0;

@@ -13,7 +13,9 @@ const securityHeaders = Object.entries(
 }));
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Docker production builds opt into standalone output; local Windows builds
+  // avoid symlink EPERM failures in .next/standalone by leaving it off.
+  ...(process.env.VIF_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   reactStrictMode: true,
   poweredByHeader: false,
   env: {

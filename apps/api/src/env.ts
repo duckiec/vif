@@ -347,6 +347,12 @@ export function resolveRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runt
   const apiPort = parsePort(env.API_PORT);
   const production =
     env.VIF_ENV === "production" || (env.VIF_ENV === undefined && env.NODE_ENV === "production");
+  const allowInsecureHttp = parseBoolean(
+    env.VIF_ALLOW_INSECURE_HTTP,
+    false,
+    "VIF_ALLOW_INSECURE_HTTP",
+  );
+  const requireHttps = production && !allowInsecureHttp;
   const publicWebRaw = env.VIF_PUBLIC_WEB_URL?.trim();
   const publicApiRaw = env.VIF_PUBLIC_API_URL?.trim();
   if (production && !publicWebRaw) {
@@ -359,19 +365,19 @@ export function resolveRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runt
     publicWebRaw,
     DEFAULT_PUBLIC_WEB_URL,
     "VIF_PUBLIC_WEB_URL",
-    { requireHttps: production },
+    { requireHttps },
   );
   const publicApiUrl = normalizePublicUrl(
     publicApiRaw,
     `http://127.0.0.1:${apiPort}`,
     "VIF_PUBLIC_API_URL",
-    { requireHttps: production },
+    { requireHttps },
   );
   const publicKdsUrl = normalizePublicUrl(
     env.VIF_PUBLIC_KDS_URL,
     production ? publicWebUrl : DEFAULT_PUBLIC_KDS_URL,
     "VIF_PUBLIC_KDS_URL",
-    { requireHttps: production },
+    { requireHttps },
   );
   const parsedCors = parseCorsOrigins(env.VIF_CORS_ORIGINS);
   if (parsedCors.invalid.length > 0) {
@@ -384,7 +390,7 @@ export function resolveRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runt
   if (corsOrigins.length === 0) {
     corsOrigins = [...new Set([publicWebUrl, publicKdsUrl])];
   }
-  if (production) {
+  if (requireHttps) {
     const insecure = corsOrigins.filter((origin) => !origin.startsWith("https://"));
     if (insecure.length > 0) {
       throw new Error(

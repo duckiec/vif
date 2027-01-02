@@ -628,7 +628,7 @@ function validateHub(env, profileSet, productionMode, push, targets) {
       push(
         "warning",
         "hub-data-dir-path",
-        "HUB_DATA_DIR should be an absolute container path (for example /data)",
+        "HUB_DATA_DIR should be an absolute container path (for example /data/hub)",
         "HUB_DATA_DIR",
       );
     }

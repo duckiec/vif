@@ -1,6 +1,6 @@
 {
   "name": "@vif/domain",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Entities, rules, RBAC, auth helpers, and Zod schemas.",
   "license": "SEE LICENSE IN LICENSE",
