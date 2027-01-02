@@ -10046,3 +10046,210 @@ describe("STEP-043 First-run bootstrap and optional email identity", () => {
     expect(read(".env.example")).toContain("VIF_BOOTSTRAP_USERNAME");
   });
 });
+
+describe("STEP-044 Pluggable provider adapters", () => {
+  it("ships driver selection, generic SMTP, local/S3 storage, capability reporting, UI states, and docs", () => {
+    for (const file of [
+      "packages/integrations/src/smtp.ts",
+      "packages/integrations/src/smtp.test.ts",
+      "packages/integrations/src/log-providers.ts",
+      "packages/integrations/src/log-providers.test.ts",
+      "packages/integrations/src/storage.ts",
+      "packages/integrations/src/storage.test.ts",
+      "apps/api/src/env.ts",
+      "apps/api/src/env.test.ts",
+      "apps/api/src/meta/meta.service.ts",
+      "apps/api/src/meta/meta.service.test.ts",
+      "apps/api/src/notifications/notifications.service.ts",
+      "docs/providers.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const env = read("apps/api/src/env.ts");
+    for (const contract of [
+      "MAIL_DRIVER",
+      "SMS_DRIVER",
+      "PAYMENT_DRIVER",
+      "POS_DRIVER",
+      "STORAGE_DRIVER",
+      "STORAGE_LOCAL_DIR",
+      "SMTP_HOST",
+      "SMTP_PORT",
+      "SMTP_USER",
+      "SMTP_PASS",
+      "SMTP_SECURE",
+      "SMTP_FROM",
+      "SMTP_FROM_EMAIL",
+      "S3_ENDPOINT",
+      "S3_REGION",
+      "S3_BUCKET",
+      "S3_ACCESS_KEY",
+      "S3_SECRET_KEY",
+      "resolveStorageConfig",
+      "SMTP_HOST is required when MAIL_DRIVER=smtp",
+      "S3_SECRET_KEY is required when STORAGE_DRIVER=s3",
+      "must be one of:",
+      ".vif-storage",
+    ]) {
+      expect(env, contract).toContain(contract);
+    }
+
+    const meta = read("apps/api/src/meta/meta.service.ts");
+    for (const contract of [
+      "storage: string",
+      "pos: this.config.integrations.posDriver",
+      "payments: this.config.integrations.paymentDriver",
+      "sms: this.config.notifications.smsDriver",
+      "email: this.config.notifications.mailDriver",
+      "storage: this.config.storage.driver",
+    ]) {
+      expect(meta, contract).toContain(contract);
+    }
+
+    const smtp = read("packages/integrations/src/smtp.ts");
+    for (const contract of [
+      "export class SmtpMailAdapter",
+      "STARTTLS",
+      "AUTH PLAIN",
+      "AUTH LOGIN",
+      "MAIL FROM:",
+      "RCPT TO:",
+      "dotStuff",
+      "smtp_rejected",
+      "node:net",
+      "node:tls",
+      "node:crypto",
+    ]) {
+      expect(smtp, contract).toContain(contract);
+    }
+    const storage = read("packages/integrations/src/storage.ts");
+    for (const contract of [
+      "export class LocalStorageAdapter",
+      "export class S3StorageAdapter",
+      "AWS4-HMAC-SHA256",
+      "aws4_request",
+      "x-amz-content-sha256",
+      "x-amz-date",
+      "invalid_key",
+      "list-type",
+      "rename(",
+      "realpath(",
+    ]) {
+      expect(storage, contract).toContain(contract);
+    }
+    const logProviders = read("packages/integrations/src/log-providers.ts");
+    for (const contract of [
+      "export class LogMailAdapter",
+      "export class LogSmsAdapter",
+      "log_email_",
+      "log_sms_",
+      "LogDriverEvent",
+    ]) {
+      expect(logProviders, contract).toContain(contract);
+    }
+    const integrationIndex = read("packages/integrations/src/index.ts");
+    for (const contract of [
+      'export * from "./smtp.js"',
+      'export * from "./storage.js"',
+      'export * from "./log-providers.js"',
+    ]) {
+      expect(integrationIndex, contract).toContain(contract);
+    }
+
+    const service = read("apps/api/src/notifications/notifications.service.ts");
+    for (const contract of [
+      "mailDriver",
+      "smsDriver",
+      "SmtpMailAdapter",
+      "LogMailAdapter",
+      "LogSmsAdapter",
+      "drivers: { sms: this.smsDriver, email: this.mailDriver }",
+      "SmtpError",
+    ]) {
+      expect(service, contract).toContain(contract);
+    }
+    const dto = read("apps/api/src/notifications/notifications.ts");
+    expect(dto).toContain("NotificationDriversDto");
+
+    const envExample = read(".env.example");
+    for (const contract of [
+      "MAIL_DRIVER=log",
+      "SMS_DRIVER=log",
+      "PAYMENT_DRIVER=sandbox",
+      "POS_DRIVER=sandbox",
+      "STORAGE_DRIVER=local",
+      "STORAGE_LOCAL_DIR=.vif-storage",
+      "SMTP_FROM=",
+      "SMTP_USER=",
+      "SMTP_PASS=",
+      "SMTP_SECURE=0",
+    ]) {
+      expect(envExample, contract).toContain(contract);
+    }
+
+    const model = read("apps/web/src/features/integrations/notifications-model.ts");
+    for (const contract of [
+      "NotificationDrivers",
+      "notificationDriverKey",
+      "isLogDriver",
+      "driverLog",
+      "driverSmtp",
+    ]) {
+      expect(model, contract).toContain(contract);
+    }
+    const panel = read("apps/web/src/components/integrations/notifications-panel.tsx");
+    for (const contract of [
+      'data-testid="notifications-drivers"',
+      'data-testid="notifications-local-note"',
+      "notificationDriverKey",
+      "localLogNote",
+      "providerNotConfigured",
+    ]) {
+      expect(panel, contract).toContain(contract);
+    }
+    const fr = read("packages/i18n/src/messages/fr-CA.ts");
+    const en = read("packages/i18n/src/messages/en-CA.ts");
+    for (const key of [
+      "driverSummary:",
+      "driverLog:",
+      "driverSmtp:",
+      "driverPostmark:",
+      "driverTwilio:",
+      "localDriverBadge:",
+      "localLogNote:",
+      "providerNotConfigured:",
+      "smtpDriverNote:",
+    ]) {
+      expect(fr, `fr ${key}`).toContain(key);
+      expect(en, `en ${key}`).toContain(key);
+    }
+
+    const runtimeDoc = read("docs/runtime-config.md");
+    expect(runtimeDoc).toContain("docs/providers.md");
+    const notificationsDoc = read("docs/notifications.md");
+    for (const contract of ["MAIL_DRIVER", "SMS_DRIVER", "SMTP_HOST", "docs/providers.md"]) {
+      expect(notificationsDoc, contract).toContain(contract);
+    }
+    const providersDoc = read("docs/providers.md");
+    for (const contract of [
+      "STEP-044",
+      "MAIL_DRIVER",
+      "SMS_DRIVER",
+      "PAYMENT_DRIVER",
+      "POS_DRIVER",
+      "STORAGE_DRIVER",
+      "STORAGE_LOCAL_DIR",
+      "SMTP_HOST",
+      "SMTP_FROM",
+      "S3_ENDPOINT",
+      "capabilities.adapters",
+      "Mailpit",
+      "STARTTLS",
+      "AUTH PLAIN",
+      "no live S3",
+    ]) {
+      expect(providersDoc, contract).toContain(contract);
+    }
+  });
+});

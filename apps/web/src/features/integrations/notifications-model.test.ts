@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  isLogDriver,
   notificationChannelKey,
+  notificationDriverKey,
   notificationProviderKey,
   notificationStatusKey,
   notificationStatusTone,
@@ -136,5 +138,22 @@ describe("notifications web model", () => {
     expect(notificationsErrorKey("not_connected")).toBe("errorNotConnected");
     expect(notificationsErrorKey("provider_unavailable")).toBe("errorUnavailable");
     expect(notificationsErrorKey("other")).toBe("errorGeneric");
+    expect(notificationDriverKey("log")).toBe("driverLog");
+    expect(notificationDriverKey("smtp")).toBe("driverSmtp");
+    expect(notificationDriverKey("postmark")).toBe("driverPostmark");
+    expect(notificationDriverKey("twilio")).toBe("driverTwilio");
+    expect(notificationDriverKey("other")).toBe("driverUnknown");
+    expect(isLogDriver("log")).toBe(true);
+    expect(isLogDriver("smtp")).toBe(false);
+  });
+
+  it("parses active delivery drivers and defaults older payloads to local log", () => {
+    expect(parseNotificationsStatus(STATUS)?.drivers).toEqual({ sms: "log", email: "log" });
+    expect(
+      parseNotificationsStatus({
+        ...STATUS,
+        drivers: { sms: "twilio", email: "smtp" },
+      })?.drivers,
+    ).toEqual({ sms: "twilio", email: "smtp" });
   });
 });

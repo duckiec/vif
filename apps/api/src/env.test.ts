@@ -1,12 +1,14 @@
 import { SECURITY_RATE_LIMITS } from "@vif/domain/security";
 import { describe, expect, it } from "vitest";
 import {
+  resolveApiConfig,
   resolveAuthConfig,
   resolveComplianceConfig,
   resolveIntegrationsConfig,
   resolveNotificationsConfig,
   resolveRuntimeConfig,
   resolveSecurityConfig,
+  resolveStorageConfig,
 } from "./env.js";
 
 const strong = {
@@ -202,6 +204,239 @@ describe("API security configuration", () => {
     );
     expect(() => resolveRuntimeConfig({ VIF_TRUST_PROXY: "sometimes" })).toThrow("boolean");
     expect(() => resolveRuntimeConfig({ VIF_CORS_ORIGINS: "*" })).toThrow("invalid origin");
+  });
+
+  it("selects provider drivers with backwards-compatible local defaults", () => {
+    expect(resolveIntegrationsConfig({})).toMatchObject({
+      posDriver: "sandbox",
+      paymentDriver: "sandbox",
+      lightspeedMode: "sandbox",
+      monerisMode: "sandbox",
+    });
+    expect(resolveNotificationsConfig({})).toMatchObject({
+      mailDriver: "log",
+      smsDriver: "log",
+      twilioMode: "sandbox",
+      postmarkMode: "sandbox",
+      smtpHost: null,
+      smtpPort: 587,
+      smtpUser: null,
+      smtpPass: null,
+      smtpSecure: false,
+      mailFrom: "reservations@maison-orme.example",
+    });
+    expect(resolveStorageConfig({})).toEqual({
+      driver: "local",
+      localDir: ".vif-storage",
+      s3: null,
+    });
+    expect(resolveApiConfig({})).toMatchObject({
+      integrations: { posDriver: "sandbox", paymentDriver: "sandbox" },
+      notifications: { mailDriver: "log", smsDriver: "log" },
+      storage: { driver: "local", localDir: ".vif-storage", s3: null },
+    });
+
+    expect(
+      resolveIntegrationsConfig({
+        POS_DRIVER: "LIGHTSPEED",
+        PAYMENT_DRIVER: "moneris",
+        LIGHTSPEED_MODE: "sandbox",
+        MONERIS_MODE: "sandbox",
+      }),
+    ).toMatchObject({ posDriver: "lightspeed", paymentDriver: "moneris" });
+    expect(resolveNotificationsConfig({ SMS_DRIVER: "twilio" }).smsDriver).toBe("twilio");
+    expect(
+      resolveNotificationsConfig({
+        MAIL_DRIVER: "postmark",
+        SMTP_FROM_EMAIL: "mailer@example.test",
+      }),
+    ).toMatchObject({ mailDriver: "postmark", mailFrom: "mailer@example.test" });
+    expect(
+      resolveStorageConfig({
+        STORAGE_DRIVER: "local",
+        STORAGE_LOCAL_DIR: "/var/lib/vif/storage",
+      }),
+    ).toEqual({ driver: "local", localDir: "/var/lib/vif/storage", s3: null });
+
+    expect(resolveApiConfig({ API_PORT: "3099" }).port).toBe(3099);
+  });
+
+  it("validates SMTP configuration when MAIL_DRIVER=smtp and accepts local capture defaults", () => {
+    const smtp = resolveNotificationsConfig({
+      MAIL_DRIVER: "smtp",
+      SMTP_HOST: "localhost",
+      SMTP_PORT: "1025",
+      SMTP_FROM_EMAIL: "temp.guest@example.test",
+    });
+    expect(smtp).toMatchObject({
+      mailDriver: "smtp",
+      smtpHost: "localhost",
+      smtpPort: 1025,
+      smtpSecure: false,
+      smtpUser: null,
+      smtpPass: null,
+      mailFrom: "temp.guest@example.test",
+    });
+    expect(
+      resolveNotificationsConfig({
+        MAIL_DRIVER: "smtp",
+        SMTP_HOST: "127.0.0.1",
+        SMTP_FROM: "Maison Orme <reservations@maison-orme.example>",
+        SMTP_USER: "mailer",
+        SMTP_PASS: "smtp-secret",
+        SMTP_SECURE: "true",
+      }),
+    ).toMatchObject({
+      smtpSecure: true,
+      smtpPort: 465,
+      smtpUser: "mailer",
+      smtpPass: "smtp-secret",
+      mailFrom: "Maison Orme <reservations@maison-orme.example>",
+    });
+
+    expect(() => resolveNotificationsConfig({ MAIL_DRIVER: "smtp" })).toThrow(
+      "SMTP_HOST is required when MAIL_DRIVER=smtp",
+    );
+    expect(() =>
+      resolveNotificationsConfig({ MAIL_DRIVER: "smtp", SMTP_HOST: "localhost" }),
+    ).toThrow("SMTP_FROM (or SMTP_FROM_EMAIL) is required when MAIL_DRIVER=smtp");
+    expect(() =>
+      resolveNotificationsConfig({
+        MAIL_DRIVER: "smtp",
+        SMTP_HOST: "localhost",
+        SMTP_FROM: "reservations@example.test",
+        SMTP_PORT: "not-a-port",
+      }),
+    ).toThrow("SMTP_PORT must be an integer between 1 and 65535");
+    expect(() =>
+      resolveNotificationsConfig({
+        MAIL_DRIVER: "smtp",
+        SMTP_HOST: "localhost",
+        SMTP_FROM: "reservations@example.test",
+        SMTP_PORT: "70000",
+      }),
+    ).toThrow("SMTP_PORT must be an integer between 1 and 65535");
+    expect(() =>
+      resolveNotificationsConfig({
+        MAIL_DRIVER: "smtp",
+        SMTP_HOST: "localhost",
+        SMTP_FROM: "reservations@example.test",
+        SMTP_SECURE: "sometimes",
+      }),
+    ).toThrow("SMTP_SECURE must be a boolean");
+    expect(() =>
+      resolveNotificationsConfig({
+        MAIL_DRIVER: "smtp",
+        SMTP_HOST: "localhost",
+        SMTP_FROM: "reservations@example.test",
+        SMTP_USER: "mailer",
+      }),
+    ).toThrow("SMTP_USER and SMTP_PASS must be provided together");
+    expect(() =>
+      resolveNotificationsConfig({
+        ...strong,
+        NODE_ENV: "production",
+        MAIL_DRIVER: "smtp",
+        SMTP_HOST: "smtp.example.test",
+        SMTP_FROM: "reservations@example.test",
+        SMTP_USER: "mailer",
+        SMTP_PASS: "short",
+      }),
+    ).toThrow("SMTP_PASS");
+  });
+
+  it("validates unsupported driver values and required S3 configuration", () => {
+    expect(() => resolveNotificationsConfig({ MAIL_DRIVER: "carrier-pigeon" })).toThrow(
+      "MAIL_DRIVER must be one of: log, smtp, postmark",
+    );
+    expect(() => resolveNotificationsConfig({ SMS_DRIVER: "pigeon" })).toThrow(
+      "SMS_DRIVER must be one of: log, twilio",
+    );
+    expect(() => resolveIntegrationsConfig({ POS_DRIVER: "square" })).toThrow(
+      "POS_DRIVER must be one of: sandbox, lightspeed",
+    );
+    expect(() => resolveIntegrationsConfig({ PAYMENT_DRIVER: "stripe" })).toThrow(
+      "PAYMENT_DRIVER must be one of: sandbox, moneris",
+    );
+    expect(() => resolveStorageConfig({ STORAGE_DRIVER: "dropbox" })).toThrow(
+      "STORAGE_DRIVER must be one of: local, s3",
+    );
+    expect(() => resolveIntegrationsConfig({ LIGHTSPEED_MODE: "live" })).toThrow(
+      "LIGHTSPEED_MODE must be sandbox",
+    );
+    expect(() => resolveIntegrationsConfig({ MONERIS_MODE: "live" })).toThrow(
+      "MONERIS_MODE must be sandbox",
+    );
+    expect(() => resolveNotificationsConfig({ TWILIO_MODE: "live" })).toThrow(
+      "TWILIO_MODE must be sandbox",
+    );
+    expect(() => resolveNotificationsConfig({ POSTMARK_MODE: "live" })).toThrow(
+      "POSTMARK_MODE must be sandbox",
+    );
+
+    const s3 = resolveStorageConfig({
+      STORAGE_DRIVER: "s3",
+      S3_ENDPOINT: "http://localhost:9000",
+      S3_BUCKET: "vif-local",
+      S3_ACCESS_KEY: "vif-minio",
+      S3_SECRET_KEY: "vif-minio-local",
+    });
+    expect(s3).toEqual({
+      driver: "s3",
+      localDir: ".vif-storage",
+      s3: {
+        endpoint: "http://localhost:9000",
+        region: "us-east-1",
+        bucket: "vif-local",
+        accessKey: "vif-minio",
+        secretKey: "vif-minio-local",
+      },
+    });
+    expect(
+      resolveStorageConfig({
+        STORAGE_DRIVER: "s3",
+        S3_ENDPOINT: "http://minio:9000",
+        S3_REGION: "ca-central-1",
+        S3_BUCKET: "vif",
+        S3_ACCESS_KEY: "key",
+        S3_SECRET_KEY: "secret",
+      }).s3?.region,
+    ).toBe("ca-central-1");
+
+    const baseS3 = {
+      STORAGE_DRIVER: "s3",
+      S3_ENDPOINT: "http://localhost:9000",
+      S3_BUCKET: "vif-local",
+      S3_ACCESS_KEY: "vif-minio",
+      S3_SECRET_KEY: "vif-minio-local",
+    } as const;
+    for (const [key, expected] of [
+      ["S3_ENDPOINT", "S3_ENDPOINT is required when STORAGE_DRIVER=s3"],
+      ["S3_BUCKET", "S3_BUCKET is required when STORAGE_DRIVER=s3"],
+      ["S3_ACCESS_KEY", "S3_ACCESS_KEY is required when STORAGE_DRIVER=s3"],
+      ["S3_SECRET_KEY", "S3_SECRET_KEY is required when STORAGE_DRIVER=s3"],
+    ] as const) {
+      const env: Record<string, string> = { ...baseS3 };
+      delete env[key];
+      expect(() => resolveStorageConfig(env), key).toThrow(expected);
+    }
+    expect(() => resolveStorageConfig({ ...baseS3, S3_ENDPOINT: "not-a-url" })).toThrow(
+      "S3_ENDPOINT must be a valid http(s) URL",
+    );
+    expect(() => resolveStorageConfig({ ...baseS3, S3_ENDPOINT: "ftp://localhost:9000" })).toThrow(
+      "S3_ENDPOINT must use http:// or https://",
+    );
+    expect(() =>
+      resolveStorageConfig({ ...baseS3, S3_ENDPOINT: "http://user:pass@localhost:9000" }),
+    ).toThrow("S3_ENDPOINT must not include credentials");
+    expect(() =>
+      resolveStorageConfig({
+        ...strong,
+        NODE_ENV: "production",
+        ...baseS3,
+        S3_SECRET_KEY: "short",
+      }),
+    ).toThrow("S3_SECRET_KEY");
   });
 
   it("validates configurable cookie name, domain, and secure flag", () => {

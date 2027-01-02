@@ -4,12 +4,17 @@
 
 STEP-027 turns the STEP-010 sandbox notification stub into the full outbound notification pipeline described in `PLAN.md` §3.9, `DESIGN.md` §9.19, and acceptance tests `AT-INT-09`/`AT-INT-10`/`AT-RES-15`/`AT-RES-16`/`AT-RES-21`/`AT-COMP-08`/`AT-COMP-09`: localized transactional and marketing templates, per-channel/purpose consent, STOP/complaint/bounce suppression, provider status webhooks, durable retries with DLQ alerts, outbound rate limits, encrypted sandbox credentials, and the manager `/settings` notifications panel.
 
-**No live Twilio or Postmark calls are made in tests or local runs.** Both providers use deterministic contract fakes in `@vif/integrations` (`TwilioSandboxClient`, `PostmarkSandboxClient`) with signed webhook contracts. No credentials, recipient bodies, or PII are written to audit rows or logs.
+**No live Twilio or Postmark calls are made in tests or local runs.** Local defaults use safe `log` drivers (no vendor account required, no recipient bodies or PII logged). Optional `SMS_DRIVER=twilio` / `MAIL_DRIVER=postmark` select the deterministic contract fakes in `@vif/integrations` (`TwilioSandboxClient`, `PostmarkSandboxClient`) with signed webhook contracts; `MAIL_DRIVER=smtp` delivers through the generic SMTP adapter (`packages/integrations/src/smtp.ts`). No credentials, recipient bodies, or PII are written to audit rows or logs. See `docs/providers.md` for driver selection and validation.
 
 ## Configuration
 
 | Variable | Default (local) | Purpose |
 | --- | --- | --- |
+| `MAIL_DRIVER` | `log` | `log`, `smtp`, or `postmark` (STEP-044). Local log mode records metadata only; SMTP uses the generic relay/capture adapter; Postmark uses the sandbox contract client. |
+| `SMS_DRIVER` | `log` | `log` or `twilio` (STEP-044). Local log mode records metadata only; Twilio uses the sandbox contract client. |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | empty / `587` / `false` | Generic SMTP relay/capture (required host for `MAIL_DRIVER=smtp`; loopback Mailpit works without TLS/auth). |
+| `SMTP_USER` / `SMTP_PASS` | empty | Optional SMTP AUTH PLAIN/LOGIN credentials (provide both or neither). |
+| `SMTP_FROM` (fallback `SMTP_FROM_EMAIL`) | `SMTP_FROM_EMAIL` / `reservations@maison-orme.example` | Sender address; required when `MAIL_DRIVER=smtp`. Temporary/test addresses allowed. |
 | `TWILIO_MODE` | `sandbox` | Only `sandbox` is supported; live calls are forbidden in tests. |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` | empty | Reserved partner credentials; never committed. |
 | `TWILIO_FROM_NUMBER` | `+15145550100` | Sandbox sender number. |
@@ -23,7 +28,7 @@ STEP-027 turns the STEP-010 sandbox notification stub into the full outbound not
 | `NOTIFICATION_VENUE_MINUTE_LIMIT` | `120` | Per venue/channel/minute outbound cap. |
 | `INTEGRATION_ENCRYPTION_KEY` | local-only default | AES-256-GCM key for encrypted provider credentials (>= 32 chars in production). |
 
-`resolveNotificationsConfig()` validates these values in `apps/api/src/env.ts`. Provider credentials live encrypted in `integration_oauth_token` (`provider = 'twilio' | 'postmark'`, `v1.<iv>.<tag>.<ciphertext>`); `integration_connection.credentials_ref` is only a vault pointer. Seeded/lazy sandbox connections auto-provision encrypted sandbox credentials on first send; explicit `connect` stores `vault://encrypted/tok_...` and `disconnect` deletes token material and marks the connection disconnected.
+`resolveNotificationsConfig()` validates these values in `apps/api/src/env.ts`. Provider credentials live encrypted in `integration_oauth_token` (`provider = 'twilio' | 'postmark'`, `v1.<iv>.<tag>.<ciphertext>`); `integration_connection.credentials_ref` is only a vault pointer. Seeded/lazy sandbox connections auto-provision encrypted sandbox credentials on first send; explicit `connect` stores `vault://encrypted/tok_...` and `disconnect` deletes token material and marks the connection disconnected. The notifications status payload reports active `drivers: { sms, email }` (never secrets) and the manager panel shows local-log/local-driver states clearly when no vendor account is configured.
 
 ## Migration `0015_notifications.sql`
 

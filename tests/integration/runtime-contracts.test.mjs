@@ -164,8 +164,9 @@ describe("runtime configuration and API contracts (STEP-042)", () => {
         adapters: {
           pos: "sandbox",
           payments: "sandbox",
-          sms: "sandbox",
-          email: "sandbox",
+          sms: "log",
+          email: "log",
+          storage: "local",
         },
       },
       publicUrls: {

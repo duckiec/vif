@@ -23,11 +23,13 @@ import {
   retryNotifications,
 } from "@/features/integrations/notifications-client";
 import {
+  isLogDriver,
   NOTIFICATIONS_POLL_INTERVAL_MS,
   type NotificationProviderStatus,
   type NotificationRecord,
   type NotificationsStatus,
   notificationChannelKey,
+  notificationDriverKey,
   notificationProviderKey,
   notificationProviderSubtitleKey,
   notificationStatusKey,
@@ -65,11 +67,13 @@ function errorKey(error: unknown): NoticeKey {
 
 function ProviderCard({
   provider,
+  driver,
   action,
   onConnect,
   onDisconnect,
 }: {
   provider: NotificationProviderStatus;
+  driver: string;
   action: string | null;
   onConnect: (provider: "twilio" | "postmark") => void;
   onDisconnect: (provider: "twilio" | "postmark") => void;
@@ -81,6 +85,7 @@ function ProviderCard({
     ? formatSyncTimestamp(provider.lastSyncAt, locale)
     : t("never");
   const stateLabel = t(notificationsStateKey(provider.state));
+  const localDriver = isLogDriver(driver);
   return (
     <Card
       padding="md"
@@ -103,7 +108,14 @@ function ProviderCard({
             />
           )}
           <div className="flex flex-col gap-1">
-            <h3 className="text-base font-semibold text-ink">{label}</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-semibold text-ink">{label}</h3>
+              <span data-testid={`notifications-provider-driver-${provider.provider}`}>
+                <Badge tone={localDriver ? "stone" : "indigo"}>
+                  {localDriver ? t("localDriverBadge") : t(notificationDriverKey(driver))}
+                </Badge>
+              </span>
+            </div>
             <p className="text-sm text-ink-2">
               {t(notificationProviderSubtitleKey(provider.provider))}
             </p>
@@ -113,6 +125,13 @@ function ProviderCard({
           <StatusDot label={stateLabel} tone={notificationsStateTone(provider.state)} />
         </span>
       </div>
+      {localDriver ? (
+        <p className="text-xs text-ink-2">{t("localLogNote")}</p>
+      ) : driver === "smtp" ? (
+        <p className="text-xs text-ink-2">{t("smtpDriverNote")}</p>
+      ) : !provider.connected ? (
+        <p className="text-xs text-ink-2">{t("providerNotConfigured")}</p>
+      ) : null}
       <dl className="grid grid-cols-1 gap-1 text-xs text-ink-2 sm:grid-cols-2">
         <div>
           <dt className="inline">{t("lastSync")}: </dt>
@@ -339,6 +358,7 @@ export function NotificationsPanel({
 
   const stateLabel = t(notificationsStateKey(status.state));
   const failedTotal = status.counts.failed + status.counts.dlq;
+  const localLogActive = isLogDriver(status.drivers.sms) || isLogDriver(status.drivers.email);
   const latestProviderSync =
     [status.providers.twilio.lastSyncAt, status.providers.postmark.lastSyncAt]
       .filter((value): value is string => Boolean(value))
@@ -355,6 +375,23 @@ export function NotificationsPanel({
               <Badge tone="indigo">{t("sandboxBadge")}</Badge>
             </div>
             <p className="text-sm text-ink-2">{t("subtitle")}</p>
+            <div
+              data-testid="notifications-drivers"
+              className="flex flex-wrap items-center gap-2 text-xs text-ink-2"
+            >
+              <span>{t("driversLabel")} :</span>
+              <Badge tone="stone">
+                {t("driverSummary", {
+                  sms: t(notificationDriverKey(status.drivers.sms)),
+                  email: t(notificationDriverKey(status.drivers.email)),
+                })}
+              </Badge>
+            </div>
+            {localLogActive ? (
+              <p data-testid="notifications-local-note" className="text-xs text-ink-2">
+                {t("localLogNote")}
+              </p>
+            ) : null}
           </div>
           <div
             data-testid="notifications-status"
@@ -498,6 +535,7 @@ export function NotificationsPanel({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ProviderCard
           provider={status.providers.twilio}
+          driver={status.drivers.sms}
           action={action}
           onConnect={(provider) =>
             void runAction(
@@ -516,6 +554,7 @@ export function NotificationsPanel({
         />
         <ProviderCard
           provider={status.providers.postmark}
+          driver={status.drivers.email}
           action={action}
           onConnect={(provider) =>
             void runAction(

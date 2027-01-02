@@ -191,9 +191,15 @@ export interface NotificationSuppressionDto {
   createdAt: string;
 }
 
+export interface NotificationDriversDto {
+  sms: "log" | "twilio";
+  email: "log" | "smtp" | "postmark";
+}
+
 export interface NotificationsStatusDto {
   venueId: string;
   mode: "sandbox";
+  drivers: NotificationDriversDto;
   state: "connected" | "disconnected" | "warning" | "reauth_required";
   connected: boolean;
   reauthRequired: boolean;

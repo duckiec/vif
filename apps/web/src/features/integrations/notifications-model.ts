@@ -51,9 +51,15 @@ export interface NotificationSuppression {
   createdAt: string;
 }
 
+export interface NotificationDrivers {
+  sms: string;
+  email: string;
+}
+
 export interface NotificationsStatus {
   venueId: string;
   mode: "sandbox";
+  drivers: NotificationDrivers;
   state: NotificationState;
   connected: boolean;
   reauthRequired: boolean;
@@ -218,9 +224,16 @@ export function parseNotificationsStatus(value: unknown): NotificationsStatus | 
         }))
         .filter((item) => item.id.length > 0)
     : [];
+  const drivers = isRecord(value.drivers)
+    ? {
+        sms: asString(value.drivers.sms, "log"),
+        email: asString(value.drivers.email, "log"),
+      }
+    : { sms: "log", email: "log" };
   return {
     venueId: value.venueId,
     mode: "sandbox",
+    drivers,
     state,
     connected: value.connected === true,
     reauthRequired: value.reauthRequired === true,
@@ -251,6 +264,35 @@ export function parseNotificationsStatus(value: unknown): NotificationsStatus | 
       maxMs: asNumber(value.retryPolicy.maxMs),
     },
   };
+}
+
+export function notificationDriverKey(
+  driver: string,
+):
+  | "driverLog"
+  | "driverSmtp"
+  | "driverPostmark"
+  | "driverTwilio"
+  | "driverSandbox"
+  | "driverUnknown" {
+  switch (driver) {
+    case "log":
+      return "driverLog";
+    case "smtp":
+      return "driverSmtp";
+    case "postmark":
+      return "driverPostmark";
+    case "twilio":
+      return "driverTwilio";
+    case "sandbox":
+      return "driverSandbox";
+    default:
+      return "driverUnknown";
+  }
+}
+
+export function isLogDriver(driver: string): boolean {
+  return driver === "log";
 }
 
 export function notificationsStateKey(

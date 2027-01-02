@@ -55,7 +55,20 @@ export interface ObservabilityConfig {
   statusVenueId: string;
 }
 
+export const mailDrivers = ["log", "smtp", "postmark"] as const;
+export type MailDriver = (typeof mailDrivers)[number];
+export const smsDrivers = ["log", "twilio"] as const;
+export type SmsDriver = (typeof smsDrivers)[number];
+export const paymentDrivers = ["sandbox", "moneris"] as const;
+export type PaymentDriver = (typeof paymentDrivers)[number];
+export const posDrivers = ["sandbox", "lightspeed"] as const;
+export type PosDriver = (typeof posDrivers)[number];
+export const storageDrivers = ["local", "s3"] as const;
+export type StorageDriver = (typeof storageDrivers)[number];
+
 export interface IntegrationsConfig {
+  posDriver: PosDriver;
+  paymentDriver: PaymentDriver;
   lightspeedMode: "sandbox";
   encryptionKey: string;
   lightspeedWebhookSecret: string;
@@ -70,6 +83,14 @@ export interface IntegrationsConfig {
 }
 
 export interface NotificationsConfig {
+  mailDriver: MailDriver;
+  smsDriver: SmsDriver;
+  mailFrom: string;
+  smtpHost: string | null;
+  smtpPort: number;
+  smtpUser: string | null;
+  smtpPass: string | null;
+  smtpSecure: boolean;
   twilioMode: "sandbox";
   twilioAccountSid: string | null;
   twilioAuthToken: string | null;
@@ -82,6 +103,20 @@ export interface NotificationsConfig {
   postmarkWebhookSecret: string;
   recipientHourlyLimit: number;
   venueMinuteLimit: number;
+}
+
+export interface S3StorageConfig {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  accessKey: string;
+  secretKey: string;
+}
+
+export interface StorageConfig {
+  driver: StorageDriver;
+  localDir: string;
+  s3: S3StorageConfig | null;
 }
 
 export interface SecurityConfig {
@@ -107,6 +142,7 @@ export interface ApiConfig {
   observability: ObservabilityConfig;
   integrations: IntegrationsConfig;
   notifications: NotificationsConfig;
+  storage: StorageConfig;
 }
 
 const LOCAL_INTEGRATION_ENCRYPTION_KEY = "vif-local-only-integration-encryption-key-change-me";
@@ -120,6 +156,7 @@ const LOCAL_POSTMARK_FROM_NAME = "Maison Orme";
 const DEFAULT_MONERIS_OFFLINE_LIMIT_CENTS = 10_000;
 const DEFAULT_NOTIFICATION_RECIPIENT_HOURLY_LIMIT = 8;
 const DEFAULT_NOTIFICATION_VENUE_MINUTE_LIMIT = 120;
+const DEFAULT_STORAGE_LOCAL_DIR = ".vif-storage";
 const DEFAULT_PUBLIC_WEB_URL = "http://localhost:3000";
 const DEFAULT_PUBLIC_KDS_URL = "http://localhost:5174";
 const DEFAULT_COOKIE_NAME = "vif_session";
@@ -139,6 +176,53 @@ export function parseBoolean(raw: string | undefined, fallback: boolean, name: s
     return false;
   }
   throw new Error(`${name} must be a boolean (true/false, 1/0, yes/no, on/off)`);
+}
+
+export function parseDriver<T extends string>(
+  raw: string | undefined,
+  fallback: T,
+  allowed: readonly T[],
+  name: string,
+): T {
+  const value = raw?.trim().toLowerCase();
+  if (!value) {
+    return fallback;
+  }
+  if (!(allowed as ReadonlyArray<string>).includes(value)) {
+    throw new Error(`${name} must be one of: ${allowed.join(", ")}`);
+  }
+  return value as T;
+}
+
+function parsePortNumber(raw: string | undefined, fallback: number, name: string): number {
+  const value = raw?.trim();
+  if (!value) {
+    return fallback;
+  }
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`${name} must be an integer between 1 and 65535`);
+  }
+  const port = Number.parseInt(value, 10);
+  if (!Number.isInteger(port) || port <= 0 || port > 65_535) {
+    throw new Error(`${name} must be an integer between 1 and 65535`);
+  }
+  return port;
+}
+
+function optionalValue(raw: string | undefined): string | null {
+  const trimmed = raw?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : null;
+}
+
+function validateMailFrom(value: string, name: string): void {
+  if (/[\r\n]/.test(value)) {
+    throw new Error(`${name} must not contain line breaks`);
+  }
+  const match = /<([^<>]+)>/.exec(value);
+  const address = (match?.[1] ?? value).trim();
+  if (!/^[^@\s<>(),;:\\"]+@[^@\s<>(),;:\\"]+$/.test(address)) {
+    throw new Error(`${name} must be a valid email address`);
+  }
 }
 
 /** Normalizes a public URL to a scheme://host[:port] origin (no path/query/credentials). */
@@ -358,6 +442,13 @@ export function resolveIntegrationsConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): IntegrationsConfig {
   const production = env.NODE_ENV === "production";
+  const posDriver = parseDriver(env.POS_DRIVER, "sandbox", posDrivers, "POS_DRIVER");
+  const paymentDriver = parseDriver(
+    env.PAYMENT_DRIVER,
+    "sandbox",
+    paymentDrivers,
+    "PAYMENT_DRIVER",
+  );
   const modeRaw = (env.LIGHTSPEED_MODE ?? "sandbox").trim().toLowerCase();
   if (modeRaw !== "sandbox") {
     throw new Error(
@@ -408,22 +499,20 @@ export function resolveIntegrationsConfig(
     DEFAULT_MONERIS_OFFLINE_LIMIT_CENTS,
     "MONERIS_OFFLINE_LIMIT_CENTS",
   );
-  const optional = (value: string | undefined): string | null => {
-    const trimmed = value?.trim();
-    return trimmed && trimmed.length > 0 ? trimmed : null;
-  };
   return {
+    posDriver,
+    paymentDriver,
     lightspeedMode: "sandbox",
     encryptionKey,
     lightspeedWebhookSecret: webhookSecret,
-    lightspeedClientId: optional(env.LIGHTSPEED_CLIENT_ID),
-    lightspeedClientSecret: optional(env.LIGHTSPEED_CLIENT_SECRET),
-    lightspeedApiUrl: optional(env.LIGHTSPEED_API_URL),
+    lightspeedClientId: optionalValue(env.LIGHTSPEED_CLIENT_ID),
+    lightspeedClientSecret: optionalValue(env.LIGHTSPEED_CLIENT_SECRET),
+    lightspeedApiUrl: optionalValue(env.LIGHTSPEED_API_URL),
     monerisMode: "sandbox",
     monerisWebhookSecret,
     monerisOfflineLimitCents,
-    monerisStoreId: optional(env.MONERIS_STORE_ID),
-    monerisApiToken: optional(env.MONERIS_API_TOKEN),
+    monerisStoreId: optionalValue(env.MONERIS_STORE_ID),
+    monerisApiToken: optionalValue(env.MONERIS_API_TOKEN),
   };
 }
 
@@ -431,6 +520,34 @@ export function resolveNotificationsConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): NotificationsConfig {
   const production = env.NODE_ENV === "production";
+  const mailDriver = parseDriver(env.MAIL_DRIVER, "log", mailDrivers, "MAIL_DRIVER");
+  const smsDriver = parseDriver(env.SMS_DRIVER, "log", smsDrivers, "SMS_DRIVER");
+  const smtpSecure = parseBoolean(env.SMTP_SECURE, false, "SMTP_SECURE");
+  const smtpPort = parsePortNumber(env.SMTP_PORT, smtpSecure ? 465 : 587, "SMTP_PORT");
+  const smtpHost = optionalValue(env.SMTP_HOST);
+  const smtpUser = optionalValue(env.SMTP_USER);
+  const smtpPass = env.SMTP_PASS !== undefined && env.SMTP_PASS.length > 0 ? env.SMTP_PASS : null;
+  if ((smtpUser === null) !== (smtpPass === null)) {
+    throw new Error("SMTP_USER and SMTP_PASS must be provided together");
+  }
+  const postmarkFromEmail = optionalValue(env.POSTMARK_FROM_EMAIL) ?? LOCAL_POSTMARK_FROM_EMAIL;
+  const configuredMailFrom = optionalValue(env.SMTP_FROM) ?? optionalValue(env.SMTP_FROM_EMAIL);
+  if (mailDriver === "smtp") {
+    if (!smtpHost) {
+      throw new Error("SMTP_HOST is required when MAIL_DRIVER=smtp");
+    }
+    if (!configuredMailFrom) {
+      throw new Error("SMTP_FROM (or SMTP_FROM_EMAIL) is required when MAIL_DRIVER=smtp");
+    }
+  }
+  const mailFrom = configuredMailFrom ?? postmarkFromEmail;
+  validateMailFrom(mailFrom, mailDriver === "smtp" ? "SMTP_FROM" : "SMTP_FROM_EMAIL");
+  if (production && smtpPass !== null) {
+    const problem = validateProductionSecret(smtpPass);
+    if (problem) {
+      throw new Error(`SMTP_PASS ${problem} in production`);
+    }
+  }
   const twilioModeRaw = (env.TWILIO_MODE ?? "sandbox").trim().toLowerCase();
   if (twilioModeRaw !== "sandbox") {
     throw new Error("TWILIO_MODE must be sandbox (contract fake; no live Twilio calls in tests).");
@@ -463,20 +580,24 @@ export function resolveNotificationsConfig(
       throw new Error(`POSTMARK_WEBHOOK_SECRET ${problem} in production`);
     }
   }
-  const optional = (value: string | undefined): string | null => {
-    const trimmed = value?.trim();
-    return trimmed && trimmed.length > 0 ? trimmed : null;
-  };
   return {
+    mailDriver,
+    smsDriver,
+    mailFrom,
+    smtpHost,
+    smtpPort,
+    smtpUser,
+    smtpPass,
+    smtpSecure,
     twilioMode: "sandbox",
-    twilioAccountSid: optional(env.TWILIO_ACCOUNT_SID),
-    twilioAuthToken: optional(env.TWILIO_AUTH_TOKEN),
-    twilioFromNumber: optional(env.TWILIO_FROM_NUMBER) ?? LOCAL_TWILIO_FROM_NUMBER,
+    twilioAccountSid: optionalValue(env.TWILIO_ACCOUNT_SID),
+    twilioAuthToken: optionalValue(env.TWILIO_AUTH_TOKEN),
+    twilioFromNumber: optionalValue(env.TWILIO_FROM_NUMBER) ?? LOCAL_TWILIO_FROM_NUMBER,
     twilioWebhookSecret,
     postmarkMode: "sandbox",
-    postmarkServerToken: optional(env.POSTMARK_SERVER_TOKEN),
-    postmarkFromEmail: optional(env.POSTMARK_FROM_EMAIL) ?? LOCAL_POSTMARK_FROM_EMAIL,
-    postmarkFromName: optional(env.POSTMARK_FROM_NAME) ?? LOCAL_POSTMARK_FROM_NAME,
+    postmarkServerToken: optionalValue(env.POSTMARK_SERVER_TOKEN),
+    postmarkFromEmail,
+    postmarkFromName: optionalValue(env.POSTMARK_FROM_NAME) ?? LOCAL_POSTMARK_FROM_NAME,
     postmarkWebhookSecret,
     recipientHourlyLimit: parsePositiveInt(
       env.NOTIFICATION_RECIPIENT_HOURLY_LIMIT,
@@ -488,6 +609,63 @@ export function resolveNotificationsConfig(
       DEFAULT_NOTIFICATION_VENUE_MINUTE_LIMIT,
       "NOTIFICATION_VENUE_MINUTE_LIMIT",
     ),
+  };
+}
+
+export function resolveStorageConfig(env: NodeJS.ProcessEnv = process.env): StorageConfig {
+  const production = env.NODE_ENV === "production";
+  const driver = parseDriver(env.STORAGE_DRIVER, "local", storageDrivers, "STORAGE_DRIVER");
+  const localDir = optionalValue(env.STORAGE_LOCAL_DIR) ?? DEFAULT_STORAGE_LOCAL_DIR;
+  if (localDir.includes("\0")) {
+    throw new Error("STORAGE_LOCAL_DIR is invalid");
+  }
+  if (driver === "local") {
+    return { driver, localDir, s3: null };
+  }
+  const endpoint = optionalValue(env.S3_ENDPOINT);
+  if (!endpoint) {
+    throw new Error("S3_ENDPOINT is required when STORAGE_DRIVER=s3");
+  }
+  let parsedEndpoint: URL;
+  try {
+    parsedEndpoint = new URL(endpoint);
+  } catch {
+    throw new Error("S3_ENDPOINT must be a valid http(s) URL");
+  }
+  if (parsedEndpoint.protocol !== "http:" && parsedEndpoint.protocol !== "https:") {
+    throw new Error("S3_ENDPOINT must use http:// or https://");
+  }
+  if (parsedEndpoint.username || parsedEndpoint.password) {
+    throw new Error("S3_ENDPOINT must not include credentials");
+  }
+  const bucket = optionalValue(env.S3_BUCKET);
+  if (!bucket) {
+    throw new Error("S3_BUCKET is required when STORAGE_DRIVER=s3");
+  }
+  const accessKey = optionalValue(env.S3_ACCESS_KEY);
+  if (!accessKey) {
+    throw new Error("S3_ACCESS_KEY is required when STORAGE_DRIVER=s3");
+  }
+  const secretKey = optionalValue(env.S3_SECRET_KEY);
+  if (!secretKey) {
+    throw new Error("S3_SECRET_KEY is required when STORAGE_DRIVER=s3");
+  }
+  if (production) {
+    const problem = validateProductionSecret(secretKey);
+    if (problem) {
+      throw new Error(`S3_SECRET_KEY ${problem} in production`);
+    }
+  }
+  return {
+    driver,
+    localDir,
+    s3: {
+      endpoint,
+      region: optionalValue(env.S3_REGION) ?? "us-east-1",
+      bucket,
+      accessKey,
+      secretKey,
+    },
   };
 }
 
@@ -539,5 +717,6 @@ export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfi
     observability: resolveObservabilityConfig(env),
     integrations: resolveIntegrationsConfig(env),
     notifications: resolveNotificationsConfig(env),
+    storage: resolveStorageConfig(env),
   };
 }

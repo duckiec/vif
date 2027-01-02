@@ -28,6 +28,12 @@ const TABLE_FOUR = "tbl_ntf_d02";
 const TWILIO_SECRET = process.env.TWILIO_WEBHOOK_SECRET ?? "vif-local-only-twilio-webhook-secret";
 const POSTMARK_SECRET =
   process.env.POSTMARK_WEBHOOK_SECRET ?? "vif-local-only-postmark-webhook-secret";
+const previousDrivers = {
+  // biome-ignore lint/suspicious/noUndeclaredEnvVars: integration suite restores optional driver env.
+  sms: process.env.SMS_DRIVER,
+  // biome-ignore lint/suspicious/noUndeclaredEnvVars: integration suite restores optional driver env.
+  mail: process.env.MAIL_DRIVER,
+};
 
 async function setupFixture() {
   await pool.query(
@@ -115,6 +121,9 @@ async function createHostReservation(token, payload) {
 }
 
 beforeAll(async () => {
+  // This suite exercises the optional Twilio/Postmark sandbox contract drivers.
+  process.env.SMS_DRIVER = "twilio";
+  process.env.MAIL_DRIVER = "postmark";
   await runMigrations(appDb);
   app = await createApp();
   await app.init();
@@ -132,6 +141,16 @@ afterAll(async () => {
   }
   await cleanupFixtures(pool);
   await pool.end();
+  for (const [key, value] of [
+    ["SMS_DRIVER", previousDrivers.sms],
+    ["MAIL_DRIVER", previousDrivers.mail],
+  ]) {
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
 });
 
 describe("notifications (STEP-027, requires `pnpm dev:infra`)", () => {

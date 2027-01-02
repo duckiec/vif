@@ -31,11 +31,16 @@ import {
   decryptIntegrationSecret,
   encryptIntegrationSecret,
   exchangeNotificationSandboxCode,
+  type LogDriverEvent,
+  LogMailAdapter,
+  LogSmsAdapter,
   NotificationAuthError,
   type NotificationProviderCredentials,
   NotificationProviderError,
   NotificationUnavailableError,
   PostmarkSandboxClient,
+  SmtpError,
+  SmtpMailAdapter,
   TwilioSandboxClient,
   verifyPostmarkWebhookSignature,
   verifyTwilioWebhookSignature,
@@ -47,7 +52,7 @@ import { PolicyService } from "../auth/policy.service.js";
 import type { RequestMeta } from "../auth/request-meta.js";
 import { API_CONFIG } from "../config/config.module.js";
 import { DatabaseService } from "../database/database.service.js";
-import type { ApiConfig } from "../env.js";
+import type { ApiConfig, MailDriver, SmsDriver } from "../env.js";
 import { ProblemException, parseInput } from "../problem.js";
 import { isVenueTraining } from "../training/training-mode.js";
 import {
@@ -378,10 +383,16 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger("NotificationsService");
   private readonly twilio = new TwilioSandboxClient();
   private readonly postmark = new PostmarkSandboxClient();
+  private readonly logMail: LogMailAdapter;
+  private readonly logSms: LogSmsAdapter;
+  private readonly smtp: SmtpMailAdapter | null;
+  private readonly mailDriver: MailDriver;
+  private readonly smsDriver: SmsDriver;
   private readonly encryptionKey: string;
   private readonly twilioFromNumber: string;
   private readonly postmarkFromEmail: string;
   private readonly postmarkFromName: string;
+  private readonly mailFrom: string;
   private readonly recipientHourlyLimit: number;
   private readonly venueMinuteLimit: number;
   private readonly twilioWebhookSecret: string;
@@ -394,14 +405,39 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     @Inject(PolicyService) private readonly policies: PolicyService,
     @Inject(API_CONFIG) config: ApiConfig,
   ) {
+    this.mailDriver = config.notifications.mailDriver;
+    this.smsDriver = config.notifications.smsDriver;
     this.encryptionKey = config.integrations.encryptionKey;
     this.twilioFromNumber = config.notifications.twilioFromNumber;
     this.postmarkFromEmail = config.notifications.postmarkFromEmail;
     this.postmarkFromName = config.notifications.postmarkFromName;
+    this.mailFrom = config.notifications.mailFrom;
     this.recipientHourlyLimit = config.notifications.recipientHourlyLimit;
     this.venueMinuteLimit = config.notifications.venueMinuteLimit;
     this.twilioWebhookSecret = config.notifications.twilioWebhookSecret;
     this.postmarkWebhookSecret = config.notifications.postmarkWebhookSecret;
+    const logSink = (event: LogDriverEvent): void => {
+      this.logger.log(
+        `[notifications] ${event.channel} delivered via log driver (${event.template}/${event.purpose}) notification=${event.idempotencyKey}`,
+      );
+    };
+    this.logMail = new LogMailAdapter(logSink);
+    this.logSms = new LogSmsAdapter(logSink);
+    this.smtp =
+      this.mailDriver === "smtp"
+        ? new SmtpMailAdapter({
+            host: config.notifications.smtpHost as string,
+            port: config.notifications.smtpPort,
+            secure: config.notifications.smtpSecure,
+            user: config.notifications.smtpUser,
+            pass: config.notifications.smtpPass,
+            from: config.notifications.mailFrom,
+          })
+        : null;
+  }
+
+  private get emailFromAddress(): string {
+    return this.mailDriver === "smtp" ? this.mailFrom : this.postmarkFromEmail;
   }
 
   onModuleInit(): void {
@@ -564,7 +600,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       venueId: input.venueId,
     });
     credentials.fromAddress =
-      input.provider === "twilio" ? this.twilioFromNumber : this.postmarkFromEmail;
+      input.provider === "twilio" ? this.twilioFromNumber : this.emailFromAddress;
     const ciphertext = encryptIntegrationSecret(JSON.stringify(credentials), this.encryptionKey);
     const tokenId = newId("tok");
     const result = await client.query<TokenRow>(
@@ -764,7 +800,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       connectionId = access.connectionId;
       let providerRef: string;
       if (channel === "sms") {
-        const result = await this.twilio.sendSms(access.accessToken, {
+        const smsRequest = {
           venueId: row.venue_id as string,
           to: recipient,
           from: this.twilioFromNumber,
@@ -772,22 +808,49 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           idempotencyKey: row.id,
           template,
           purpose,
-        });
-        providerRef = result.sid;
+        };
+        if (this.smsDriver === "log") {
+          const result = await this.logSms.sendSms(access.accessToken, smsRequest);
+          providerRef = result.sid;
+        } else {
+          const result = await this.twilio.sendSms(access.accessToken, smsRequest);
+          providerRef = result.sid;
+        }
       } else {
-        const result = await this.postmark.sendEmail(access.accessToken, {
+        const emailRequest = {
           venueId: row.venue_id as string,
           to: recipient,
-          fromEmail: this.postmarkFromEmail,
-          fromName: this.postmarkFromName,
+          fromEmail: this.emailFromAddress,
+          fromName: this.mailDriver === "smtp" ? "" : this.postmarkFromName,
           subject,
           textBody: body,
           tag: template,
           metadata: { notificationId: row.id },
           idempotencyKey: row.id,
           purpose,
-        });
-        providerRef = result.messageId;
+        };
+        if (this.mailDriver === "smtp") {
+          if (!this.smtp) {
+            throw new NotificationUnavailableError("postmark", "SMTP mail driver is unavailable.");
+          }
+          try {
+            const result = await this.smtp.sendEmail(access.accessToken, emailRequest);
+            providerRef = result.messageId;
+          } catch (error) {
+            if (error instanceof SmtpError) {
+              throw new NotificationProviderError("postmark", error.code, error.message, {
+                retryable: error.retryable,
+              });
+            }
+            throw error;
+          }
+        } else if (this.mailDriver === "log") {
+          const result = await this.logMail.sendEmail(access.accessToken, emailRequest);
+          providerRef = result.messageId;
+        } else {
+          const result = await this.postmark.sendEmail(access.accessToken, emailRequest);
+          providerRef = result.messageId;
+        }
       }
       await client.query(
         `update notification
@@ -815,7 +878,13 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           providerEventId: null,
           eventType: "delivered",
           status: "delivered",
-          payload: { attempts, sandbox: true },
+          payload: {
+            attempts,
+            driver: channel === "sms" ? this.smsDriver : this.mailDriver,
+            sandbox:
+              (channel === "sms" && this.smsDriver === "twilio") ||
+              (channel === "email" && this.mailDriver === "postmark"),
+          },
           occurredAt: now,
         });
       }
@@ -1398,7 +1467,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           }
         : null,
       lastSyncAt: toIso(connection?.last_sync_at ?? null),
-      fromAddress: provider === "twilio" ? this.twilioFromNumber : this.postmarkFromEmail,
+      fromAddress: provider === "twilio" ? this.twilioFromNumber : this.emailFromAddress,
     };
   }
 
@@ -1481,6 +1550,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     return {
       venueId,
       mode: "sandbox",
+      drivers: { sms: this.smsDriver, email: this.mailDriver },
       state,
       connected: anyConnected,
       reauthRequired,
@@ -1559,7 +1629,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       throw error;
     }
     credentials.fromAddress =
-      input.provider === "twilio" ? this.twilioFromNumber : this.postmarkFromEmail;
+      input.provider === "twilio" ? this.twilioFromNumber : this.emailFromAddress;
     return this.database.withAppContext(
       { tenantId: actor.tenantId, userId: actor.userId },
       async (client) => {

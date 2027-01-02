@@ -26,6 +26,7 @@ export interface VifMeta {
       payments: string;
       sms: string;
       email: string;
+      storage: string;
     };
   };
   publicUrls: {
@@ -64,10 +65,11 @@ export class MetaService {
           trainingMode: true,
         },
         adapters: {
-          pos: this.config.integrations.lightspeedMode,
-          payments: this.config.integrations.monerisMode,
-          sms: this.config.notifications.twilioMode,
-          email: this.config.notifications.postmarkMode,
+          pos: this.config.integrations.posDriver,
+          payments: this.config.integrations.paymentDriver,
+          sms: this.config.notifications.smsDriver,
+          email: this.config.notifications.mailDriver,
+          storage: this.config.storage.driver,
         },
       },
       publicUrls: {

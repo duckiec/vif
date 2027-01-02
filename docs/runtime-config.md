@@ -24,6 +24,10 @@ Client/server URL variables:
 | KDS (Vite build) | `VITE_API_URL` / `VITE_PUBLIC_API_URL`, `VITE_HUB_URL` / `VITE_PUBLIC_HUB_URL` | Defaults to API fallback and `http://hub.local:4000`. |
 | Venue Hub | `HUB_CLOUD_API_URL` (fallback `VIF_PUBLIC_API_URL`), `HUB_SYNC_TOKEN` | Hub is LAN-only when `HUB_SYNC_TOKEN` is blank. |
 
+## Provider adapters
+
+Provider driver selection (`MAIL_DRIVER`, `SMS_DRIVER`, `PAYMENT_DRIVER`, `POS_DRIVER`, `STORAGE_DRIVER`), SMTP/S3 environment contracts, local no-account defaults, validation rules, `/v1/meta` capability reporting, and UI not-configured states are documented in `docs/providers.md`. Local defaults are `MAIL_DRIVER=log`, `SMS_DRIVER=log`, `PAYMENT_DRIVER=sandbox`, `POS_DRIVER=sandbox`, `STORAGE_DRIVER=local` with `STORAGE_LOCAL_DIR=.vif-storage`.
+
 ## Session cookies
 
 | Variable | Default | Notes |
@@ -41,7 +45,7 @@ Cookies are `HttpOnly; SameSite=Lax; Path=/`, include `Max-Age`, and add `Domain
 | `GET /health` | public | Compatibility health check: Postgres + Redis dependency checks; `200` when ok, `503` degraded; `Cache-Control: no-store`; rate-limit exempt. |
 | `GET /healthz` | public | Process liveness only (`{ status: "ok", service, timestamp, uptimeSeconds }`), always `200`, rate-limit exempt. |
 | `GET /readyz` | public | Dependency readiness (Postgres + Redis; same report as `/health`), rate-limit exempt. |
-| `GET /v1/meta` | public | Version (`0.1.0`), API contract version (`v1`), release/environment, capabilities (auth, health, realtime transport `/socket.io`, public booking/QR/observability/training), configured adapter modes (POS/payments/SMS/email), public URLs, and docs links. Never exposes secrets or cookie values. |
+| `GET /v1/meta` | public | Version (`0.1.0`), API contract version (`v1`), release/environment, capabilities (auth, health, realtime transport `/socket.io`, public booking/QR/observability/training), configured adapter driver names (POS/payments/SMS/email/storage, defaults `sandbox`/`sandbox`/`log`/`log`/`local`), public URLs, and docs links. Never exposes secrets or cookie values. |
 | `GET /openapi.json` | public | OpenAPI 3 document generated from the Nest controllers. |
 | `GET /docs` | public | Self-contained HTML API reference (no external CDN), listing every operation from the OpenAPI document. |
 
