@@ -4,7 +4,7 @@
 # VITE_* values are compiled at build time. The default VITE_API_URL=/ makes the
 # KDS call the API and Socket.IO on its own origin (Caddy's KDS site routes
 # /v1/*, health/docs, and /socket.io/* to the API); rebuild after changing it.
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 WORKDIR /repo
 
