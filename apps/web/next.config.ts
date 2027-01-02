@@ -13,6 +13,7 @@ const securityHeaders = Object.entries(
 }));
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   reactStrictMode: true,
   poweredByHeader: false,
   env: {

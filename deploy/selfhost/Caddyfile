@@ -1,0 +1,58 @@
+# Vif self-host reverse proxy (STEP-045).
+#
+# Default local/LAN HTTP mode:
+#   VIF_SITE_ADDRESS=:8080       web + API same origin
+#   VIF_KDS_SITE_ADDRESS=:8082   KDS + same-origin API/realtime
+#
+# Optional HTTPS/domain mode:
+#   VIF_SITE_ADDRESS=vif.example.ca
+#   VIF_KDS_SITE_ADDRESS=kds.vif.example.ca
+# Caddy obtains and renews certificates automatically (needs ports 80/443
+# published; use deploy/selfhost/compose.https.yml).
+
+{
+    # Admin API stays loopback-only inside the container; used by healthcheck.
+    admin localhost:2019
+}
+
+(security_headers) {
+    header {
+        -Server
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Strict-Transport-Security "max-age=63072000; includeSubDomains"
+    }
+}
+
+(api_routes) {
+    @api path /v1/* /health /healthz /readyz /openapi.json /docs /docs/* /socket.io /socket.io/*
+    handle @api {
+        reverse_proxy api:3001 {
+            # Disable response buffering so SSE streams flush immediately;
+            # Caddy also proxies WebSocket upgrades for /socket.io/*.
+            flush_interval -1
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+}
+
+{$VIF_SITE_ADDRESS::8080} {
+    import security_headers
+    encode zstd gzip
+    import api_routes
+    handle {
+        reverse_proxy web:3000
+    }
+}
+
+{$VIF_KDS_SITE_ADDRESS::8082} {
+    import security_headers
+    encode zstd gzip
+    import api_routes
+    handle {
+        reverse_proxy kds:8080
+    }
+}

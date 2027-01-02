@@ -1,0 +1,376 @@
+name: vif-selfhost
+
+# Vif self-host production stack (STEP-045).
+#
+# Quick start:
+#   cp deploy/selfhost/.env.example deploy/selfhost/.env   # then edit secrets/URLs
+#   docker compose -f deploy/selfhost/compose.yml up -d --build
+#
+# Optional profiles (add --profile <name>):
+#   s3            MinIO object storage (S3-compatible)
+#   mail          Mailpit SMTP catcher + web UI
+#   hub           Venue Hub LAN appliance
+#   observability Grafana LGTM (OTLP traces/metrics/logs, no external account)
+#
+# HTTPS/domain mode: set VIF_SITE_ADDRESS/VIF_KDS_SITE_ADDRESS and add
+#   -f deploy/selfhost/compose.https.yml
+# to publish ports 80/443 for Caddy automatic HTTPS.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-api-build: &api-build
+  context: .
+  dockerfile: apps/api/Dockerfile
+
+services:
+  postgres:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-vif}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-change-me-postgres-password}"
+      POSTGRES_DB: "${POSTGRES_DB:-vif}"
+      TZ: "${TZ:-America/Toronto}"
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+
+  redis:
+    image: redis:7.4.12-alpine
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging: *default-logging
+
+  # One-shot migration job. Runs migrations only (no demo fixtures) and must
+  # exit 0 before the API starts.
+  migrate:
+    image: ghcr.io/duckiec/vif-api:${VIF_VERSION:-0.1.0}
+    build: *api-build
+    command: ["node", "node_modules/@vif/db/dist/migrate-cli.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-vif}:${POSTGRES_PASSWORD:-change-me-postgres-password}@postgres:5432/${POSTGRES_DB:-vif}"
+      DATABASE_POOL_MAX: "2"
+      TZ: "${TZ:-America/Toronto}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    stop_grace_period: 30s
+    logging: *default-logging
+
+  api:
+    image: ghcr.io/duckiec/vif-api:${VIF_VERSION:-0.1.0}
+    build: *api-build
+    environment:
+      NODE_ENV: production
+      VIF_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: "3001"
+      TZ: "${TZ:-America/Toronto}"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-vif}:${POSTGRES_PASSWORD:-change-me-postgres-password}@postgres:5432/${POSTGRES_DB:-vif}"
+      DATABASE_POOL_MAX: "${DATABASE_POOL_MAX:-10}"
+      REDIS_URL: redis://redis:6379
+      VIF_PUBLIC_WEB_URL: "${VIF_PUBLIC_WEB_URL:-http://localhost:8080}"
+      VIF_PUBLIC_API_URL: "${VIF_PUBLIC_API_URL:-http://localhost:8080}"
+      VIF_PUBLIC_KDS_URL: "${VIF_PUBLIC_KDS_URL:-http://localhost:8082}"
+      VIF_CORS_ORIGINS: "${VIF_CORS_ORIGINS:-}"
+      VIF_TRUST_PROXY: "true"
+      VIF_COOKIE_NAME: "${VIF_COOKIE_NAME:-vif_session}"
+      VIF_COOKIE_DOMAIN: "${VIF_COOKIE_DOMAIN:-}"
+      VIF_COOKIE_SECURE: "${VIF_COOKIE_SECURE:-false}"
+      VIF_RELEASE: "${VIF_VERSION:-0.1.0}"
+      AUTH_JWT_SECRET: "${AUTH_JWT_SECRET:-change-me-auth-jwt-secret}"
+      AUTH_SESSION_TTL_SECONDS: "${AUTH_SESSION_TTL_SECONDS:-43200}"
+      AUTH_MFA_CHALLENGE_TTL_SECONDS: "${AUTH_MFA_CHALLENGE_TTL_SECONDS:-300}"
+      AUTH_INVITE_TTL_HOURS: "${AUTH_INVITE_TTL_HOURS:-168}"
+      INTEGRATION_ENCRYPTION_KEY: "${INTEGRATION_ENCRYPTION_KEY:-change-me-integration-encryption-key}"
+      LIGHTSPEED_WEBHOOK_SECRET: "${LIGHTSPEED_WEBHOOK_SECRET:-change-me-lightspeed-webhook-secret}"
+      MONERIS_WEBHOOK_SECRET: "${MONERIS_WEBHOOK_SECRET:-change-me-moneris-webhook-secret}"
+      TWILIO_WEBHOOK_SECRET: "${TWILIO_WEBHOOK_SECRET:-change-me-twilio-webhook-secret}"
+      POSTMARK_WEBHOOK_SECRET: "${POSTMARK_WEBHOOK_SECRET:-change-me-postmark-webhook-secret}"
+      LIGHTSPEED_MODE: "${LIGHTSPEED_MODE:-sandbox}"
+      MONERIS_MODE: "${MONERIS_MODE:-sandbox}"
+      TWILIO_MODE: "${TWILIO_MODE:-sandbox}"
+      POSTMARK_MODE: "${POSTMARK_MODE:-sandbox}"
+      # STEP-044 pluggable provider defaults: no vendor account required.
+      MAIL_DRIVER: "${MAIL_DRIVER:-log}"
+      SMS_DRIVER: "${SMS_DRIVER:-log}"
+      PAYMENT_DRIVER: "${PAYMENT_DRIVER:-sandbox}"
+      POS_DRIVER: "${POS_DRIVER:-sandbox}"
+      STORAGE_DRIVER: "${STORAGE_DRIVER:-local}"
+      STORAGE_LOCAL_DIR: "${STORAGE_LOCAL_DIR:-/data/storage}"
+      SMTP_HOST: "${SMTP_HOST:-mailpit}"
+      SMTP_PORT: "${SMTP_PORT:-1025}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASS: "${SMTP_PASS:-}"
+      SMTP_SECURE: "${SMTP_SECURE:-false}"
+      SMTP_FROM: "${SMTP_FROM:-reservations@example.test}"
+      SMTP_FROM_EMAIL: "${SMTP_FROM_EMAIL:-reservations@example.test}"
+      S3_ENDPOINT: "${S3_ENDPOINT:-http://minio:9000}"
+      S3_REGION: "${S3_REGION:-us-east-1}"
+      S3_BUCKET: "${S3_BUCKET:-vif-selfhost}"
+      S3_ACCESS_KEY: "${S3_ACCESS_KEY:-vif-minio}"
+      S3_SECRET_KEY: "${S3_SECRET_KEY:-change-me-s3-secret-key}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+      OTEL_SERVICE_NAME: "${OTEL_SERVICE_NAME:-vif-api}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}"
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      OBSERVABILITY_ALERT_INTERVAL_SECONDS: "${OBSERVABILITY_ALERT_INTERVAL_SECONDS:-60}"
+    volumes:
+      - storage_data:/data/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3001/readyz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+
+  web:
+    image: ghcr.io/duckiec/vif-web:${VIF_VERSION:-0.1.0}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VIF_PUBLIC_API_URL: "${VIF_PUBLIC_API_URL:-http://localhost:8080}"
+        NEXT_PUBLIC_API_URL: "${VIF_PUBLIC_API_URL:-http://localhost:8080}"
+        VIF_ENV: "${VIF_ENV:-production}"
+        NEXT_PUBLIC_VIF_ENV: "${VIF_ENV:-production}"
+        NEXT_PUBLIC_VIF_RELEASE: "${VIF_VERSION:-0.1.0}"
+        NEXT_PUBLIC_SENTRY_DSN: "${NEXT_PUBLIC_SENTRY_DSN:-}"
+        VIF_COOKIE_NAME: "${VIF_COOKIE_NAME:-vif_session}"
+        VIF_COOKIE_DOMAIN: "${VIF_COOKIE_DOMAIN:-}"
+        VIF_COOKIE_SECURE: "${VIF_COOKIE_SECURE:-false}"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      TZ: "${TZ:-America/Toronto}"
+      VIF_API_URL: http://api:3001
+      VIF_PUBLIC_WEB_URL: "${VIF_PUBLIC_WEB_URL:-http://localhost:8080}"
+      VIF_PUBLIC_API_URL: "${VIF_PUBLIC_API_URL:-http://localhost:8080}"
+      VIF_COOKIE_NAME: "${VIF_COOKIE_NAME:-vif_session}"
+      VIF_COOKIE_DOMAIN: "${VIF_COOKIE_DOMAIN:-}"
+      VIF_COOKIE_SECURE: "${VIF_COOKIE_SECURE:-false}"
+      NEXT_PUBLIC_SENTRY_DSN: "${NEXT_PUBLIC_SENTRY_DSN:-}"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/login || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+
+  kds:
+    image: ghcr.io/duckiec/vif-kds:${VIF_VERSION:-0.1.0}
+    build:
+      context: .
+      dockerfile: apps/kds/Dockerfile
+      args:
+        # "/" keeps KDS API + Socket.IO calls same-origin behind Caddy's KDS site.
+        VITE_API_URL: "${VITE_API_URL:-/}"
+        VITE_HUB_URL: "${VITE_HUB_URL:-http://localhost:4000}"
+    expose:
+      - "8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    stop_grace_period: 15s
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2.10.2-alpine
+    user: "1000:1000"
+    ports:
+      - "${VIF_HTTP_PORT:-8080}:8080"
+      - "${VIF_KDS_PORT:-8082}:8082"
+    environment:
+      VIF_SITE_ADDRESS: "${VIF_SITE_ADDRESS:-:8080}"
+      VIF_KDS_SITE_ADDRESS: "${VIF_KDS_SITE_ADDRESS:-:8082}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+      kds:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+    stop_grace_period: 15s
+    logging: *default-logging
+
+  # Optional profile: S3-compatible object storage (no cloud account).
+  minio:
+    profiles: ["s3"]
+    image: chainguard/minio@sha256:f6ecf956e424c4c2e1fc441a1066a49bf6fc941712572799185bc9670a595990
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: "${S3_ACCESS_KEY:-vif-minio}"
+      MINIO_ROOT_PASSWORD: "${S3_SECRET_KEY:-change-me-s3-secret-key}"
+    ports:
+      - "127.0.0.1:${S3_PORT:-9000}:9000"
+      - "127.0.0.1:${S3_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - /usr/bin/bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000;
+          printf 'GET /minio/health/ready HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n' >&3;
+          read -r status <&3;
+          [[ "$$status" == *200* ]]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    logging: *default-logging
+
+  # Optional profile: local SMTP capture / Mailpit web UI (no cloud account).
+  mailpit:
+    profiles: ["mail"]
+    image: axllent/mailpit:v1.29.7
+    environment:
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8025/livez"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+    logging: *default-logging
+
+  # Optional profile: Venue Hub LAN appliance (SQLite data on hub_data).
+  hub:
+    profiles: ["hub"]
+    image: ghcr.io/duckiec/vif-hub:${VIF_VERSION:-0.1.0}
+    build:
+      context: .
+      dockerfile: apps/hub/Dockerfile
+    environment:
+      NODE_ENV: production
+      VIF_ENV: "${VIF_ENV:-production}"
+      VIF_RELEASE: "${VIF_VERSION:-0.1.0}"
+      TZ: "${TZ:-America/Toronto}"
+      HUB_HOST: 0.0.0.0
+      HUB_PORT: "4000"
+      HUB_DATA_DIR: /data/hub
+      HUB_VENUE_ID: "${HUB_VENUE_ID:-ven_maison_orme}"
+      HUB_VENUE_NAME: "${HUB_VENUE_NAME:-Maison Orme}"
+      HUB_INSTANCE_NAME: "${HUB_INSTANCE_NAME:-Vif Hub Maison Orme}"
+      HUB_CLOUD_API_URL: "${HUB_CLOUD_API_URL:-http://api:3001}"
+      HUB_SYNC_TOKEN: "${HUB_SYNC_TOKEN:-}"
+      HUB_SYNC_INTERVAL_MS: "${HUB_SYNC_INTERVAL_MS:-5000}"
+      HUB_MDNS_ENABLED: "${HUB_MDNS_ENABLED:-0}"
+      HUB_MDNS_HOST: "${HUB_MDNS_HOST:-hub.local}"
+      HUB_PRINTER_MODE: "${HUB_PRINTER_MODE:-sandbox}"
+      HUB_PRINTER_ID: "${HUB_PRINTER_ID:-default}"
+      HUB_PRINTER_NAME: "${HUB_PRINTER_NAME:-Pass}"
+      HUB_PRINT_LOCALE: "${HUB_PRINT_LOCALE:-fr-CA}"
+      HUB_PRINT_TIMEZONE: "${HUB_PRINT_TIMEZONE:-America/Toronto}"
+      HUB_LOG_LEVEL: "${HUB_LOG_LEVEL:-info}"
+    ports:
+      - "${HUB_PORT:-4000}:4000"
+    volumes:
+      - hub_data:/data/hub
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:4000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging: *default-logging
+
+  # Optional profile: local Grafana LGTM stack (OTLP collector + traces/logs/metrics).
+  otel-lgtm:
+    profiles: ["observability"]
+    image: grafana/otel-lgtm:0.44.0
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-change-me-grafana-password}"
+    ports:
+      - "127.0.0.1:${OBSERVABILITY_UI_PORT:-3000}:3000"
+      - "127.0.0.1:${OTLP_GRPC_PORT:-4317}:4317"
+      - "127.0.0.1:${OTLP_HTTP_PORT:-4318}:4318"
+    volumes:
+      - observability_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "/otel-lgtm/docker/healthcheck.sh"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    restart: unless-stopped
+    logging: *default-logging
+
+volumes:
+  postgres_data:
+  redis_data:
+  storage_data:
+  caddy_data:
+  caddy_config:
+  minio_data:
+  hub_data:
+  observability_data:

@@ -1,0 +1,20 @@
+# Optional HTTPS/domain override (STEP-045).
+#
+# Usage:
+#   VIF_SITE_ADDRESS=vif.example.ca VIF_KDS_SITE_ADDRESS=kds.vif.example.ca \
+#     docker compose -f deploy/selfhost/compose.yml \
+#                    -f deploy/selfhost/compose.https.yml up -d
+#
+# Also set VIF_PUBLIC_WEB_URL, VIF_PUBLIC_API_URL, VIF_PUBLIC_KDS_URL to the
+# matching https:// origins, VIF_COOKIE_SECURE=true (and optionally
+# VIF_COOKIE_DOMAIN=.example.ca), then rebuild web because NEXT_PUBLIC_API_URL
+# is compiled into the browser bundle and CSP.
+#
+# Publishes Caddy's standard HTTP (ACME + redirect) and HTTPS ports in addition
+# to the default local 8080/8082 mappings.
+services:
+  caddy:
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
