@@ -5,7 +5,7 @@
 #   node node_modules/@vif/db/dist/migrate-cli.js
 # It never seeds demo data. `pnpm deploy --prod` assembles a runtime bundle
 # with production dependencies only (no TypeScript, tsx, or test tooling).
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 WORKDIR /repo
 
@@ -22,7 +22,7 @@ RUN pnpm --filter @vif/i18n build \
  && pnpm --filter api build \
  && pnpm --filter api deploy --prod /app
 
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 ENV NODE_ENV=production \
     API_HOST=0.0.0.0 \
     API_PORT=3001
