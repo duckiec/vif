@@ -32,7 +32,8 @@ This directory is the public documentation set for Vif. The repository is openin
 | **Features** | [Reports](./reports.md) · [Close/QuickBooks](./close.md) · [Training mode](./training.md) |
 | **Security & compliance** | [Security](./security.md) · [Compliance](./compliance.md) · [PIA](./pia.md) · [DPA](./dpa.md) · [French audit](./french-audit.md) |
 | **Quality** | [Accessibility](./accessibility.md) · [Performance](./performance.md) |
+| **Self-hosting** | [Self-host quickstart & docs index](./selfhost/README.md) · [Verification matrix](./selfhost/verification-matrix.md) |
 
 ## Self-hosting status
 
-Self-hosting docs (`docs/selfhost/`) are planned in `STEP-048` of the M7 packaging track. Until then, see [README Quick start](../README.md#quick-start-local-development) for local development and [`PLAN.md`](../PLAN.md) for the roadmap.
+Self-hosting docs live in [`docs/selfhost/`](./selfhost/README.md) (`STEP-048` of the M7 packaging track): quickstart, architecture, environment reference, reverse proxy/TLS, providers, operations, security checklist, hardware sizing, and verification matrix. For local development see [README Quick start](../README.md#quick-start-local-development), and for the roadmap see [`PLAN.md`](../PLAN.md).
