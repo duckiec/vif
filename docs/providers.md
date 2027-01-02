@@ -1,4 +1,4 @@
-# Pluggable provider adapters (STEP-044)
+# Pluggable provider adapters
 
 **Step:** `STEP-044 — Pluggable provider adapters (SMTP, SMS, payments, POS, storage)` (M7).
 

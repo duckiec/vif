@@ -1,4 +1,4 @@
-# Performance (STEP-031)
+# Performance
 
 **Step:** `STEP-031 - Accessibility and performance` - **Status:** **PASS** (2027-01-01)
 

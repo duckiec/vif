@@ -1,14 +1,14 @@
 # Optional cloud deployment reference (Fly.io)
 
-**Status:** Optional reference — **self-hosting does not require Fly.io, a cloud provider, a public domain, or any vendor account.** The supported v0.1 path is the self-host Docker Compose + Caddy kit (`deploy/selfhost/compose.yml`, `docs/selfhost/`). Use this document only if you prefer managed cloud hosting or want to understand the existing pilot deploy wiring.
+**Status:** Optional reference, **self-hosting does not require Fly.io, a cloud provider, a public domain, or any vendor account.** The supported v0.1 path is the self-host Docker Compose + Caddy kit (`deploy/selfhost/compose.yml`, `docs/selfhost/`). Use this document only if you prefer managed cloud hosting or want to understand the existing pilot deploy wiring.
 
 This reference is derived from the repository's existing Fly.io/deploy artifacts:
 
-- `infra/fly/api.production.toml`, `infra/fly/api.staging.toml`, `infra/fly/web.production.toml`, `infra/fly/web.staging.toml` — Fly app configs (Dockerfile, region, migrations release command, env, HTTP health checks).
-- [`deploy/environments.mjs`](../deploy/environments.mjs) — preview/staging/production metadata and the required status-check list.
-- [`scripts/deploy.mjs`](../scripts/deploy.mjs) — `flyctl` deploy orchestration with API-first migration/health checks and web health checks; supports `--dry-run`, `--local` (local rehearsal without cloud), and `--pr <N>`.
-- `.github/workflows/deploy-production.yml`, `.github/workflows/preview.yml`, and the `deploy-staging` job in `.github/workflows/ci.yml` — optional CD wiring driven by GitHub environments and `FLY_API_TOKEN`.
-- [`infra/docker/api.Dockerfile`](../infra/docker/api.Dockerfile) and [`infra/docker/web.Dockerfile`](../infra/docker/web.Dockerfile) — existing image builds used by the Fly reference.
+- `infra/fly/api.production.toml`, `infra/fly/api.staging.toml`, `infra/fly/web.production.toml`, `infra/fly/web.staging.toml`: Fly app configs (Dockerfile, region, migrations release command, env, HTTP health checks).
+- [`deploy/environments.mjs`](../deploy/environments.mjs): preview/staging/production metadata and the required status-check list.
+- [`scripts/deploy.mjs`](../scripts/deploy.mjs): `flyctl` deploy orchestration with API-first migration/health checks and web health checks; supports `--dry-run`, `--local` (local rehearsal without cloud), and `--pr <N>`.
+- `.github/workflows/deploy-production.yml`, `.github/workflows/preview.yml`, and the `deploy-staging` job in `.github/workflows/ci.yml`: optional CD wiring driven by GitHub environments and `FLY_API_TOKEN`.
+- [`infra/docker/api.Dockerfile`](../infra/docker/api.Dockerfile) and [`infra/docker/web.Dockerfile`](../infra/docker/web.Dockerfile): existing image builds used by the Fly reference.
 
 > **Template warning:** the checked-in `infra/fly/*.toml` and `deploy/environments.mjs` files still contain **pilot/reference app names and hostnames**. Treat them as templates: use your own app names, domains, organization, and secret store. Never commit real domains/credentials you do not intend to publish, and never copy pilot secrets. Replace domains with your own (shown below as `example.com` placeholders).
 
@@ -22,7 +22,7 @@ This reference is derived from the repository's existing Fly.io/deploy artifacts
 | Postgres | Fly Postgres or an external managed PostgreSQL 16 in a Canadian region | Configure `DATABASE_URL` as a Fly secret. Keep backups/PITR enabled and verify restore; run the migrator with the owner/migration role and runtime with the non-owner `vif_app` role per migrations. |
 | Redis | Fly Redis/Upstash or another managed Redis 7 | Configure `REDIS_URL` as a Fly secret; required for Socket.IO fan-out across API instances. |
 | Object storage (optional) | S3-compatible bucket (or MinIO on a Fly volume for testing) | Default storage driver is local filesystem; Fly local disks are ephemeral unless mounted. Use S3 for durable uploads/exports in cloud. |
-| Email/SMS (optional) | Generic SMTP relay, Postmark, Twilio — or log/sandbox defaults | No email or SMS account is mandatory. Local/log mail and sandbox SMS work without vendors; live sending requires your own provider configuration. |
+| Email/SMS (optional) | Generic SMTP relay, Postmark, or Twilio, or the log/sandbox defaults | No email or SMS account is mandatory. Local/log mail and sandbox SMS work without vendors; live sending requires your own provider configuration. |
 | Venue Hub (optional) | Runs on the restaurant LAN; connects out to `HUB_CLOUD_API_URL` (`VIF_PUBLIC_API_URL` fallback) when cloud sync is configured | LAN-only mode works with blank `HUB_SYNC_TOKEN`; hub is never required for the cloud API to boot. |
 
 ## Environment-driven configuration (no hardcoded domains)
@@ -55,8 +55,8 @@ Set URLs, cookies, CORS, and proxy trust through environment configuration; see 
 
 ### Web app environment
 
-- `VIF_API_URL` — server-side API base URL used by Next.js route handlers; set to your API origin (e.g. `https://api.example.com` or an internal address if using a private network).
-- `VIF_PUBLIC_API_URL` (mapped to `NEXT_PUBLIC_API_URL` at build time) — must equal the browser-visible API origin so CSP `connect-src`, Socket.IO, and cookies align. Rebuild/redeploy web when it changes.
+- `VIF_API_URL`: server-side API base URL used by Next.js route handlers; set to your API origin (e.g. `https://api.example.com` or an internal address if using a private network).
+- `VIF_PUBLIC_API_URL` (mapped to `NEXT_PUBLIC_API_URL` at build time): must equal the browser-visible API origin so CSP `connect-src`, Socket.IO, and cookies align. Rebuild/redeploy web when it changes.
 - `PORT=3000`, `NODE_ENV=production`, `VIF_COOKIE_*` matching the API, optional `NEXT_PUBLIC_SENTRY_DSN` build arg.
 - KDS build-time `VITE_API_URL`/`VITE_PUBLIC_API_URL` and `VITE_HUB_URL` when building KDS for cloud.
 
@@ -70,7 +70,7 @@ Set URLs, cookies, CORS, and proxy trust through environment configuration; see 
 
 ## Deployment, bootstrap, and first verification
 
-1. **Create your own Fly apps/config** (from the `infra/fly/` templates) in your chosen region, or adapt `deploy/environments.mjs`/your own scripts. Replace pilot app names and domains with your own `example.com` hosts; do not hardcode `example.com` in shared config for everyone — use environment values.
+1. **Create your own Fly apps/config** (from the `infra/fly/` templates) in your chosen region, or adapt `deploy/environments.mjs`/your own scripts. Replace pilot app names and domains with your own `example.com` hosts; do not hardcode `example.com` in shared config for everyone: use environment values.
 2. **Provision Postgres 16 and Redis 7** in your selected region (Canadian region recommended for Quebec data residency) and set `DATABASE_URL`/`REDIS_URL` via `fly secrets set`. Confirm Postgres backups/PITR and Redis persistence/availability.
 3. **Set API secrets and public env** through Fly secrets/env (`VIF_PUBLIC_WEB_URL`, `VIF_PUBLIC_API_URL`, `VIF_PUBLIC_KDS_URL`, optional explicit `VIF_CORS_ORIGINS`, `VIF_TRUST_PROXY=true`, cookie vars, strong auth/webhook/integration secrets, optional providers). Set web `VIF_API_URL` and rebuild with matching `NEXT_PUBLIC_API_URL`/`VIF_PUBLIC_API_URL`.
 4. **Attach custom domains/TLS** via `flyctl certs add <hostname>` and DNS records, or use your own proxy/CDN. Keep `force_https` and TLS termination at Fly/proxy; confirm `Set-Cookie`/WebSocket/SSE headers survive the proxy. Review [`docs/runtime-config.md`](./runtime-config.md).
@@ -91,7 +91,7 @@ The local rehearsal (`node scripts/deploy.mjs staging --local` or `pnpm deploy:s
 
 ## Optional providers and compliance notes
 
-- **No mandatory cloud or vendor account:** local/log mail, local storage, and sandbox POS/payments/SMS are the defaults; configure SMTP/Postmark/Twilio/Lightspeed/Moneris/S3 only if you have accounts and signed terms. Live payments/card data and legal billing remain outside Vif's boundary — the certified POS/SRS issues legal bills and handles card data (see [`docs/compliance.md`](./compliance.md) and [`docs/runbooks/certified-pos-fallback.md`](./runbooks/certified-pos-fallback.md)).
+- **No mandatory cloud or vendor account:** local/log mail, local storage, and sandbox POS/payments/SMS are the defaults; configure SMTP/Postmark/Twilio/Lightspeed/Moneris/S3 only if you have accounts and signed terms. Live payments/card data and legal billing remain outside Vif's boundary: the certified POS/SRS issues legal bills and handles card data (see [`docs/compliance.md`](./compliance.md) and [`docs/runbooks/certified-pos-fallback.md`](./runbooks/certified-pos-fallback.md)).
 - **Quebec data residency/DPA:** the reference region is Toronto (`yyz`, Canada); if you change region/subprocessors, update your PIA/DPA/subprocessor register ([`docs/dpa.md`](./dpa.md), [`docs/pia.md`](./pia.md)) and privacy notice before real guest data. The fictional pilot pack's assumptions are not legal advice.
 - **Security posture:** HTTPS-only public origins, secure HttpOnly cookies, strict CORS allow-list, `VIF_TRUST_PROXY` only behind the Fly/proxy, no secrets in git, no card data, redacted logs. See [`docs/security.md`](./security.md) and the launch checklist in [`docs/launch-checklist.md`](./launch-checklist.md).
 

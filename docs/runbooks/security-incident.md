@@ -1,7 +1,7 @@
 # RB-15 - Security incident
 
 **Owner:** Vif engineering on-call + Privacy Officer Élise Bouchard (primary); owner/manager on site support; Vif pilot lead incident commander.
-**Escalation:** P0 immediately — engineering on-call primary/backup, pilot lead, owner/Privacy Officer; emergency services if physical threat.
+**Escalation:** P0 immediately. Notify engineering on-call primary/backup, pilot lead, and owner/Privacy Officer; call emergency services for a physical threat.
 **Last tested:** 2027-01-01 tabletop exercise.
 
 ## Trigger
@@ -15,7 +15,7 @@ Suspected or confirmed compromise: suspicious login/MFA/password attack, unautho
 
 ## Steps
 
-1. **Contain immediately:** if physical threat call 911. For suspected account/device compromise: sign out/revoke sessions on the device, remove/lock the device, have owner/manager change affected roles/credentials via staff console where possible, disconnect suspicious device/network; for credential/token leak rotate the affected secret via Fly secrets/provider settings with engineering (never paste secret values into chat/tickets). Preserve evidence—do not wipe/reboot compromised devices unless required for safety.
+1. **Contain immediately:** if physical threat call 911. For suspected account/device compromise: sign out/revoke sessions on the device, remove/lock the device, have owner/manager change affected roles/credentials via staff console where possible, disconnect suspicious device/network; for credential/token leak rotate the affected secret via Fly secrets/provider settings with engineering (never paste secret values into chat/tickets). Preserve evidence; do not wipe/reboot compromised devices unless required for safety.
 2. **Preserve logs and evidence:** export redacted `/observability` log bundle/diagnostics if available (or ask engineering), capture screenshots/time/device/user/action IDs/trace IDs, note what data/actions may be affected. Do not delete audit rows, sessions, DB tables, or logs; do not run destructive DB commands.
 3. **Notify and assemble incident team:** P0 call engineering on-call (`514-555-0102`, backup `514-555-0103` after 5 min), pilot lead (`514-555-0101`), owner/Privacy Officer (`514-555-0110` / `confidentialite@maison-orme.example`). Incident commander = pilot lead; technical lead = engineering on-call; privacy lead = Privacy Officer.
 4. **Scope and assess:** engineering/Privacy Officer determine affected tenants/venues/guests/staff, data categories (guest/contact/allergy/payment refs/fiscal/staff/auth), cause, duration, exposure, and whether breach notification/legal holds apply. Check RLS/tenant isolation, audit trail, backups, and any suspicious integrations/webhooks.

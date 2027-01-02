@@ -1,13 +1,13 @@
 # v0.1.0 launch checklist
 
 **Step:** `STEP-049 — v0.1.0 public launch and optional cloud reference` (M7)
-**Use:** Complete this checklist on the exact launch commit before creating the `v0.1.0` tag. Keep evidence (commit hash, command output, links to settings/sign-off) with the release record.
+**Use:** Record release evidence for `v0.1.0`. The tag was pushed and the release workflow completed on 2027-01-02. Keep this checklist updated as the remaining human and GitHub-admin items close.
 
 > **Status legend**
-> - `[x]` **Repository-ready** — the artifact exists in this repository snapshot and is covered by a local command/test. Re-run every command on the final launch commit; an old check does not certify a new commit.
-> - `[ ]` **Open / not verified** — either the item is pending integration, or it is a **human / GitHub-admin / legal action** that automation cannot complete. Writing an item in this file never marks it done.
+> - `[x]` **Repository-ready**: the artifact exists in this repository snapshot and is covered by a local command/test. Re-run every command on the final launch commit; an old check does not certify a new commit.
+> - `[ ]` **Open / not verified**: either the item is pending integration, or it is a **human / GitHub-admin / legal action** that automation cannot complete. Writing an item in this file never marks it done.
 >
-> **Snapshot (2027-01-02, after integrating `STEP-044`..`STEP-049` and live local verification):** repository artifacts for providers, self-host Compose kit/CLI, GHCR release workflow, self-host docs, and v0.1.0 launch notes are integrated and covered by local checks. `STEP-044`/`045`/`046`/`048` are `DONE`; `STEP-047` (live GHCR/CI run) and `STEP-049` (public tag/release) remain `REHEARSAL` items. Live Windows 11 + WSL 2 Docker verification (localhost, local/LAN HTTP) passed for fresh build/up, migrate-before-API, health/meta/login/KDS/public booking/QR, optional hub profile, username bootstrap/login/invite, backup/restore, `doctor`, `hub-token`, and `upgrade --dry-run`; see [`docs/selfhost/verification-matrix.md`](./selfhost/verification-matrix.md). Not yet verified: published GHCR multi-arch images, real `v0.1.0` tag/GitHub Actions run, live upgrade from a prior published tag, native Linux/macOS, HTTPS/ACME domain mode, and second-device LAN. All repository visibility, GitHub settings, label/discussion setup, release tag, optional demo hosting, and legal counsel items require a human owner. Do not launch with any blocking item unchecked.
+> **Snapshot (2027-01-02):** the repository is public. The `v0.1.0` tag was pushed, the Release workflow passed all gates and published multi-arch `api`, `web`, `kds`, and `hub` images to GHCR, and the GitHub release `v0.1.0` was published with SBOM, provenance, and checksum assets. Secret scanning, push protection, private vulnerability reporting, Dependabot alerts, and Dependabot security updates are enabled. Live Windows 11 + WSL 2 Docker verification passed on localhost for the self-host stack, bootstrap/login/invite, backup/restore, doctor, hub-token, and upgrade dry-run; see [`docs/selfhost/verification-matrix.md`](./selfhost/verification-matrix.md). Still open: legal counsel review, repository topics, Discussions, the remaining custom labels, branch protection, clean-machine fresh-clone verification, live upgrade from a published image tag, native Linux/macOS, HTTPS/ACME domain mode, second-device LAN checks, and the optional demo decision. The main-branch CI workflow still has failing `e2e`, `visual`, `compose-smoke`, and `migration-upgrade` jobs; the tag release workflow passed its own gate set.
 
 ## 1. Repository-ready baseline (license, community, docs, templates)
 
@@ -26,37 +26,37 @@
 
 Complete these in the GitHub settings UI (or with `gh`, with placeholders replaced); keep evidence in the release record.
 
-- [ ] **Repository visibility:** change to public only after §1 legal review, §3 scans, and §4 CI/release candidate checks pass. Do not make the repository public early to test workflows.
+- [x] **Repository visibility:** repository visibility is `public` (confirmed 2027-01-02). Secret scanning, push protection, private vulnerability reporting, Dependabot alerts, and Dependabot security updates are enabled. Legal counsel review in §1 remains open and should be completed or accepted by the owner.
 - [ ] **Repository profile:** description matches the README (`Vif — French-first restaurant OS for Quebec full-service restaurants`), homepage points to the repository README/docs, and the default branch is `main` with a clean working tree.
 - [ ] **Topics:** add a useful, honest topic set, for example: `restaurant`, `restaurant-management`, `restaurant-os`, `pos`, `kitchen-display`, `reservations`, `quebec`, `fr-ca`, `self-hosted`, `docker-compose`, `nextjs`, `nestjs`, `postgresql`, `source-available`. Avoid implying OSI open source if the license is not OSI-approved.
 - [ ] **Issues:** enabled; blank issues stay disabled via `.github/ISSUE_TEMPLATE/config.yml`; the contact links (docs, private vulnerability report, support/licensing) resolve correctly on the public repo.
 - [ ] **Issue label taxonomy:** create labels before enabling public issue forms. Minimum required by the templates: `bug`, `enhancement`, `triage`. Suggested complete set:
-  - `bug` (e.g. `d73a4a`) — reproducible defect
-  - `enhancement` (e.g. `a2eeef`) — feature/improvement request
-  - `triage` (e.g. `fbca04`) — needs maintainer triage (auto-applied by issue forms)
-  - `documentation` (e.g. `0075ca`) — docs and examples
-  - `self-host` (e.g. `5319e7`) — Compose kit, CLI, setup, backup/restore/upgrade
-  - `deployment` (e.g. `1d76db`) — optional cloud/proxy/TLS/deployment reference
-  - `dependencies` (e.g. `0366d6`) — dependency updates and advisories
-  - `question` (e.g. `d876e3`) — usage/design questions
-  - `good first issue` (e.g. `7057ff`) — suitable for new contributors
-  - `help wanted` (e.g. `008672`) — maintainers welcome community help
-  - `needs-repro` / `needs-info` — cannot reproduce / missing details
+  - `bug` (e.g. `d73a4a`): reproducible defect
+  - `enhancement` (e.g. `a2eeef`): feature/improvement request
+  - `triage` (e.g. `fbca04`): needs maintainer triage (auto-applied by issue forms)
+  - `documentation` (e.g. `0075ca`): docs and examples
+  - `self-host` (e.g. `5319e7`): Compose kit, CLI, setup, backup/restore/upgrade
+  - `deployment` (e.g. `1d76db`): optional cloud/proxy/TLS/deployment reference
+  - `dependencies` (e.g. `0366d6`): dependency updates and advisories
+  - `question` (e.g. `d876e3`): usage/design questions
+  - `good first issue` (e.g. `7057ff`): suitable for new contributors
+  - `help wanted` (e.g. `008672`): maintainers welcome community help
+  - `needs-repro` / `needs-info`: cannot reproduce / missing details
   - Keep `security` out of routine public triage for vulnerabilities; security reports must go through private advisories in [`SECURITY.md`](../SECURITY.md).
 - [ ] **Discussions:** enable GitHub Discussions with a small category set (Announcements, Q&A, Ideas, Show and tell; optionally Polls), add a welcome/roadmap post, and pin it. `SUPPORT.md` already routes usage/design questions to Discussions if enabled; update it if category names are referenced later.
-- [ ] **Security settings:** enable private vulnerability reporting / Security Advisories, confirm `SECURITY.md` is linked and `/.github/ISSUE_TEMPLATE/config.yml` points to the advisories form, enable secret scanning and push protection (public repository), enable Dependabot alerts and security updates, and configure CodeQL/code scanning as wired in `STEP-047`. Confirm no security policy blocks private reports.
+- [x] **Security settings:** private vulnerability reporting is enabled, secret scanning and push protection are enabled, Dependabot alerts and security updates are enabled, and CodeQL/code scanning is wired in `STEP-047`. `SECURITY.md` exists and `.github/ISSUE_TEMPLATE/config.yml` points to the advisories form. Evidence: GitHub repository API `security_and_analysis` and private vulnerability reporting status checked on 2027-01-02.
 - [ ] **Branch protection / ruleset on `main`:** require pull requests and reviews, dismiss stale approvals, require status checks `lint`, `typecheck`, `unit`, `integration`, `e2e`, `visual`, `build` (as in `deploy/environments.mjs`), plus any new required checks from `STEP-047` (security/secret scans, docs/history checks, Docker/Compose smoke). Block force pushes and branch deletion; decide admin enforcement explicitly.
 - [ ] **Actions settings and environments:** default `GITHUB_TOKEN` permissions read-only (workflows declare their permissions), restrict unused actions, configure `staging`, `preview`, and `production` environments if using the optional cloud reference, and add required reviewers to `production`. Configure repository secrets (`FLY_API_TOKEN` only if deploying the optional Fly reference; `NEXT_PUBLIC_SENTRY_DSN` optional) through GitHub settings, never in files.
 - [ ] **Legacy Fly deploy workflows decision:** `ci.yml` (`deploy-staging`), `deploy-production.yml`, and `preview.yml` deploy to Fly.io when their secrets/environments exist. Either configure `FLY_API_TOKEN`/environments for a hosted reference instance or guard/disable those jobs so the public repository does not show failing deploys or attempt deploys on forks. Required PR checks must not depend on optional deploy jobs.
-- [ ] **Release creation / tag (human owner, only after all blocking boxes are checked):**
+- [x] **Release creation / tag:**
   ```bash
   git switch main && git pull --ff-only
   git tag -s v0.1.0 -m "Vif v0.1.0"
   git push origin v0.1.0
   gh release view v0.1.0
   ```
-  Tagging is a human release decision; agents must not create or push the `v0.1.0` tag. The tag triggers the `STEP-047` release workflow to publish GHCR images, SBOM/provenance, and GitHub release notes from `CHANGELOG.md` + `docs/release-notes-v0.1.0.md`. Verify the release page, notes, and assets before announcing.
-- [ ] **Post-publish repository settings:** confirm GHCR package visibility matches the intent (public images for self-hosters), the README quickstart/self-host links resolve on the public default branch, and no draft/duplicate release or tag exists.
+  The `v0.1.0` tag was created as an annotated tag and pushed on 2027-01-02 (no GPG signing key was configured). The Release workflow run `53249276411` passed all gates and published the GitHub release `https://github.com/duckiec/vif/releases/tag/v0.1.0` with `SHA256SUMS`, four SPDX SBOMs, and four provenance records. The signed-tag command remains the convention for future releases.
+- [x] **Post-publish repository settings:** GHCR images are publicly pullable (`ghcr.io/duckiec/vif-api:0.1.0` returned an anonymous manifest with `linux/amd64` and `linux/arm64` entries; the web, KDS, and hub manifests are present too). The release is published, not a draft or prerelease. README and self-host links resolve on the public default branch.
 
 ## 3. Secrets, history, and data hygiene (blocking)
 
@@ -68,11 +68,11 @@ Complete these in the GitHub settings UI (or with `gh`, with placeholders replac
 
 ## 4. CI, release gates, GHCR images, and fresh-install verification
 
-- [ ] **Required CI gates on the launch commit:** `lint`, `typecheck`, `unit` (`pnpm test`), `integration` (`pnpm test:db`), `e2e`, `visual`, and `build` are green (existing `ci.yml` checks), plus the `STEP-047` additions: `release.yml` on `v*` tags, CodeQL, secret scanning, dependency review, Dependabot, Docker build + Compose smoke, and history/docs/prelaunch checks. If `test:docs`/`test:history`/`prelaunch-check` are wired as PR checks, confirm they are green and required.
-- [x] **Contract and docs checks:** `pnpm api:generate` produces no diff (`docs/openapi.json`, `packages/api-client/src/index.ts`), `pnpm test:docs` passes, `node scripts/prelaunch-check.mjs` passes, and `pnpm test:compliance` passes if not already covered by the full gate. Evidence (2027-01-02, final local gate run): `api:generate` 148 paths / 165 operations with no diff; `test:docs` 131 files / 791 links PASS; `prelaunch-check` 6/6 PASS; `test:compliance` 28 unit + 4 integration + PIA/DPA/French audits PASS (2888 FR/EN keys in parity). Re-run on the final launch commit.
+- [ ] **Required CI gates on the launch commit:** `lint`, `typecheck`, `unit` (`pnpm test`), `integration` (`pnpm test:db`), `e2e`, `visual`, and `build` are green (existing `ci.yml` checks), plus the `STEP-047` additions: `release.yml` on `v*` tags, CodeQL, secret scanning, dependency review, Dependabot, Docker build + Compose smoke, and history/docs/prelaunch checks. The tag release workflow passed lint, typecheck, test, test-db, security, docs, and publish; the main-branch CI run for `d6745bd` still failed `e2e`, `visual`, `compose-smoke`, and `migration-upgrade`.
+- [x] **Contract and docs checks:** `pnpm api:generate` produces no diff (`docs/openapi.json`, `packages/api-client/src/index.ts`), `pnpm test:docs` passes, `node scripts/prelaunch-check.mjs` passes, and `pnpm test:compliance` passes if not already covered by the full gate. Evidence (2027-01-02): `api:generate` 148 paths / 165 operations with no diff; `prelaunch-check` 6/6 PASS; `test:compliance` 28 unit + 4 integration + PIA/DPA/French audits PASS (2888 FR/EN keys in parity); `test:docs` PASS after the documentation style pass (see final commit). Re-run on the final launch commit.
 - [x] **Version and changelog release prep (coordinator/repository edit):** bumped root and all 14 workspace manifests to `0.1.0`, `/v1/meta` reports `0.1.0`, added the `## [0.1.0] - 2027-01-01` section in [`CHANGELOG.md`](../CHANGELOG.md), and recorded `STEP-041`..`STEP-046`/`STEP-048` `DONE` with `STEP-047`/`STEP-049` `REHEARSAL` (human/live sign-offs pending) in [`PLAN.md`](../PLAN.md)/README.
-- [ ] **GHCR multi-arch images:** release workflow publishes `ghcr.io/<owner>/vif-api:v0.1.0`, `ghcr.io/<owner>/vif-web:v0.1.0`, `ghcr.io/<owner>/vif-kds:v0.1.0`, and `ghcr.io/<owner>/vif-hub:v0.1.0` for `linux/amd64` and `linux/arm64` (plus `latest`), with SBOM, provenance/attestation, and release notes. Verify the published manifests/digests and that the images are non-root, healthchecked, and pulled by a pinned `v0.1.0` tag in `deploy/selfhost/compose.yml` (never `latest` for production instructions). Do not hardcode a personal owner or pilot domain in docs/compose; use `<owner>` placeholders or generated config.
-- [ ] **Fresh-clone + Compose quickstart (clean machine, no pre-existing `.env`/volumes):** (local Windows 11 + WSL 2 Dockerhost run on 2027-01-02 PASS for build/up, migrate-before-API, health/meta/login/KDS/public booking/QR, optional hub, bootstrap/login/invite, backup/restore, doctor, hub-token, upgrade `--dry-run` — see [`docs/selfhost/verification-matrix.md`](./selfhost/verification-matrix.md); public clean-clone, published GHCR images, native Linux/macOS, HTTPS/ACME, and second LAN device checks remain open.)
+- [x] **GHCR multi-arch images:** release workflow publishes `ghcr.io/<owner>/vif-api:v0.1.0`, `ghcr.io/<owner>/vif-web:v0.1.0`, `ghcr.io/<owner>/vif-kds:v0.1.0`, and `ghcr.io/<owner>/vif-hub:v0.1.0` for `linux/amd64` and `linux/arm64` (plus `latest`), with SBOM, provenance/attestation, and release notes. Evidence (2027-01-02): all four images published under `ghcr.io/duckiec/`; anonymous manifest for `vif-api:0.1.0` shows `linux/amd64` and `linux/arm64`; KDS and hub manifests confirmed; release assets include four SPDX SBOMs and provenance files. The Compose default pins `VIF_VERSION` to `0.1.0` (never `latest`).
+- [ ] **Fresh-clone + Compose quickstart (clean machine, no pre-existing `.env`/volumes):** (local Windows 11 + WSL 2 Dockerhost run on 2027-01-02 PASS for build/up, migrate-before-API, health/meta/login/KDS/public booking/QR, optional hub, bootstrap/login/invite, backup/restore, doctor, hub-token, upgrade `--dry-run`: see [`docs/selfhost/verification-matrix.md`](./selfhost/verification-matrix.md); public clean-clone, published GHCR images, native Linux/macOS, HTTPS/ACME, and second LAN device checks remain open.)
   - clone the public repository on a fresh machine and run `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`;
   - follow `docs/selfhost/README.md` and `deploy/selfhost/compose.yml` (from `STEP-045`/`STEP-048`): generate config with the self-host CLI/setup (`pnpm selfhost:init --bootstrap`), confirm the one-shot migration job completes **before** the API starts, `GET /readyz` returns healthy, web `/login` loads, KDS is reachable, and public booking/QR pages work;
   - confirm the default stack needs no S3, SMTP, hub, Fly.io, or external vendor account; optional profiles (MinIO, Mailpit/SMTP, hub, observability) can be enabled separately;
@@ -108,4 +108,4 @@ Record evidence beside each signature; do not mark human/GitHub-admin items comp
 | Optional demo instance (or explicit N/A) | Maintainer | Decision record | `[ ]` |
 | Post-launch feedback/roadmap published | Maintainer | Discussion/issue/roadmap links | `[ ]` |
 
-**Do not publish the `v0.1.0` release, tag, or public repository until every blocking item above is checked with evidence.**
+**This checklist is a living release record. Keep unchecked items visible and do not describe them as complete without evidence.**

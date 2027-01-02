@@ -1,4 +1,4 @@
-# Shadow services and Gate A rehearsal (STEP-035)
+# Shadow services and Gate A rehearsal
 
 **Status:** **REHEARSAL PASS** (2027-01-01) - real Maison Orme shadow services and production Gate A sign-off **pending**.
 **Step:** `STEP-035 - Shadow service` (bundled pilot readiness package with STEP-036..STEP-040).

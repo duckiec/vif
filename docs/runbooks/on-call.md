@@ -2,7 +2,7 @@
 
 **Time zone:** `America/Toronto` (ET).
 **Scope:** Maison Orme pilot (parent venue `ven_maison_orme`, training venue `ven_maison_orme_training`).
-**Status:** **Active for pilot** — reviewed at the 2027-01-01 tabletop exercise.
+**Status:** **Active for pilot**, reviewed at the 2027-01-01 tabletop exercise.
 
 The phone numbers and emails below are fictional pilot training contacts (`555` numbers and `.example` domains). Copy the real contacts into the private pilot contact sheet and laminate the printed contact card before go-live; never commit real phone numbers, paging credentials, or secrets to this repository.
 

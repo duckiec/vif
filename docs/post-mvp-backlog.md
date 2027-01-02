@@ -1,4 +1,4 @@
-# Post-MVP backlog grooming (STEP-040)
+# Post-MVP backlog grooming
 
 **Status:** **DONE** (2027-01-01) - prioritized backlog and first post-MVP step defined from pilot rehearsal learnings and the MVP scope boundaries.
 **Step:** `STEP-040 - Post-MVP backlog grooming`.

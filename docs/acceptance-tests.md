@@ -1,12 +1,10 @@
-# Vif — Acceptance Tests & RBAC Matrix
+# Acceptance Tests & RBAC Matrix
 
 > **Status:** Plan complete. Tests are implemented progressively from `STEP-005` onward; this file is the source of truth for expected behavior.
 > **Fixtures:** deterministic Maison Orme seed (`docs/maison-orme.md` §9; RNG `MAISON-ORME-2026`).
 > **Conventions:** IDs are stable. A step is `DONE` only when its referenced tests pass. Tests never hit real Lightspeed, Moneris, Twilio, Postmark, or Stripe endpoints; sandbox or contract fakes only.
 
 **Levels:** `U` unit · `I` integration (DB/queue) · `E` E2E (Playwright/Maestro) · `C` contract · `M` manual · `P` performance.
-
----
 
 ## 1. RBAC matrix
 
@@ -62,8 +60,6 @@
 - Role changes take effect on the next request (no stale permission cache > 30 s).
 - Denied UI actions are hidden or locked with _Demander à un gérant_; never silently fail.
 
----
-
 ## 2. Auth, tenancy, security
 
 | ID         | Given                            | When                                    | Then                                                                   | Level |
@@ -89,9 +85,7 @@
 | AT-AUTH-19 | Locked owner / lost MFA          | `pnpm admin reset-password`             | Password reset; lockout cleared; sessions revoked; optional MFA reset; audited | I     |
 | AT-AUTH-20 | Default seed or production seed  | `pnpm db:seed` / `pnpm db:reset`        | Only safe baseline runs; Maison Orme demo data requires explicit `--demo`/`VIF_SEED_DEMO` | I     |
 
-**Security tests (`AT-SEC-01…10`)** — OWASP API Top 10: broken object-level authorization on every `/v1/venues/{venueId}/...` route; mass assignment blocked by Zod whitelists; injection attempts on search/notes (parameterized queries); SSRF on integration URLs; webhook signature verification; CSP/CORS checks; secrets scan; dependency audit no high/critical; audit log append-only (no UPDATE/DELETE grant); PII absent from logs.
-
----
+**Security tests (`AT-SEC-01…10`)**: OWASP API Top 10: broken object-level authorization on every `/v1/venues/{venueId}/...` route; mass assignment blocked by Zod whitelists; injection attempts on search/notes (parameterized queries); SSRF on integration URLs; webhook signature verification; CSP/CORS checks; secrets scan; dependency audit no high/critical; audit log append-only (no UPDATE/DELETE grant); PII absent from logs.
 
 ## 3. Floor and tables
 
@@ -117,8 +111,6 @@
 | AT-FLOOR-18 | Editor keyboard                        | Arrows / Shift+arrow / Delete            | Nudge 1 / 8 px; delete confirms                                                   | E     |
 | AT-FLOOR-19 | Editor                                 | Undo ×50                                 | All steps restored; redo available                                                | E     |
 | AT-FLOOR-20 | Host board                             | 1194×834 render                          | All 16 Salle tiles visible without scroll; labels ≥ 13 px                         | M, P  |
-
----
 
 ## 4. Reservations and waitlist
 
@@ -150,8 +142,6 @@
 | AT-RES-24 | Drag reservation (web manager)                 | Move 19:00 → 19:30                  | 15-min snap; conflict check; audit; hosts notified                                          | E     |
 | AT-RES-25 | Availability load                              | 50 concurrent queries, 6 weeks data | p95 < 500 ms                                                                                | P     |
 
----
-
 ## 5. Guest CRM
 
 | ID          | Given                                              | When                       | Then                                                                                        | Level |
@@ -166,8 +156,6 @@
 | AT-GUEST-08 | Server                                             | Edit allergy               | Denied (server can add order-level note only)                                               | I     |
 | AT-GUEST-09 | Allergy added mid-order                            | Save                       | Order header + KDS ticket updated/warned before next send                                   | I, E  |
 | AT-GUEST-10 | Guest with open reservation                        | Request deletion           | Flagged; anonymized after service completion; audit                                         | I     |
-
----
 
 ## 6. Menu and allergens
 
@@ -185,8 +173,6 @@
 | AT-MENU-10 | Price formatting                    | All surfaces                     | `24,00 $` in FR, `$24.00` in EN; no floats in DB                                                       | U     |
 | AT-MENU-11 | Wine list                           | Menu rendering                   | 80 labels, 5 default by-the-glass; sulphites note                                                      | I     |
 | AT-MENU-12 | Draft autosave                      | Wait 10 s after edit             | Saved; reload restores draft                                                                           | I, E  |
-
----
 
 ## 7. Ordering and checks
 
@@ -215,8 +201,6 @@
 | AT-ORD-21 | Void/comp/discount                         | List audit                                | Actor, approver, reason, before/after totals                                            | I     |
 | AT-ORD-22 | 8-top split                                | Timed usability test                      | Completed < 3 min by trained server                                                     | M     |
 
----
-
 ## 8. KDS
 
 | ID        | Given                 | When                 | Then                                                                                                         | Level |
@@ -234,8 +218,6 @@
 | AT-KDS-11 | KDS disconnect 2 min  | Reconnect            | Missed tickets replayed; no duplicates                                                                       | I     |
 | AT-KDS-12 | KDS render            | 1194×834             | Newest 6 tickets visible without scroll; items ≥ 22 px; readable at 2 m                                      | M     |
 
----
-
 ## 9. 86ing
 
 | ID       | Given                            | When                     | Then                                                                 | Level |
@@ -251,8 +233,6 @@
 | AT-86-09 | Offline hub                      | Mark 86                  | Local + hub channels disabled; cloud sync on reconnect               | I, E  |
 | AT-86-10 | Server                           | Attempt 86               | 403; UI instructs to ask kitchen                                     | I, E  |
 | AT-86-11 | Bartender                        | 86 food item             | 403 (bar category only)                                              | I     |
-
----
 
 ## 10. Payments and Moneris
 
@@ -276,8 +256,6 @@
 | AT-PAY-16 | Service charge 18% on 8-top    | Pay                 | Shown as separate line; treated as tip; not taxed                                                            | U     |
 | AT-PAY-17 | Payment in progress            | Kill app            | On reopen, status resolved from server/readback; no duplicate                                                | I     |
 
----
-
 ## 11. Reports
 
 | ID        | Given             | When             | Then                                                                                                | Level |
@@ -296,8 +274,6 @@
 | AT-REP-12 | Charts            | Accessibility    | Table view toggle + aria summary; color-blind safe                                                  | E, M  |
 | AT-REP-13 | Stripe rebate/tax | Tax summary      | GST/QST separated; tips excluded from taxable base                                                  | I     |
 
----
-
 ## 12. Offline, sync, hub, reliability
 
 | ID         | Given                                    | When                    | Then                                                                                  | Level   |
@@ -315,8 +291,6 @@
 | AT-SYNC-11 | LTE backup                               | WAN down                | Hub fails over < 60 s; sync resumes automatically                                     | M       |
 | AT-SYNC-12 | Restore drill                            | Restore Postgres PITR   | RPO ≤ 5 min, RTO ≤ 60 min; verified data                                              | M       |
 
----
-
 ## 13. Integrations
 
 | ID        | Given                  | When                  | Then                                                                | Level |
@@ -333,8 +307,6 @@
 | AT-INT-10 | Postmark               | Send email            | Bounce/complaint recorded; no marketing on complaint                | I     |
 | AT-INT-11 | QuickBooks             | Daily close export    | Sales, tax, tips, payments match close report                       | I     |
 | AT-INT-12 | Any integration        | Token expired         | Refresh silently; if revoked → status `reauth_required` + UI action | I     |
-
----
 
 ## 14. Compliance (Quebec)
 
@@ -355,8 +327,6 @@
 | AT-COMP-13 | Retention job       | Guest inactive 24 months                 | Anonymized unless legal hold; fiscal refs retained 6 years                              | I     |
 | AT-COMP-14 | PIA                 | Before go-live                           | Checklist in PLAN §7.12 complete and signed                                             | M     |
 | AT-COMP-15 | Tax display         | Menu / booking                           | Prices pre-tax with _plus taxes_; no misleading all-in price                            | M, E  |
-
----
 
 ## 15. Accessibility and performance
 
@@ -381,8 +351,6 @@
 | AT-PERF-07 | Report queries                                       | 6 weeks seed         | p95 < 1 s                                             | P     |
 | AT-PERF-08 | Public booking 4G throttled                          | Completion           | < 45 s; confirmation < 2 s                            | E, P  |
 
----
-
 ## 16. Chaos scenarios
 
 | ID          | Scenario             | Injects                       | Expected                                                                     |
@@ -398,8 +366,6 @@
 | AT-CHAOS-09 | Clock skew           | Move tablet clock +10 min     | Timers use server/hub time; no negative elapsed                              |
 | AT-CHAOS-10 | Sync conflict        | Two offline seats same table  | One session; conflict visible; resolver works                                |
 
----
-
 ## 17. Observability and support (STEP-033)
 
 | ID         | Given                          | When                                  | Then                                                                                                                 | Level |
@@ -414,8 +380,6 @@
 
 **Manual alert test:** `pnpm test:alerts` (and `pnpm test:observability`) injects pending/DLQ sync rows, failed payment intents, and a stale KDS ticket, then verifies alerts fire and persist. See `docs/observability.md`.
 
----
-
 ## 18. Pilot acceptance (go/no-go)
 
 > **Rehearsal vs production (STEP-035..STEP-039):** The checkboxes below are the **real** production gates and stay unchecked until real Maison Orme services and human sign-offs happen. The 2027-01-01 rehearsal evidence is recorded in `docs/shadow-services.md`, `docs/go-live.md`, `docs/pilot-review.md`, and `docs/scale-decision.md` and verified by `pnpm test:pilot`; rehearsal does **not** check the real Gate A/B/C boxes.
@@ -428,7 +392,7 @@
 - [ ] Staff feedback collected from host, ≥ 3 servers, kitchen; addressed or accepted.
 - [ ] Go/no-go signed by Élise (owner), Camille (host), and Vif pilot lead.
 
-**Gate B — Live (STEP-038, after 10 services)**
+**Gate B, Live (STEP-038, after 10 services)**
 
 - [ ] 10 live services completed (5 consecutive with zero lost orders).
 - [ ] Order-to-KDS p95 < 2 s on LAN.
@@ -444,14 +408,12 @@
 - [ ] PIA signed; security review complete; no unresolved high findings.
 - [ ] No P0 incidents unresolved.
 
-**Gate C — Scale (STEP-039)**
+**Gate C, Scale (STEP-039)**
 
 - [ ] Gate B passed.
 - [ ] Targets met or gaps explained with evidence.
 - [ ] Unit economics validated (pricing hypothesis vs support cost).
 - [ ] SRS certification plan and budget approved.
-
----
 
 ## 19. Pilot runbooks and tabletop exercise (STEP-034)
 
@@ -466,8 +428,6 @@
 | AT-RB-07  | Specific incident in service   | Follow matching runbook              | Trigger/symptoms identified; owner/escalation contacted at correct severity; fallback/rollback steps prevent duplicate order/charge/legal-bill risk | I, M  |
 
 **Tabletop sign-off:** `docs/tabletop-exercise.md` - **PASS** (2027-01-01). Verify with `pnpm test:runbooks` / `pnpm test:tabletop`.
-
----
 
 ## 20. Pilot readiness and closure (STEP-035..STEP-040)
 
@@ -486,8 +446,6 @@
 
 **Verify:** `pnpm test:pilot` (doc/contract audit + DB rehearsal) and `pnpm test:e2e -- pilot-smoke`. Real Gate A/B/C checkboxes in section 18 remain unchecked until the real pilot.
 
----
-
 ## 21. Test data and environments
 
 | Environment      | Data                              | Integrations                                                                |
@@ -500,7 +458,5 @@
 **Fixture accounts (local only, printed by seed, never committed):** `elise@maison-orme.example` (owner, MFA), `camille@maison-orme.example` (host), `julien@maison-orme.example` (server), `awa@maison-orme.example` (kitchen), `diane@maison-orme.example` (accountant), `owner@bistro-demo.example` (other tenant).
 
 **Test naming:** `AT-<AREA>-<NN>` in test titles, e.g. `AT-PAY-01`. CI fails if a referenced ID is missing for a completed step.
-
----
 
 _End of acceptance tests. Behavior changes update this file first, then the code._

@@ -2,7 +2,7 @@
 
 Vif terminates HTTP(S) at a reverse proxy. The self-host stack bundles Caddy in `deploy/selfhost/compose.yml` (`deploy/selfhost/Caddyfile`), and `pnpm selfhost:init` writes the matching `VIF_SITE_ADDRESS` / `VIF_KDS_SITE_ADDRESS` site configuration into `.env` for the mode you choose. This page describes both supported modes, the proxy contract, and how to put your own Caddy/NGINX/Traefik in front if you prefer.
 
-## Mode 1 — Local/LAN HTTP without a domain (default)
+## Mode 1: local/LAN HTTP without a domain (default)
 
 Use this for a laptop, a LAN server, a pilot, or a venue that has no public DNS name. No certificate, domain, or internet access is required.
 
@@ -49,7 +49,7 @@ Use this for a laptop, a LAN server, a pilot, or a venue that has no public DNS 
 
 The generated config is authoritative for your release and may route paths differently as long as the public URLs and `/v1`, `/socket.io`, `/health`, `/healthz`, `/readyz`, `/openapi.json`, and `/docs` remain on the API origin. Caddy preserves `Host`, sets `X-Forwarded-For`/`X-Forwarded-Proto`, forwards WebSocket upgrades, and does not buffer streaming responses.
 
-## Mode 2 — HTTPS with a domain
+## Mode 2: HTTPS with a domain
 
 Use this for a VPS or venue server reachable from staff devices/public guests. Caddy obtains and renews certificates automatically through ACME (Let's Encrypt/ZeroSSL).
 
@@ -73,7 +73,7 @@ Use this for a VPS or venue server reachable from staff devices/public guests. C
 **ACME requirements and gotchas:**
 
 - Let's Encrypt requires public DNS that resolves to the server and reachable port `80`/`443`; behind NAT/CGNAT, port-forward or use a DNS challenge (custom Caddy config) or a proxy/CDN that terminates TLS.
-- Rate limits apply to failed issuance attempts — check DNS and firewall first before repeatedly restarting.
+- Rate limits apply to failed issuance attempts: check DNS and firewall first before repeatedly restarting.
 - Do not enable HSTS/redirect loops in two layers at once (for example a CDN and Caddy). Keep one TLS terminator or make sure forwarded proto/headers are correct.
 - For an internal-only domain (no public DNS), use a private CA / `tls internal` in Caddy and install the CA certificate on client devices, or stay in local/LAN mode behind a VPN. Do not use a self-signed certificate for public guests.
 

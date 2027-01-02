@@ -1,7 +1,7 @@
 # RB-13 - Allergen incident
 
 **Owner:** Manager on duty + chef Marc-Antoine Roy (primary); Privacy Officer Élise Bouchard for records/notification; server/host support.
-**Escalation:** P0 — call emergency services first for medical symptoms, then owner + pilot lead + engineering on-call; preserve evidence.
+**Escalation:** P0. Call emergency services first for medical symptoms, then owner + pilot lead + engineering on-call; preserve evidence.
 **Last tested:** 2027-01-01 tabletop exercise.
 
 ## Trigger
@@ -14,7 +14,7 @@ A guest reports an allergic reaction or suspected exposure; staff discover a dis
 
 ## Steps
 
-1. **Safety first — medical emergency:** if any breathing difficulty, facial/throat swelling, widespread reaction, or severe symptoms, **call 911/emergency services immediately** and follow first aid/venue emergency protocol (e.g., assist with prescribed epinephrine auto-injector if trained and appropriate). Do not delay medical care for documentation or system steps.
+1. **Safety first: medical emergency:** if any breathing difficulty, facial/throat swelling, widespread reaction, or severe symptoms, **call 911/emergency services immediately** and follow first aid/venue emergency protocol (e.g., assist with prescribed epinephrine auto-injector if trained and appropriate). Do not delay medical care for documentation or system steps.
 2. **Stop and isolate:** stop service of the suspected dish/beverage; remove/keep remaining food/drink and packaging; alert chef/manager; do not let others consume suspect batch; mark item 86 if ongoing risk per [RB-12](./86-miscommunication.md) once safety handled.
 3. **Identify and record facts:** table/check/order/ticket/guest profile, dish/menu item/modifiers, allergen(s) declared/listed, preparation/station/staff/time, guest symptoms/reported action and medical help called. Use guest/check IDs; record only necessary health details in a restricted incident report (not broad chat/social; no card data/secrets).
 4. **Preserve evidence:** keep KDS tickets/order/check/printouts (or screenshots), recipe/modifier/allergen matrix version, kitchen prep notes; do not alter/delete tickets, menu versions, audit rows, or system logs. Export `/observability` bundle if system data involved (no PII/secrets).

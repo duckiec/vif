@@ -1,4 +1,4 @@
-# Accessibility and performance (STEP-031)
+# Accessibility and performance
 
 **Step:** `STEP-031 - Accessibility and performance` - **Standard:** WCAG 2.2 AA - **Status:** **PASS** (2027-01-01)
 

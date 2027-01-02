@@ -10,7 +10,7 @@
 | Web | `ghcr.io/duckiec/vif-web:${VIF_VERSION:-0.1.0}` | Behind Caddy | Next.js standalone manager web, public booking/QR, status/support, and same-origin `/api/*` proxies to the API. |
 | API | `ghcr.io/duckiec/vif-api:${VIF_VERSION:-0.1.0}` | Behind Caddy; `/readyz`, `/v1/meta`, `/socket.io` | NestJS + Fastify REST/Socket.IO API, RLS-backed Postgres access, Redis fan-out, auth, notifications, payments/POS sandbox or optional adapters. |
 | KDS | `ghcr.io/duckiec/vif-kds:${VIF_VERSION:-0.1.0}` | `8082` (static site) | Static full-screen kitchen display; talks to the public API URL. |
-| Migrations (`migrate`) | API image (one-shot command) | None | Runs pending database migrations **before** the API starts. Migrations only — never seeds demo data. |
+| Migrations (`migrate`) | API image (one-shot command) | None | Runs pending database migrations **before** the API starts. Migrations only: never seeds demo data. |
 | Postgres | Postgres 16 container | Internal network only | Primary data store with forced RLS and `vif_app` runtime role. |
 | Redis | Redis 7 container | Internal network only | Realtime fan-out and shared ephemeral state. |
 | MinIO (profile `s3`) | Compose-managed MinIO | `9000` S3 API, `9001` console (bind/restrict in production) | Optional local S3-compatible storage for `STORAGE_DRIVER=s3`. |

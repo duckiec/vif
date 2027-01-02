@@ -1,4 +1,4 @@
-# QuickBooks and daily close (STEP-026)
+# QuickBooks and daily close
 
 **Step:** `STEP-026 - QuickBooks and daily close` · **Scope:** cash count, card batch readback, tips, tax, sales, refunds, variance, close period, QuickBooks export, audit.
 

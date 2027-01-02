@@ -1,4 +1,4 @@
-# Security hardening (STEP-029)
+# Security hardening
 
 **Step:** `STEP-029 - Security hardening` · **Scope:** RBAC matrix, audit coverage, rate limits, secrets, CSP/CORS, dependency scan, threat model, pen-test checklist.
 

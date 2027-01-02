@@ -1,4 +1,4 @@
-# Runtime configuration and API contracts (STEP-042)
+# Runtime configuration and API contracts
 
 **Step:** `STEP-042 — Runtime configuration and API contracts` (M7).
 

@@ -1,4 +1,4 @@
-# Moneris integration (STEP-023)
+# Moneris integration
 
 Vif takes card-present payments through semi-integrated Moneris terminals and
 reconciles them with settlement batches. STEP-023 ships the Moneris sandbox
@@ -39,18 +39,18 @@ connections lazily auto-provision an encrypted sandbox credential row.
 Migration `0013_moneris_integration.sql` adds four forced-RLS tables with
 `vif_app` grants (63 tables total through `0013`):
 
-- `payment_terminal` — paired terminal identity, label, status
+- `payment_terminal`: paired terminal identity, label, status
   (`paired`/`unpaired`), health (`healthy`/`degraded`/`offline`/`unknown`),
   sandbox simulator outcome, last health check/seen timestamps.
-- `payment_intent` — idempotent payment requests (`Idempotency-Key` unique per
+- `payment_intent`: idempotent payment requests (`Idempotency-Key` unique per
   venue/provider), request hash, amounts, status (`pending`/`sent`/`waiting`/
   `approved`/`declined`/`timeout`/`queued_offline`/`failed`), provider ref,
   authorization code, failure details, manual reference, payment link, status
   timeline, and metadata. No card data columns.
-- `payment_refund` — manager-approved refunds linked to payment/check, unique
+- `payment_refund`: manager-approved refunds linked to payment/check, unique
   provider ref and idempotency key, amount/tip, reason, status, auth code,
   requested/approved by.
-- `payment_settlement` — daily batch readback with remote/local gross, refunds,
+- `payment_settlement`: daily batch readback with remote/local gross, refunds,
   net, tips, optional POS sales, signed variance cents, 1-cent tolerance, and
   discrepancy JSONB.
 
@@ -66,34 +66,34 @@ take payments; only owner/manager may refund (`refund_void_payment`).
 
 ### Moneris integration endpoints
 
-- `POST /v1/venues/:venueId/integrations/moneris/connect` — exchange sandbox
+- `POST /v1/venues/:venueId/integrations/moneris/connect`: exchange sandbox
   credential code (optional `authorizationCode` / `storeId` / `apiToken` /
   `terminalId` to auto-pair), encrypt credentials, mark connected, audit
   `integration.moneris.connected`.
-- `POST .../integrations/moneris/disconnect` — revoke/delete credentials, mark
+- `POST .../integrations/moneris/disconnect`: revoke/delete credentials, mark
   connection disconnected and terminals unpaired/offline, audit.
-- `GET .../integrations/moneris/status` — connection/token metadata (no
+- `GET .../integrations/moneris/status`: connection/token metadata (no
   secrets), terminals with effective health, connectivity counts, offline queue
   count/limit, jobs/errors, latest settlement, and retry policy.
-- `POST .../integrations/moneris/terminals` — pair/update a terminal
+- `POST .../integrations/moneris/terminals`: pair/update a terminal
   (`terminalId`, optional `label`, sandbox-only `sandboxOutcome`:
   `approved`/`declined`/`timeout`/`offline`), persist health, audit
   `integration.moneris.terminal_paired`.
-- `DELETE .../integrations/moneris/terminals/:terminalId` — unpair terminal,
+- `DELETE .../integrations/moneris/terminals/:terminalId`: unpair terminal,
   audit `integration.moneris.terminal_unpaired`.
-- `POST .../integrations/moneris/terminals/:terminalId/health` — health check,
+- `POST .../integrations/moneris/terminals/:terminalId/health`: health check,
   update health/timestamps, audit `integration.moneris.terminal_health_checked`;
   healthy terminals also process due offline payment jobs.
-- `POST .../integrations/moneris/sync` — manual settlement batch readback and
+- `POST .../integrations/moneris/sync`: manual settlement batch readback and
   reconciliation for an optional `date` (default current venue service day,
   04:00 boundary). Processes due offline jobs first, then queues/processes
   `settlement_readback`, audits `integration.moneris.synced`.
-- `POST .../integrations/moneris/retry` — reset all failed/DLQ Moneris jobs (or
+- `POST .../integrations/moneris/retry`: reset all failed/DLQ Moneris jobs (or
   one `jobId`), process immediately, audit `integration.moneris.retried`.
 
 ### Payments endpoints
 
-- `POST /v1/venues/:venueId/payments/intent` — requires `Idempotency-Key` header
+- `POST /v1/venues/:venueId/payments/intent`: requires `Idempotency-Key` header
   (or body `idempotencyKey`). Body is strict: `checkId`, optional `amountCents`
   (default remaining balance), `tipCents`, `terminalId`, `standaloneReference`.
   Unknown fields such as `pan`/`cvv` are rejected with `422 validation` and
@@ -104,14 +104,14 @@ take payments; only owner/manager may refund (`refund_void_payment`).
   'moneris'`) via `recordPayment`, update check tips, and return in < 5 s in
   sandbox. Declined intents return HTTP 200 with `status: "declined"`, failure
   code/message, and no payment.
-- `POST /v1/venues/:venueId/payments/:id/refund` — manager/owner + required
+- `POST /v1/venues/:venueId/payments/:id/refund`: manager/owner + required
   `reason` (3–240 chars); optional `amountCents` for partial refunds (defaults
   to remaining refundable total including tip) and optional `Idempotency-Key`.
   Calls Moneris refund, inserts `payment_refund`, marks payment
   `partially_refunded`/`refunded`, returns payment with refunds, and audits
   `payment.refunded` with reason, actor/approver, amount, tip, provider ref, and
   auth code. Server attempts get audited 403.
-- `GET /v1/venues/:venueId/payments?checkId=&limit=` — recent payments with
+- `GET /v1/venues/:venueId/payments?checkId=&limit=`: recent payments with
   nested refunds/refund status/auth codes and recent intents, plus gross/refunds/
   net summary.
 

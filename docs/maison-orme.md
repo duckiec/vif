@@ -1,18 +1,16 @@
-# Maison Orme — Fictional Pilot Pack
+# Maison Orme: Fictional Pilot Pack
 
 > **Maison Orme is entirely fictional.** Name, people, address, menu, prices, metrics, and technology assumptions are invented for requirements, UX, seed data, and acceptance testing. Any resemblance to a real restaurant, person, or business is coincidental.
 >
 > **Used by:** `STEP-006` (seed), `STEP-008` (floor), `STEP-012` (menu), `STEP-028` (training/demo), `STEP-035` (shadow), `STEP-036` (go-live), `docs/acceptance-tests.md`.
 > **Seed RNG:** deterministic, seed string `MAISON-ORME-2026`. Same seed → same data.
 
----
-
 ## 1. Venue profile
 
 | Field               | Value                                                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Name                | Maison Orme                                                                                                                            |
-| Concept             | Modern Quebec bistro — wood-fired seasonal cooking, natural wine, neighbourhood hospitality                                            |
+| Concept             | Modern Quebec bistro: wood-fired seasonal cooking, natural wine, neighbourhood hospitality                                            |
 | Address (fictional) | 4218, rue Saint-Denis, Montréal (Québec) H2J 2K8                                                                                       |
 | Neighbourhood       | Plateau-Mont-Royal, Montréal                                                                                                           |
 | Timezone            | `America/Toronto`                                                                                                                      |
@@ -54,19 +52,17 @@
 
 > **Reality check for builders:** every "assumed" row is a Week 1 validation task. If Lightspeed certification or API access fails, the fallback is Auphan/Maitre'D or manual check opening in the certified POS; fiscal compliance is never compromised.
 
----
-
 ## 2. Floor plan
 
 ### 2.1 Floors and sections
 
 | Floor (host tab) | Section                   | Tables             |         Seats | Notes                                                |
 | ---------------- | ------------------------- | ------------------ | ------------: | ---------------------------------------------------- |
-| Salle            | A — Façade (Front)        | D01–D08            |            24 | Window, banquette, 2- and 4-tops; high visibility    |
-| Salle            | B — Arrière (Back)        | D09–D16            |            40 | 4-, 6-, and one 8-top; quieter; Wi-Fi dead zone here |
-| Bar              | C — Bar                   | B01–B04 + comptoir | 16 + 8 stools | High-tops and counter; walk-ins                      |
-| Privé            | D — Privé / volant        | P01–P02            |            12 | One 8-top, one 4-top; events                         |
-| Terrasse         | C — Terrasse (saisonnier) | PAT01–PAT06        |            24 | 4-tops; May–October; weather-dependent               |
+| Salle            | A: Façade (Front)        | D01–D08            |            24 | Window, banquette, 2- and 4-tops; high visibility    |
+| Salle            | B: Arrière (Back)        | D09–D16            |            40 | 4-, 6-, and one 8-top; quieter; Wi-Fi dead zone here |
+| Bar              | C: Bar                   | B01–B04 + comptoir | 16 + 8 stools | High-tops and counter; walk-ins                      |
+| Privé            | D: Privé / volant        | P01–P02            |            12 | One 8-top, one 4-top; events                         |
+| Terrasse         | C: Terrasse (saisonnier) | PAT01–PAT06        |            24 | 4-tops; May–October; weather-dependent               |
 
 **Server sections (dinner):** A = Façade, B = Arrière, C = Bar/Terrasse, D = Privé/float.
 **Brunch:** 3 sections (Façade+Bar, Arrière, Terrasse).
@@ -157,8 +153,6 @@ Section boundaries: A = x 0–640, y 40–460; B = x 0–1120, y 460–760 + x 6
 - Patio tables are joinable in pairs; service uses section C.
 - No patio reservations before May 15 or after September 30 without manager override.
 
----
-
 ## 3. Menu
 
 ### 3.1 Menu structure (published versions)
@@ -218,7 +212,7 @@ Allergens use Canada's 14 priority allergens: `peanut`, `tree_nuts`, `milk`, `eg
 |  25 | Pudding chômeur      | Pudding chômeur   | 12,00 $ | 3,80 | wheat, milk, eggs            | Plowhorse |
 |  26 | Assiette de fromages | Cheese plate      | 16,00 $ | 6,50 | milk                         | Puzzle    |
 
-**Brunch (6)** — available Sat–Sun 10:00–14:00 only
+**Brunch (6)**: available Sat–Sun 10:00–14:00 only
 
 |   # | Item (FR)            | EN                  |   Price | Cost | Allergens                    | Class     |
 | --: | -------------------- | ------------------- | ------: | ---: | ---------------------------- | --------- |
@@ -259,7 +253,7 @@ Allergens use Canada's 14 priority allergens: `peanut`, `tree_nuts`, `milk`, `eg
 | Café                   | Lait     | no, max 1 | Aucun · Lait · Crème · Avoine (+0,75)                                       |
 | Tous les plats         | Note     | no        | Texte libre 120 caractères                                                  |
 
-Allergen-bearing modifiers: Croutons (wheat), Parmesan (milk), Beurre (milk), Crème (milk), Avoine (may contain wheat), Bacon (sulphites — assumed), Crevettes (crustaceans), Sauce César (fish, eggs, milk).
+Allergen-bearing modifiers: Croutons (wheat), Parmesan (milk), Beurre (milk), Crème (milk), Avoine (may contain wheat), Bacon (sulphites, assumed), Crevettes (crustaceans), Sauce César (fish, eggs, milk).
 
 ### 3.4 Cocktails (10)
 
@@ -276,7 +270,7 @@ Allergen-bearing modifiers: Croutons (wheat), Parmesan (milk), Beurre (milk), Cr
 |   9 | Bloody Caesar        | 15,00 $ | 4,20 | Vodka, Clamato, épices                  |
 |  10 | Spritz sans alcool   |  9,00 $ | 1,60 | Sans alcool                             |
 
-### 3.5 Wine list (80 labels — generation rules)
+### 3.5 Wine list (80 labels, generation rules)
 
 - 80 labels: 32 by-the-glass (also bottle), 48 bottle-only.
 - Regions: Québec 8, France 28, Italy 14, Spain 6, Canada (ON/BC) 6, natural/low-intervention 18 (spread across regions).
@@ -303,11 +297,9 @@ Allergen-bearing modifiers: Croutons (wheat), Parmesan (milk), Beurre (milk), Cr
 
 - Tax profile: GST 5% + QST 9.975% on all prepared food, beverages, and service. No exemptions in the pilot except documented comps.
 - No automatic service charge for regular parties. For private events and parties of 8+: mandatory 18% service charge, clearly disclosed on the reservation and menu; treated as a tip under Quebec rules.
-- Tip presets in Vif: 15% / 18% / 20% / Autre — equal weight, none preselected, calculated on pre-tax amount.
+- Tip presets in Vif: 15% / 18% / 20% / Autre: equal weight, none preselected, calculated on pre-tax amount.
 - Card tips entered on the Moneris terminal or in Vif, always pre-tax.
 - Prices displayed before tax with _plus taxes_ on menus and public booking.
-
----
 
 ## 4. People and roles
 
@@ -335,8 +327,6 @@ Allergen-bearing modifiers: Croutons (wheat), Parmesan (milk), Beurre (milk), Cr
 | Diane Pelletier  | Bookkeeper (0.5 FTE) | `accountant`        | —               | QuickBooks; read-only reports          |
 
 **Training champions:** Camille (host), Marcus (servers), Nadia (kitchen).
-
----
 
 ## 5. Service patterns
 
@@ -370,7 +360,7 @@ Allergen-bearing modifiers: Croutons (wheat), Parmesan (milk), Beurre (milk), Cr
 | Peak times            |                               19:00–20:00 (35% of covers) | Pacing limits per 15 min                   |
 | Cancellations         |                                   68 same-day per 6 weeks | Waitlist promotion trigger                 |
 
-**Reservation book sample — Friday 2027-03-26 (fictional live-week date)**
+**Reservation book sample, Friday 2027-03-26 (fictional live-week date)**
 
 | Time  | Guest              | Party | Table    | Source      | Notes                                                   |
 | ----- | ------------------ | ----: | -------- | ----------- | ------------------------------------------------------- |
@@ -392,7 +382,7 @@ Allergen-bearing modifiers: Croutons (wheat), Parmesan (milk), Beurre (milk), Cr
 | 21:15 | Last seating       |     4 | D11      | Web         | —                                                       |
 | 21:45 | Last seating (Fri) |     2 | D01      | Web         | —                                                       |
 
-**Waitlist sample — Friday 19:10**
+**Waitlist sample, Friday 19:10**
 
 |   # | Party | Name   | Added | Quoted    | Elapsed | Status     |
 | --: | ----: | ------ | ----- | --------- | ------- | ---------- |
@@ -413,8 +403,6 @@ Allergen-bearing modifiers: Croutons (wheat), Parmesan (milk), Beurre (milk), Cr
 | 21:00          | Flétan du Groenland | Sold out                 |                    8 min |
 
 Baseline propagation to servers: 15 min (verbal). Target with Vif: < 2 min across ordering, KDS, QR, POS.
-
----
 
 ## 6. Baseline metrics and dataset
 
@@ -467,7 +455,7 @@ Baseline propagation to servers: 15 min (verbal). Target with Vif: < 2 min acros
 - Tips: 82% card, 18% cash; card tip mean 17.5% (σ 2.5, clamped 0–25%), pre-tax.
 - Split checks correlated with party size ≥ 4 and Friday/Saturday.
 - Voids/comps: void reasons (_erreur de saisie_ 50%, _client a changé d'avis_ 30%, _plat froid/retard_ 20%); comps require manager and reason.
-- No-show probability higher for phone reservations (14%) than web (6%) — baseline web is small; do not leak this into pilot targets.
+- No-show probability higher for phone reservations (14%) than web (6%): baseline web is small; do not leak this into pilot targets.
 - All timestamps generated in `America/Toronto`, stored UTC. Seed window: **Mon 2027-02-08 – Sun 2027-03-21** (6 weeks, ending the day before live week). Includes the DST transition on Sunday 2027-03-14 → verify service-day boundaries and the 23-hour day.
 - RNG: `mulberry32(hash("MAISON-ORME-2026"))`; no `Math.random()`.
 
@@ -479,8 +467,6 @@ Baseline propagation to servers: 15 min (verbal). Target with Vif: < 2 min acros
 - No-show rate = 12.0% ± 0.5 pp.
 - RevPASH computed over available seat-hours (exclude closed sections and patio closed dates).
 - Tax totals: GST = 5% of net taxable, QST = 9.975% of net taxable (largest-remainder at check level).
-
----
 
 ## 7. A Friday night at Maison Orme (target state)
 
@@ -506,8 +492,6 @@ Baseline propagation to servers: 15 min (verbal). Target with Vif: < 2 min acros
 | 23:30 | Close                    | Cash count, card batch readback, variance $0.00; EOD locked; QuickBooks export queued; tomorrow's prep forecast from 6-week sales mix | Manager web                  |
 | 23:45 | Élise reviews            | Shift summary: covers 214, RevPASH $28.10, turn 98 min, 86 propagation 38 s, zero lost orders; 3 insights                             | Manager web                  |
 
----
-
 ## 8. 15-minute demo script (for training, QA, and stakeholder demos)
 
 > Runs in **training mode** at Maison Orme. All data is fictional. Reset before each run.
@@ -527,16 +511,14 @@ Baseline propagation to servers: 15 min (verbal). Target with Vif: < 2 min acros
 
 **Demo acceptance:** completes in ≤ 15 min without touching a terminal emulator's code, no console errors, French by default, EN toggle works mid-flow without losing state.
 
----
-
 ## 9. Seed data specification
 
 ### 9.1 Tenants, venues, users
 
 - 1 tenant: **Groupe Orme** (`ten_orme`), plan `pilot`, region `ca-central-1`.
 - 2 venues:
-  - **Maison Orme** (`ven_maison_orme`) — live/training target, timezone `America/Toronto`.
-  - **Maison Orme — Formation** (`ven_maison_orme_training`) — cloned config, isolated data, used by training mode.
+  - **Maison Orme** (`ven_maison_orme`): live/training target, timezone `America/Toronto`.
+  - **Maison Orme: Formation** (`ven_maison_orme_training`): cloned config, isolated data, used by training mode.
 - 1 extra demo venue in another tenant **Bistro Test** (`ten_demo`, `ven_bistro_demo`) for tenant-isolation tests only.
 - Users: 20 staff from §4 + 1 owner of Bistro Test. Local dev credentials are generated by the seed script and printed once to the console; never committed. Emails use `@maison-orme.example` (reserved `.example` TLD).
 - Roles per §4. MFA: enabled for Élise only in seed; TOTP secret generated for local testing.
@@ -562,10 +544,10 @@ Baseline propagation to servers: 15 min (verbal). Target with Vif: < 2 min acros
 
 - 1,200 guest profiles: 240 with allergy (shellfish 35, gluten/wheat 60, dairy 45, nuts 30, egg 25, soy 15, other 30; some overlap), 80 VIP, 540 repeat, 60 with consent for marketing (email 40, SMS 20), 12 with no consent.
 - 12 named recurring guests for demos, including:
-  - **Camille & Luc Bertrand** — VIP, 14 visits, shellfish (severe), prefers D05/D04, anniversary in April.
-  - **Priya Sharma** — 3 visits, vegetarian, patio lover.
-  - **David & Sarah Kim** — first visit via web.
-  - **Famille Bouchard** — 8-top, shellfish (mild), 18% service charge, prefers D16.
+  - **Camille & Luc Bertrand**: VIP, 14 visits, shellfish (severe), prefers D05/D04, anniversary in April.
+  - **Priya Sharma**: 3 visits, vegetarian, patio lover.
+  - **David & Sarah Kim**: first visit via web.
+  - **Famille Bouchard**: 8-top, shellfish (mild), 18% service charge, prefers D16.
 - Reservation history: 2,100 over 6 weeks; today's book: 142 covers across 38 reservations (see §5.2 sample + generated remainder).
 - Waitlist history: 1,260; today live: 6 parties per §5.2 (seeded at 19:10 state).
 - No-show history: 252; late cancels: 68.
@@ -574,7 +556,7 @@ Baseline propagation to servers: 15 min (verbal). Target with Vif: < 2 min acros
 
 - 18,000 historical order items across 6 weeks; 1,100 split checks; 380 voids/comps with reasons; 144 86 events.
 - Payments: 82% card (Moneris sandbox references), 18% cash; tips pre-tax; settlement batches daily.
-- Fiscal documents: 7,560 (one per closed check) referenced to the certified POS with payload hashes; **seed placeholders only** — no real fiscal numbers.
+- Fiscal documents: 7,560 (one per closed check) referenced to the certified POS with payload hashes; **seed placeholders only**: no real fiscal numbers.
 - KDS tickets: last 30 days retained for demo; today's board empty at open.
 - Audit events: seeded for role changes, price changes, voids, comps, 86s, settings.
 - Integrations: Lightspeed `connected` (sandbox), Moneris `connected` (sandbox), Twilio/Postmark `connected` in staging only, QuickBooks `connected`.
@@ -583,8 +565,6 @@ Baseline propagation to servers: 15 min (verbal). Target with Vif: < 2 min acros
 ### 9.6 Reset behavior
 
 The fictional Maison Orme demo seed is opt-in (`pnpm db:reset:demo` / `pnpm db:seed:demo`; plain `pnpm db:reset`/`pnpm db:seed` apply only the safe baseline). `pnpm db:seed:demo` is idempotent by natural keys; `pnpm db:reset:demo` rebuilds and seeds the demo dataset, including the training venue's book + live waitlist + open checks (5 open tables D04, D07, D13, PAT02, B01) so a demo can start mid-service.
-
----
 
 ## 10. Pilot rollout at Maison Orme (fictional)
 
@@ -609,8 +589,6 @@ The fictional Maison Orme demo seed is opt-in (`pnpm db:reset:demo` / `pnpm db:s
 - [ ] Additional AP near back corner; VLAN for POS/payments; Wi-Fi survey.
 - [ ] Training mode reset; production seeded with real menu/floor/staff (not historical demo data).
 
----
-
 ## 11. Service scripts (French-first)
 
 ### 11.1 Allergy confirmation (server)
@@ -625,7 +603,7 @@ The fictional Maison Orme demo seed is opt-in (`pnpm db:reset:demo` / `pnpm db:s
 
 ### 11.3 86 substitution (server)
 
-> _« Je suis désolé, le bœuf braisé vient de partir. Le canard confit est dans le même esprit — ou je peux vous suggérer l'épaule d'agneau. »_
+> _« Je suis désolé, le bœuf braisé vient de partir. Le canard confit est dans le même esprit, ou je peux vous suggérer l'épaule d'agneau. »_
 
 ### 11.4 Split check (server)
 
@@ -639,8 +617,6 @@ The fictional Maison Orme demo seed is opt-in (`pnpm db:reset:demo` / `pnpm db:s
 ### 11.6 No-show call (host, after 15 min)
 
 > _« Bonsoir, ici Camille de Maison Orme. Nous avons une réservation pour 19 h 30 et votre table est prête. Est-ce que vous serez avec nous bientôt ? »_
-
----
 
 ## 12. Test scenarios tied to acceptance
 
@@ -667,8 +643,6 @@ The fictional Maison Orme demo seed is opt-in (`pnpm db:reset:demo` / `pnpm db:s
 |  19 | French typography                | Prices `24,00 $`, `17 h 30`, +30% layout                 | i18n, a11y           |
 |  20 | Training reset                   | Demo state restored; no real SMS/payments                | Training             |
 
----
-
 ## 13. Pilot risks specific to Maison Orme
 
 | Risk                                            | Mitigation                                                                                                             |
@@ -683,7 +657,5 @@ The fictional Maison Orme demo seed is opt-in (`pnpm db:reset:demo` / `pnpm db:s
 | 8-top split bottleneck                          | Pre-split during dessert; Moneris multiple terminals; target < 3 min                                                   |
 | No-show policy pushback                         | Reminders + deposits only for 8+ in V1; measure before expanding                                                       |
 | Data privacy (Law 25)                           | PIA before go-live; minimization; consent; Canadian region                                                             |
-
----
 
 _Maison Orme is a sandbox. If a detail conflicts with `PLAN.md` or `DESIGN.md`, those files win; update this file to match._

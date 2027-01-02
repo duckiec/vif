@@ -1,6 +1,6 @@
 # Contributing to Vif
 
-Thanks for helping improve Vif. Vif is a French-first restaurant operating system for Quebec full-service restaurants; the public repo is being prepared for open-source self-hosting under milestone M7 (`STEP-041`..`STEP-049`). The fictional pilot venue (Maison Orme) is our fixed test bed - do not replace it with real guest, staff, or vendor data.
+Thanks for helping improve Vif. Vif is a French-first restaurant operating system for Quebec full-service restaurants. The fictional pilot venue (Maison Orme) is our fixed test bed. Do not replace it with real guest, staff, or vendor data.
 
 ## Ground rules
 
@@ -60,6 +60,7 @@ Use short imperative subjects with a type prefix such as `feat:`, `fix:`, `docs:
 
 ## Documentation
 
-- Update relevant docs in `docs/` when behaviour/config changes.
+- Update relevant docs in `docs/` when behaviour or configuration changes.
+- Follow the [documentation style guide](./docs/writing-style.md).
 - Keep the fictional-data labels on Maison Orme material.
-- Check relative links with `pnpm test:docs`.
+- Check relative links with `pnpm test:docs` and the release basics with `pnpm prelaunch:check`.

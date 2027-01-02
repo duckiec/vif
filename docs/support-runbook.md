@@ -1,4 +1,4 @@
-# Vif support runbook (STEP-033)
+# Vif support runbook
 
 **Scope:** First-response procedures for operational visibility, alert triage, remote diagnostics, log bundles, and escalation. The service-specific pilot runbooks (open/close, WAN outage, hub restart, printer/terminal/POS sync, duplicate order, payment stuck, KDS offline, no-show, 86, allergen incident, guest data, security, support escalation, certified POS fallback) are in [`docs/runbooks/README.md`](./runbooks/README.md), with contacts/hours in [`docs/runbooks/on-call.md`](./runbooks/on-call.md) and tabletop sign-off in [`docs/tabletop-exercise.md`](./tabletop-exercise.md). This document covers the observability and support tooling built in STEP-033.
 

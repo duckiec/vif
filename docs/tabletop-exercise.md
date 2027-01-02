@@ -1,6 +1,6 @@
-# Pilot runbook tabletop exercise and sign-off (STEP-034)
+# Pilot runbook tabletop exercise and sign-off
 
-**Status:** **PASS** — completed 2027-01-01 before pilot go-live.
+**Status:** **PASS**, completed 2027-01-01 before pilot go-live.
 **Scope:** All 17 pilot runbooks (`RB-01`–`RB-17`), including the 15 required PLAN §10.4 runbooks, support escalation, and certified POS fallback.
 **Facilitator:** Vif Pilot Lead (`pilot-lead@vif.example`).
 **Duration / location:** 90 minutes, video + Maison Orme training room; deterministic training venue (`ven_maison_orme_training`) and read-only production-shape data, sandbox vendors only. No live vendor calls, no real guest data.
@@ -49,24 +49,24 @@
 
 | # | Finding | Resolution / action | Owner | Due / status |
 | --- | --- | --- | --- | --- |
-| F-01 | Host stand and pass need laminated quick-reference cards and full runbooks printed in the manager office. | Print [`docs/runbooks/quick-reference.md`](./runbooks/quick-reference.md) + index; place at host stand, pass, bar, manager office. | Camille Tremblay | Before first shadow service (STEP-035) — tracked |
-| F-02 | Phone/email contacts in repository are fictional training values. | Populate private pilot contact sheet with real contacts, share with all pilot staff, keep `.example`/555 values in repo. | Vif Pilot Lead | Before go-live — tracked |
-| F-03 | LTE backup and hub reboot drill must be rehearsed on hardware, not only tabletop. | Add hardware rehearsal to go-live checklist; confirm hub launchd/systemd restart and tablet/KDS reconnect. | Vif Engineering On-Call | Before go-live — tracked |
-| F-04 | Payment unknown/double-charge path must stay guest-first and never retry blindly. | Reinforce RB-06/RB-09/quick card in staff training; confirm manager approval/refund path. | Élise Bouchard / manager | Before first shadow service — tracked |
-| F-05 | Staff should not rely on Vif for legal bills. | Keep certified POS legal-bill statement in every open/close/fallback briefing; confirm no Vif receipt says "facture". | Vif Pilot Lead + owner | Before go-live — tracked |
+| F-01 | Host stand and pass need laminated quick-reference cards and full runbooks printed in the manager office. | Print [`docs/runbooks/quick-reference.md`](./runbooks/quick-reference.md) + index; place at host stand, pass, bar, manager office. | Camille Tremblay | Before first shadow service (STEP-035): tracked |
+| F-02 | Phone/email contacts in repository are fictional training values. | Populate private pilot contact sheet with real contacts, share with all pilot staff, keep `.example`/555 values in repo. | Vif Pilot Lead | Before go-live: tracked |
+| F-03 | LTE backup and hub reboot drill must be rehearsed on hardware, not only tabletop. | Add hardware rehearsal to go-live checklist; confirm hub launchd/systemd restart and tablet/KDS reconnect. | Vif Engineering On-Call | Before go-live: tracked |
+| F-04 | Payment unknown/double-charge path must stay guest-first and never retry blindly. | Reinforce RB-06/RB-09/quick card in staff training; confirm manager approval/refund path. | Élise Bouchard / manager | Before first shadow service: tracked |
+| F-05 | Staff should not rely on Vif for legal bills. | Keep certified POS legal-bill statement in every open/close/fallback briefing; confirm no Vif receipt says "facture". | Vif Pilot Lead + owner | Before go-live: tracked |
 
 No blocking gaps were found. All action items are tracked in the pilot go-live checklist (STEP-035/036).
 
 ## Sign-off
 
-- [x] **Facilitator — Vif Pilot Lead** (`pilot-lead@vif.example`): reviewed all 17 runbooks, exercised scenarios, confirmed escalation/fallback paths — 2027-01-01.
-- [x] **Restaurant owner / incident owner / Privacy Officer — Élise Bouchard** (`elise@maison-orme.example`, `confidentialite@maison-orme.example`): approved runbooks, on-call hours, fallback authorization, privacy/security procedures — 2027-01-01.
-- [x] **Host / pilot champion — Camille Tremblay** (`camille@maison-orme.example`): confirmed open/close, no-show/waitlist, quick-reference usability — 2027-01-01.
-- [x] **Chef / kitchen lead — Marc-Antoine Roy** (`marc-antoine.roy@maison-orme.example`): confirmed KDS/printer/86/allergen procedures and fallback — 2027-01-01.
-- [x] **Vif Engineering On-Call** (`oncall@vif.example`): confirmed hub restart, sync/outage, security/payment recovery and observability evidence — 2027-01-01.
-- [x] **Vif Support Lead** (`soutien@vif.example`): confirmed support hours, triage/evidence workflow, and follow-up — 2027-01-01.
+- [x] **Facilitator: Vif Pilot Lead** (`pilot-lead@vif.example`): reviewed all 17 runbooks, exercised scenarios, confirmed escalation/fallback paths, 2027-01-01.
+- [x] **Restaurant owner / incident owner / Privacy Officer: Élise Bouchard** (`elise@maison-orme.example`, `confidentialite@maison-orme.example`): approved runbooks, on-call hours, fallback authorization, privacy/security procedures, 2027-01-01.
+- [x] **Host / pilot champion: Camille Tremblay** (`camille@maison-orme.example`): confirmed open/close, no-show/waitlist, quick-reference usability, 2027-01-01.
+- [x] **Chef / kitchen lead: Marc-Antoine Roy** (`marc-antoine.roy@maison-orme.example`): confirmed KDS/printer/86/allergen procedures and fallback, 2027-01-01.
+- [x] **Vif Engineering On-Call** (`oncall@vif.example`): confirmed hub restart, sync/outage, security/payment recovery and observability evidence, 2027-01-01.
+- [x] **Vif Support Lead** (`soutien@vif.example`): confirmed support hours, triage/evidence workflow, and follow-up, 2027-01-01.
 
-**Result:** **PASS** — all 17 runbooks (15 required PLAN §10.4 scenarios + support escalation + certified POS fallback) tested and signed off on 2027-01-01. Re-run a tabletop exercise before major workflow changes or after any P0/P1 incident.
+**Result:** **PASS**. All 17 runbooks (15 required PLAN §10.4 scenarios + support escalation + certified POS fallback) tested and signed off on 2027-01-01. Re-run a tabletop exercise before major workflow changes or after any P0/P1 incident.
 
 ## Verification
 

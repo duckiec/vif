@@ -1,4 +1,4 @@
-# Reliability and chaos (STEP-032)
+# Reliability and chaos
 
 **Step:** `STEP-032 - Reliability and chaos tests` - **Status:** **PASS** (2027-01-01)
 
@@ -86,13 +86,13 @@ The local drill intentionally exercises a logical snapshot restore (restore poin
 
 ### Production restore runbook (Fly Postgres, Toronto `yyz`)
 
-1. **Declare incident and stop writes** — freeze deploys, scale API to 0 (`flyctl scale count 0 -a vif-api-production`), record incident time.
-2. **Pick restore point** — latest backup/PITR target timestamp before the damaging event (RPO target <= 5 min); prefer PITR over monthly archive.
-3. **Provision/restore** — create restore target with `flyctl postgres create` (same org/region `yyz`) or `flyctl postgres restore` from the chosen backup/PITR timestamp; attach a temporary app or use `flyctl postgres connect` for verification.
+1. **Declare incident and stop writes**: freeze deploys, scale API to 0 (`flyctl scale count 0 -a vif-api-production`), record incident time.
+2. **Pick restore point**: latest backup/PITR target timestamp before the damaging event (RPO target <= 5 min); prefer PITR over monthly archive.
+3. **Provision/restore**: create restore target with `flyctl postgres create` (same org/region `yyz`) or `flyctl postgres restore` from the chosen backup/PITR timestamp; attach a temporary app or use `flyctl postgres connect` for verification.
 4. **Verify data before cutover** - run `select count(*)` on migration ledger (`drizzle.__drizzle_migrations` = 18) and key tables, check `vitest` read-only smoke invariants, compare order/check sums within $0.01, confirm audit/fiscal/payment rows and RLS grants (`vif_app`).
-5. **Cut over** — set `DATABASE_URL` secret on API to restored cluster (`flyctl secrets set -a vif-api-production DATABASE_URL=...`), deploy/restart API, confirm `GET /health` returns `{"status":"ok"}`, run a read/write smoke (create/cancel test reservation in a non-production tenant or training venue).
-6. **Validate RPO/RTO** — record backup timestamp, incident timestamp, restore finish and verification finish; `evaluateRestoreDrill` must pass RPO <= 5 min and RTO <= 60 min before declaring resolved.
-7. **Post-incident** — keep the damaged instance until review, complete an incident review within 24 h, update this runbook and add a regression test for the failure.
+5. **Cut over**: set `DATABASE_URL` secret on API to restored cluster (`flyctl secrets set -a vif-api-production DATABASE_URL=...`), deploy/restart API, confirm `GET /health` returns `{"status":"ok"}`, run a read/write smoke (create/cancel test reservation in a non-production tenant or training venue).
+6. **Validate RPO/RTO**: record backup timestamp, incident timestamp, restore finish and verification finish; `evaluateRestoreDrill` must pass RPO <= 5 min and RTO <= 60 min before declaring resolved.
+7. **Post-incident**: keep the damaged instance until review, complete an incident review within 24 h, update this runbook and add a regression test for the failure.
 
 ## Reliability contracts (`@vif/domain/reliability`)
 

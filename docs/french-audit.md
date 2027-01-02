@@ -1,4 +1,4 @@
-# French UI Audit - Critical Paths (Bill 96 / Law 25)
+# French UI Audit: Critical Paths (Bill 96 / Law 25)
 
 **Date:** 2026-12-31 · **Status:** **PASS** for pilot critical paths · **Scope:** manager web, public booking/manage, public QR menu, privacy notice, KDS pass, tablet host/server, checks and payments.
 

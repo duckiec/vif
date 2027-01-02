@@ -1,4 +1,4 @@
-# Observability and support tooling (STEP-033)
+# Observability and support tooling
 
 **Step:** `STEP-033 - Observability and support tooling` - **Status:** **PASS** (2027-01-01)
 

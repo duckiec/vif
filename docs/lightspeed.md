@@ -1,4 +1,4 @@
-# Lightspeed integration (STEP-022)
+# Lightspeed integration
 
 Vif syncs menus, tables, orders/checks, payments, and sales with the certified
 POS/SRS boundary (fictional pilot assumption: Lightspeed Restaurant K-Series).
@@ -27,15 +27,15 @@ audit rows, or logs.
 Migration `0012_lightspeed_integration.sql` adds four forced-RLS tables with
 `vif_app` grants (59 tables total through `0012`):
 
-- `integration_oauth_token` — encrypted OAuth token material, scopes, access/refresh
+- `integration_oauth_token`: encrypted OAuth token material, scopes, access/refresh
   expiry, last refresh, revocation, unique per connection and venue/provider.
-- `integration_entity_map` — local ↔ external IDs unique per venue/provider/entity
+- `integration_entity_map`: local ↔ external IDs unique per venue/provider/entity
   type for categories, menu items, modifier groups/options, tables, orders, and
   checks (`BR-I-04`).
-- `integration_job` — durable job queue (`menu_sync`, `tables_sync`, `order_inject`,
+- `integration_job`: durable job queue (`menu_sync`, `tables_sync`, `order_inject`,
   `check_sync`, `sales_readback`) with idempotency keys, attempts, max attempts,
   next-attempt timestamps, last error, result JSONB, and external ref.
-- `integration_sales_reconciliation` — daily readback reports with local/remote
+- `integration_sales_reconciliation`: daily readback reports with local/remote
   net, tax, tips, total, variance in basis points, and discrepancy JSONB.
 
 The existing `integration_connection` (`provider = 'lightspeed'`) and
@@ -49,26 +49,26 @@ All venue routes require an authenticated owner or manager (`manage_integrations
 permission; hosts, servers, and accountants receive audited 403s) and run inside
 tenant RLS.
 
-- `POST /v1/venues/:venueId/integrations/lightspeed/connect` — exchange an
+- `POST /v1/venues/:venueId/integrations/lightspeed/connect`: exchange an
   authorization code (sandbox default is accepted when omitted), encrypt tokens,
   mark connected, set `last_sync_at`, audit `integration.lightspeed.connected`.
-- `POST /v1/venues/:venueId/integrations/lightspeed/disconnect` — revoke/delete
+- `POST /v1/venues/:venueId/integrations/lightspeed/disconnect`: revoke/delete
   token material, mark disconnected, audit `integration.lightspeed.disconnected`.
   (Additive route documented here.)
-- `GET /v1/venues/:venueId/integrations/lightspeed/status` — connection/token
+- `GET /v1/venues/:venueId/integrations/lightspeed/status`: connection/token
   metadata (no secrets), state (`disconnected`/`connected`/`warning`/
   `reauth_required`), counts, latest jobs and errors, mapping counts, last menu
   sync with unmatched items, table mapping totals, latest sales reconciliation,
   and retry policy.
-- `POST /v1/venues/:venueId/integrations/lightspeed/sync` — manual sync with
+- `POST /v1/venues/:venueId/integrations/lightspeed/sync`: manual sync with
   optional `scopes` (`menu`, `tables`, `sales`, `jobs`), optional published
   `menuId`, and optional sales `date` (venue service day, 04:00 boundary).
   Always processes due retries and audits `integration.lightspeed.resynced`
   (`BR-I-05`).
-- `POST /v1/venues/:venueId/integrations/lightspeed/retry` — reset all failed/DLQ
+- `POST /v1/venues/:venueId/integrations/lightspeed/retry`: reset all failed/DLQ
   jobs or one `jobId`, process immediately, audit
   `integration.lightspeed.retried`. (Additive route documented here.)
-- `POST /v1/webhooks/lightspeed` — public signature-verified webhook.
+- `POST /v1/webhooks/lightspeed`: public signature-verified webhook.
 
 ### OAuth lifecycle (`BR-I-01`, `AT-INT-01`, `AT-INT-12`)
 

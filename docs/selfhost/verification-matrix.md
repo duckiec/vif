@@ -17,7 +17,8 @@ This matrix defines **what must be proven** for the v0.1 self-host contract, the
 
 - **Repository integration:** `STEP-044`..`STEP-049` are integrated on `main`; Compose kit, self-host CLI, provider adapters, release workflows, docs, and launch artifacts are present.
 - **Live local/LAN HTTP verification (Windows 11 + WSL 2 + Docker Desktop, localhost):** `PASS` on 2027-01-02 (see "v0.1.0 live verification evidence" below): image builds for API/web/KDS/hub; fresh-volume `migrate` before API; `/readyz`, `/login`, KDS, `/book/maison-orme`, `/qr/maison-orme`, `/v1/meta`; username bootstrap/login; copyable username invite preview; `doctor --live`; backup + restore (migrations/rows/hashes + storage volume); optional hub profile `/health`, hub-token issue/rotate; upgrade `--dry-run`.
-- **Not yet verified live:** published GHCR multi-arch images and real `v0.1.0` release tag/GitHub Actions run; live upgrade/rollback from a previously published image tag; native Linux/macOS hosts; real HTTPS/ACME domain/DNS and second-device LAN firewall checks. These remain `PENDING`/`MANUAL` honestly below.
+- **Release published (2027-01-02):** the `v0.1.0` tag was pushed; the Release workflow (run `53249276411`) passed all gates, published multi-arch `api`/`web`/`kds`/`hub` images to GHCR, and created the GitHub release with SBOM, provenance, and checksum assets. Anonymous manifest access for `ghcr.io/duckiec/vif-api:0.1.0` returned both `linux/amd64` and `linux/arm64`.
+- **Not yet verified live:** booting the published GHCR images through Compose on a clean machine (the local stack used images built from source); live upgrade/rollback from a previously published image tag; native Linux/macOS hosts; real HTTPS/ACME domain/DNS and second-device LAN firewall checks. These remain `PENDING`/`MANUAL` honestly below.
 - **Automated evidence:** all unit/integration/security/compliance/docs/static workflow tests pass as recorded in `PLAN.md`/`CHANGELOG.md`; no live vendor calls or card data were used.
 
 ## Scenario matrix (functional)
@@ -191,7 +192,7 @@ pnpm admin reset-password --identifier <username-or-email> --reset-mfa
 
 **Evidence fields:** command exit, session revocation check, login check, audit row presence (no password), operator/date. Never record passwords.
 
-**Status:** `PASS (automated)` — `tests/integration/bootstrap.test.mjs` (via `pnpm test:db`, STEP-043). `MANUAL` confirmation on the target self-host stack via V-04.
+**Status:** `PASS (automated)`, `tests/integration/bootstrap.test.mjs` (via `pnpm test:db`, STEP-043). `MANUAL` confirmation on the target self-host stack via V-04.
 
 ### V-08 `doctor` negative checks and misconfiguration handling
 
@@ -270,7 +271,7 @@ Status of automation on this branch/release:
 | Unit/integration/security/compliance | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm test:security`, `pnpm test:compliance`, `pnpm test:restore`, `pnpm test:chaos` | Existing app/domain/DB/security/compliance/restore behavior; STEP-043 identity/bootstrap; STEP-044 driver selection/local storage/SMTP/S3 fakes; STEP-046 backup/restore/upgrade helpers. | `PASS (automated)` - lint 942 files (0 errors), typecheck 21/21 + root, unit 571/571 (85 files), DB 173/173 (32 files), security 28+5 (0 secrets/1065 files, 0 vulns), compliance 28+4 (French 2888 keys), build 14/14; see `PLAN.md`/`CHANGELOG.md` final run. |
 | Compose config + smoke | `docker compose -f deploy/selfhost/compose.yml config`; fresh volumes -> migrate -> health -> login -> public booking -> KDS | STEP-045 Compose kit boots without accounts/domain; migration ordering; proxy wiring; default stack no demo seed. | `PASS` locally on Windows/WSL (2027-01-02) for config, fresh-volume build/up, migration-before-API, health/login/KDS/public pages/meta; GitHub-hosted Compose smoke workflow run pending. |
 | Self-host CLI/ops tests | `pnpm selfhost:init`, `doctor`, `backup`, `restore`, `upgrade --dry-run`, `hub-token`, `version`; `tests/selfhost-cli.test.ts` | Setup generates secrets/config; doctor negative checks; backup/restore hashes/rows/migrations; upgrade/rollback plan; hub token issue/rotate. | `PASS` unit 45/45 across selfhost CLI/Compose/release/prelaunch test files + live init/doctor/backup/restore/hub-token/upgrade-dry-run on Windows/WSL; live upgrade from published GHCR image pending release. |
-| CI Docker + release pipeline | PR workflow: Docker build + Compose smoke + migration/upgrade test; CodeQL/secret/dependency review. Tag `v*`: multi-arch GHCR images (`api/web/kds/hub`) with semver + `latest`, SBOM, provenance, changelog notes; boot published images through Compose pinned to the tag. | Published image bootability, reproducibility, supply-chain artifacts, upgrade path. | Workflows + static tests `PASS (automated)` (`tests/release-workflows.test.ts` 11/11); live GitHub Actions/tag/GHCR publish `PENDING` (human release step). |
+| CI Docker + release pipeline | PR workflow: Docker build + Compose smoke + migration/upgrade test; CodeQL/secret/dependency review. Tag `v*`: multi-arch GHCR images (`api/web/kds/hub`) with semver + `latest`, SBOM, provenance, changelog notes; boot published images through Compose pinned to the tag. | Published image bootability, reproducibility, supply-chain artifacts, upgrade path. | Workflows + static tests `PASS (automated)` (`tests/release-workflows.test.ts` 11/11). Tag Release workflow `53249276411` `PASS` on 2027-01-02 with all four multi-arch images and GitHub release assets. Main-branch CI `e2e`/`visual`/`compose-smoke`/`migration-upgrade` still failing; published-image boot through Compose remains pending. |
 | Self-host operator verification | This matrix on the target host(s) and modes (P-01..P-06) | Real OS/Docker/LAN/domain behavior, firewall/WSL, backups, upgrades, evidence. | P-03 localhost Windows/WSL local/LAN HTTP `PASS` (see evidence below); P-01/P-05 native Linux/macOS, P-02/P-04/P-06 HTTPS/ACME, second-device LAN, and published-image upgrade remain `PENDING`/`MANUAL`. |
 | Live vendors / legal / venue | N/A (out of scope for CI) | Real SMTP/Twilio/Postmark/Moneris/Lightspeed enablement, PCI/partner review, certified POS legal-bill workflow, real Quebec compliance sign-off. | Not claimed by this matrix; requires venue/counsel/provider sign-off. |
 
@@ -314,9 +315,9 @@ Do not paste passwords, tokens, secrets, real guest/staff PII, or unredacted log
 
 ## STEP-048 original docs-worktree verification evidence
 
-- `pnpm test:docs` — `PASS` (2027-01-01): `{"scenario":"docs-link-check","result":"PASS","filesChecked":123,"linksChecked":638}` after the original docs-only edits.
-- `pnpm lint` — `PASS` (2027-01-01): 899 files checked, 0 errors, 34 pre-existing warnings (no new warnings from `docs/selfhost/`); documentation-only change.
-- `pnpm typecheck` — not required for Markdown-only docs; no TypeScript/package files changed.
+- `pnpm test:docs`: `PASS` (2027-01-01): `{"scenario":"docs-link-check","result":"PASS","filesChecked":123,"linksChecked":638}` after the original docs-only edits.
+- `pnpm lint`: `PASS` (2027-01-01): 899 files checked, 0 errors, 34 pre-existing warnings (no new warnings from `docs/selfhost/`); documentation-only change.
+- `pnpm typecheck`: not required for Markdown-only docs; no TypeScript/package files changed.
 - The STEP-048 docs worktree had no Docker/DB/E2E runs; those scenarios were subsequently executed in the integrated v0.1.0 local verification recorded above (Windows/WSL localhost) and the remaining unrun rows stay honestly `PENDING`/`MANUAL`. No timings, image digests, or run results are fabricated.
 
 Related: [README.md](./README.md), [operations.md](./operations.md), [security-checklist.md](./security-checklist.md), [architecture.md](./architecture.md), [configuration.md](./configuration.md), [reliability.md](../reliability.md), [ci-cd.md](../ci-cd.md).

@@ -1,8 +1,6 @@
-# Vif — CI/CD, Environments, Observability, and Seed Runner
+# CI/CD, Environments, Observability, and Seed Runner
 
 > **Status:** Implemented in `STEP-006`; `STEP-007` registers the deterministic Maison Orme dataset on the seed runner. Local verification uses Docker-in-WSL for infrastructure, mock Sentry/OTLP backends, and a local staging rehearsal; real cloud deploys and Sentry/OTLP ingestion require the repository remote, GitHub/Fly.io credentials, and project DSNs/endpoints listed below.
-
----
 
 ## 1. Continuous integration
 
@@ -23,8 +21,6 @@ Playwright browser selection: `VIF_E2E_BROWSER` and `VIF_VISUAL_BROWSER` default
 **Branch protection:** mark `lint`, `typecheck`, `unit`, `integration`, `e2e`, `visual`, and `build` as required status checks on `main`. The same list lives in `deploy/environments.mjs` (`requiredStatusChecks`). `deploy-staging` is a CD job, not a PR check.
 
 **Repository hygiene (STEP-041):** `pnpm test:docs` (`scripts/docs-link-check.mjs`) verifies relative Markdown links across the public docs set, and `pnpm test:history` (`scripts/history-secret-scan.mjs`) scans all git commits/paths with `SECRET_SCAN_RULES` for leaked credentials or forbidden `.env`/key files. Run both before making the repository public or cutting a release; STEP-047 wires the full-history scan and Docker/Compose smoke checks into CI.
-
----
 
 ## 2. Environments and deployment
 
@@ -57,13 +53,11 @@ pnpm deploy:production                       # tag + approval path
 
 **Required GitHub secrets and variables:**
 
-- Secret `FLY_API_TOKEN` — Fly.io deploy token with access to `vif-api-*` and `vif-web-*` apps.
-- Variable `NEXT_PUBLIC_SENTRY_DSN` — browser Sentry DSN baked into the web build (optional; blank disables client reporting).
+- Secret `FLY_API_TOKEN`: Fly.io deploy token with access to `vif-api-*` and `vif-web-*` apps.
+- Variable `NEXT_PUBLIC_SENTRY_DSN`: browser Sentry DSN baked into the web build (optional; blank disables client reporting).
 - GitHub environments `staging`, `preview`, and `production`; add required reviewers to `production` for tag approval.
 
 **Required Fly secrets per API app** (`flyctl secrets set -a <api-app> ...`): `DATABASE_URL`, `REDIS_URL`, `AUTH_JWT_SECRET`, `INTEGRATION_ENCRYPTION_KEY`, `LIGHTSPEED_WEBHOOK_SECRET`, `MONERIS_WEBHOOK_SECRET`, `TWILIO_WEBHOOK_SECRET`, `POSTMARK_WEBHOOK_SECRET` (all ≥ 32 characters with character variety and no development placeholders; `NODE_ENV=production` rejects missing/short/placeholder secrets at startup - see `docs/security.md`), `SENTRY_DSN`, and `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). Browser/tablet-web API origins must also be listed in `VIF_CORS_ORIGINS` as comma-separated `https://` origins (wildcards, paths, credentials, and `http://` origins are rejected in production; local development allows `localhost`/`127.0.0.1` automatically when `NODE_ENV != production`). The API TOMLs already set `NODE_ENV=production`, `VIF_ENV`, `API_HOST=0.0.0.0`, `API_PORT=3001`, `LOG_LEVEL`, and `OTEL_SERVICE_NAME`. Preview apps additionally need `OBSERVABILITY_TEST_ROUTE=1` only while verifying a staging/preview test error (never production). The STEP-029 verification command `pnpm test:security` (security unit/integration tests, `scripts/security-scan.mjs`, and `pnpm audit --audit-level=high`) is the release gate for security changes; wire it as an extra CI job when the branch-protection list is next updated. The local staging rehearsal supplies rehearsal-only strong secrets for all required API secrets.
-
----
 
 ## 3. Observability
 
@@ -131,8 +125,6 @@ When `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`) is 
 
 `pnpm test:alerts` runs only the manual alert drill and prints the fired rules/thresholds. Real Sentry/OTLP backends require the DSN/endpoint secrets above; no live vendor calls are used. The tablet React Native Sentry SDK and hub Sentry wiring remain future work; the hub heartbeat and logs are implemented.
 
----
-
 ## 4. Feature flags
 
 Migration `0002_feature_flags.sql` adds `feature_flag` (`id`, `tenant_id`, `key`, `enabled`, `rules`, timestamps; unique `(tenant_id, key)`) with forced RLS by `app.tenant_id` and `vif_app` grants, plus a resource-scoped API:
@@ -140,8 +132,6 @@ Migration `0002_feature_flags.sql` adds `feature_flag` (`id`, `tenant_id`, `key`
 - `GET /v1/venues/{venueId}/feature-flags` (authenticated + venue access required) returns `{ venueId, flags: { [key]: boolean } }` for the actor's tenant.
 - Evaluation: `enabled` is the default; `rules.venues[venueId]` (boolean) overrides it for that venue (BR-A-05). Missing keys are absent/false.
 - Seeded Maison Orme flags (`feature.flags` batch): `training_mode` false except `ven_maison_orme_training: true`; `public_booking` true; `moneris_direct`, `google_reserve`, and `delivery` false.
-
----
 
 ## 5. Seed runner scaffold
 
@@ -151,4 +141,4 @@ Migration `0002_feature_flags.sql` adds `feature_flag` (`id`, `tenant_id`, `key`
 - `seed_state` records applied batches. A matching version+checksum is skipped (no-op); a checksum change without bumping the version throws; a higher batch version re-runs and updates the row; a deleted row re-applies only that batch.
 - `details` are persisted and must never contain credentials or PII; one-time `output` (e.g., generated staff passwords/TOTP secret) is returned only when a batch actually applied and printed once by the CLI.
 - Registered batches: `local.baseline` (`STEP-002` marker), `auth.fixtures` (`STEP-005` tenants/venues/21 staff), `feature.flags` (`STEP-006` Maison Orme flags), and `maison-orme.dataset` (`STEP-007` deterministic Maison Orme floors, menus, 1,200 guests, reservations/waitlist, and six weeks of operations plus the training-venue config clone). `STEP-007` adds the dataset as one batch without changing the runner or CLI contract.
-- **Demo seed is strictly opt-in (STEP-043):** `defaultSeedBatches` / plain `pnpm db:seed` and `pnpm db:reset` apply only `local.baseline` (safe baseline; no fictional tenants, users, menus, or credentials), regardless of `NODE_ENV`. `demoSeedBatches` — `auth.fixtures`, `feature.flags`, `maison-orme.dataset` — runs only with explicit `pnpm db:seed:demo`, `pnpm db:reset:demo`, `--demo`, or `VIF_SEED_DEMO=1`; it never runs automatically in production.
+- **Demo seed is strictly opt-in (STEP-043):** `defaultSeedBatches` / plain `pnpm db:seed` and `pnpm db:reset` apply only `local.baseline` (safe baseline; no fictional tenants, users, menus, or credentials), regardless of `NODE_ENV`. `demoSeedBatches`: `auth.fixtures`, `feature.flags`, `maison-orme.dataset`: runs only with explicit `pnpm db:seed:demo`, `pnpm db:reset:demo`, `--demo`, or `VIF_SEED_DEMO=1`; it never runs automatically in production.

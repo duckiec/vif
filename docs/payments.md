@@ -1,4 +1,4 @@
-# Payment and check presentment (STEP-024)
+# Payment and check presentment
 
 Vif presents the check, takes split tender across card terminals and cash,
 computes neutral pre-tax tips, resolves failure/readback states, and closes

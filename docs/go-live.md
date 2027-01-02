@@ -1,4 +1,4 @@
-# Go-live runbook and checklist (STEP-036)
+# Go-live runbook and checklist
 
 **Status:** **READY (rehearsal)** - real go-live is scheduled for **Tuesday 2027-03-23** (W15) after real Gate A sign-off; production execution and sign-off **pending**.
 **Step:** `STEP-036 - Go-live`.

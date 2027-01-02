@@ -14,9 +14,9 @@ KDS screen is offline/blank/disconnected, fails to load tickets, loses Wi-Fi/LAN
 
 ## Steps
 
-1. **Check device and connectivity:** confirm KDS iPad power/charger, Wi-Fi/LAN access point, browser/app responsive; hard refresh/reopen KDS app; verify venue (`ven_maison_orme`, not training), station/course filters, and sign-in (session may expire—reauthenticate with role).
+1. **Check device and connectivity:** confirm KDS iPad power/charger, Wi-Fi/LAN access point, browser/app responsive; hard refresh/reopen KDS app; verify venue (`ven_maison_orme`, not training), station/course filters, and sign-in (session may expire; reauthenticate with role).
 2. **Check hub/cloud:** on manager/phone check `/observability` KDS viewers/active tickets and hub `http://hub.local:4000/health`; if hub/network down follow [RB-04](./hub-restart.md)/[RB-03](./wan-outage.md); if only one KDS device affected, try another device/browser or wired network.
-3. **Immediate kitchen fallback:** switch to printer tickets + expo/verbal pass; confirm hub printers/spooler are online and printing (or certified POS/paper tickets). Keep fired tickets visible—do not lose or silently bump tickets on an offline screen; record time and last ticket seen.
+3. **Immediate kitchen fallback:** switch to printer tickets + expo/verbal pass; confirm hub printers/spooler are online and printing (or certified POS/paper tickets). Keep fired tickets visible; do not lose or silently bump tickets on an offline screen; record time and last ticket seen.
 4. **Use certified POS if needed:** if KDS cannot reconnect in 5 min during service, route kitchen tickets/orders through the certified POS/printers ([RB-17](./certified-pos-fallback.md)); avoid preparing duplicate dishes from both systems; note affected tables.
 5. **Recover KDS:** once hub/network/device fixed, sign in and verify all fired tickets appear in correct station/course with allergen banners and timers; check late/critical tickets; bump/recall carefully according to actual kitchen status; confirm new test ticket reaches KDS.
 6. **Reconcile offline period:** compare KDS tickets vs printer tickets/paper/certified POS; ensure no missed or duplicated dishes; bump/void duplicate tickets with manager/chef; log incident.

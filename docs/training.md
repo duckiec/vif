@@ -1,4 +1,4 @@
-# Training mode and demo data (STEP-028)
+# Training mode and demo data
 
 **Step:** `STEP-028 - Training mode and demo data` · **Scope:** Training venue, reset demo, guided tour, role-based onboarding, training banner, Maison Orme seed.
 

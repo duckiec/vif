@@ -1,4 +1,4 @@
-# Scale decision and 90-day roadmap (STEP-039)
+# Scale decision and 90-day roadmap
 
 **Status:** **CONDITIONAL_HOLD** (2027-01-01) - real Gate B evidence is required before scaling to 3-5 venues or approving SRS certification spend.
 **Step:** `STEP-039 - Scale decision and roadmap`.

@@ -33,7 +33,7 @@ The self-host stack's database runs inside the Compose network; point `DATABASE_
 
 1. `pnpm selfhost:init --bootstrap` writes the generated `.env` (secrets, URLs, drivers), starts the stack, and runs the bootstrap CLI with tenant, venue, owner display name, username, and optional email from flags, `VIF_BOOTSTRAP_*`, or safe defaults. The bootstrap runs migrations, creates the first tenant/venue/owner transactionally, audits `auth.bootstrap` without secrets, and prints a generated one-time password **once**. Run `pnpm selfhost:init --bootstrap --no-up` to bootstrap an already-running stack, or pass the metadata with `--tenant`/`--venue`/`--owner`/`--username`.
 2. Sign in at `http://<host>:8080/login` (or `https://<domain>/login`) with the username or email plus the printed password. Enable MFA for the owner account.
-3. Add staff via the staff console's copyable invite links (`/invite/<token>`) — no SMTP is required. Invites can target a username, an email, or both.
+3. Add staff via the staff console's copyable invite links (`/invite/<token>`): no SMTP is required. Invites can target a username, an email, or both.
 4. Lost password / locked account / lost MFA: `pnpm admin reset-password --identifier <username-or-email>` generates a new password, clears lockout, revokes active sessions, and audits `auth.password_reset`. Add `--reset-mfa` to clear TOTP/MFA. No email is sent.
 5. Production stack never auto-seeds demo data. For an evaluation/demo install, the fictional Maison Orme dataset is explicit opt-in (`--demo`/`VIF_SEED_DEMO=1` against a local/dev database); see [bootstrap.md](../bootstrap.md) and [maison-orme.md](../maison-orme.md).
 
@@ -43,7 +43,7 @@ The self-host stack's database runs inside the Compose network; point `DATABASE_
 
 - **Postgres** - logical database dump (`postgres.sql`) is the primary backup and guarantees a consistent relational restore (all tenants/venues/guests/orders/payments/audit). `pnpm selfhost:backup` includes it plus migrations/row metadata in `manifest.json`.
 - **Persistent volumes** - `STORAGE_LOCAL_DIR` files (`storage_data`), hub SQLite/spool when the `hub` profile is used (`hub_data`), and `minio_data` when present. `pnpm selfhost:backup` discovers them via Compose and writes `.tar.gz` archives with SHA-256 checksums into the timestamped backup directory. Exclude/retain or copy the directory off-host and encrypt it at rest.
-- **Configuration/secrets** — store an encrypted copy of `deploy/selfhost/.env` **separately** from the data backup. Losing `INTEGRATION_ENCRYPTION_KEY` makes stored vendor tokens unrecoverable; losing `AUTH_JWT_SECRET` only signs users out; losing DB credentials breaks `DATABASE_URL`.
+- **Configuration/secrets**: store an encrypted copy of `deploy/selfhost/.env` **separately** from the data backup. Losing `INTEGRATION_ENCRYPTION_KEY` makes stored vendor tokens unrecoverable; losing `AUTH_JWT_SECRET` only signs users out; losing DB credentials breaks `DATABASE_URL`.
 - **Do not rely on container images or Redis** for data durability; Redis state is reconstructible and images are pulled from GHCR by pinned tag/digest.
 
 **Recommended policy (starting point; adapt in your PIA/DPA):**
@@ -130,10 +130,10 @@ docker compose -f deploy/selfhost/compose.yml --profile hub up -d
 docker compose -f deploy/selfhost/compose.yml --profile observability up -d
 ```
 
-- **`mail`** — Mailpit SMTP `1025`, UI `8025`; set `MAIL_DRIVER=smtp`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, `SMTP_FROM=...`. Do not expose UI/SMTP publicly.
-- **`s3`** — MinIO API `9000`, console `9001`; set `STORAGE_DRIVER=s3`, `S3_ENDPOINT=http://minio:9000`, bucket/keys from `deploy/selfhost/.env`.
-- **`hub`** — Venue Hub on `4000`; LAN-only while `HUB_SYNC_TOKEN` is blank; use `pnpm selfhost:hub-token` to enable/rotate cloud sync. Never expose `4000` to the WAN.
-- **`observability`** — optional local telemetry; leave Sentry/OTLP blank if unused.
+- **`mail`**: Mailpit SMTP `1025`, UI `8025`; set `MAIL_DRIVER=smtp`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, `SMTP_FROM=...`. Do not expose UI/SMTP publicly.
+- **`s3`**: MinIO API `9000`, console `9001`; set `STORAGE_DRIVER=s3`, `S3_ENDPOINT=http://minio:9000`, bucket/keys from `deploy/selfhost/.env`.
+- **`hub`**: Venue Hub on `4000`; LAN-only while `HUB_SYNC_TOKEN` is blank; use `pnpm selfhost:hub-token` to enable/rotate cloud sync. Never expose `4000` to the WAN.
+- **`observability`**: optional local telemetry; leave Sentry/OTLP blank if unused.
 
 See [providers.md](./providers.md) and [configuration.md](./configuration.md).
 

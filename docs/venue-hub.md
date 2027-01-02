@@ -233,7 +233,7 @@ heartbeats ping clients every `HUB_WS_HEARTBEAT_MS`, and hub restarts preserve m
 
 - Every accepted LAN write is committed to `local_sync_outbox` before any upload attempt.
 - While the WAN is unreachable, the agent records `wanOnline: false` / `lastError: "wan_unreachable"`
-  and **does not consume entry attempts** — the queue and print spool continue locally and service
+  and **does not consume entry attempts**: the queue and print spool continue locally and service
   keeps running on LAN. Polling backs off globally (1 s → 60 s cap) and a `/health` probe detects
   restoration even with an empty queue.
 - On restore/timer/`/sync/flush`, due entries are pushed in batches of

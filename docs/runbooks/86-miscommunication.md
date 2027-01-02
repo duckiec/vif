@@ -19,7 +19,7 @@ Kitchen runs out of an item/ingredient, or staff/guest find a mismatch between k
 3. **Check propagation:** inspect active propagation panel for Cuisine/Commandes/Menu QR/POS/Livraison; if POS pending/failed, use **Réessayer** and check Lightspeed connection; if POS still failed, update availability manually in certified POS and notify servers/QR host to prevent orders. Do not re-enable Vif channels until resolved.
 4. **Correct mistakes:** if wrong item/scope marked, restore it on `/86` with note, confirm QR/KDS/ordering/Pos; if an order was attempted/fired for 86 item, stop/prevent preparation, substitute/void before fire or manager-approved void with reason (see check workflow); no duplicate/partial orders.
 5. **Communicate floor:** host/servers announce active 86 list at line-up/pre-shift and update when changed; note specials/patio/brunch differences; confirm allergen-sensitive items handled per [RB-13](./allergen-incident.md) if guest safety involved.
-6. **Ingredient-level check:** for ingredient 86 confirm all dependent menu items are hidden/blocked and POS reflects it; if recipe/ingredient mapping looks wrong escalate—do not guess with allergen/recipe data.
+6. **Ingredient-level check:** for ingredient 86 confirm all dependent menu items are hidden/blocked and POS reflects it; if recipe/ingredient mapping looks wrong escalate; do not guess with allergen/recipe data.
 7. **Recover/restore:** when item available, chef confirms and authorized role restores on `/86` (note optional); verify QR/KDS/ordering/POS re-enabled and propagation done; document time/reason.
 8. **Escalate and log:** if propagation failed >2 min during service, POS sync unavailable, or channels disagree after retry, gather screenshot/time/item IDs and escalate.
 

@@ -1,8 +1,6 @@
-# Vif - Release, Versioning, and Supply-Chain Policy
+# Release, Versioning, and Supply-Chain Policy
 
 > **Status:** Implemented in `STEP-047`. This document is the release/versioning policy and operator reference for the GHCR release pipeline and supply-chain CI. It complements [`docs/ci-cd.md`](./ci-cd.md), [`docs/security.md`](./security.md), and [`CHANGELOG.md`](../CHANGELOG.md).
-
----
 
 ## 1. Versioning and tag policy
 
@@ -15,8 +13,6 @@ Vif follows [Semantic Versioning 2.0.0](https://semver.org/) for release tags an
 - **Immutability:** a published version tag and its `X.Y.Z` images are immutable. Never delete or move a release tag to fix a problem; publish a new patch and document the issue in the changelog.
 - **Changelog:** every release adds a `## [X.Y.Z] - YYYY-MM-DD` section to [`CHANGELOG.md`](../CHANGELOG.md) following Keep a Changelog. The release workflow extracts that section for the GitHub release notes and falls back to a generated `git log` summary if the section is missing.
 - **Source of truth:** the git tag drives the runtime version. The workflow passes `VIF_VERSION` (`X.Y.Z`, without the `v` prefix), `VIF_RELEASE` (`vX.Y.Z`), and `GITHUB_SHA` (full commit SHA) into the image builds, OCI labels, and smoke checks. Package manifest `version` fields do not replace the release tag.
-
----
 
 ## 2. Release workflow and images
 
@@ -60,8 +56,6 @@ OCI labels include `org.opencontainers.image.source` (`https://github.com/duckie
 
 No custom release secrets or personal access tokens are required: the workflow uses the automatic `GITHUB_TOKEN` with job-scoped `permissions` (`contents: read`, `packages: write`, `id-token: write`, `attestations: write` for publish; `contents: write` for creating the GitHub release).
 
----
-
 ## 3. Supply-chain artifacts and verification
 
 The release job attaches verifiable supply-chain material for each image:
@@ -94,8 +88,6 @@ sha256sum -c SHA256SUMS
 docker pull ghcr.io/duckiec/vif-api@sha256:<digest>
 ```
 
----
-
 ## 4. Supply-chain CI on pull requests and main
 
 Every pull request and push to `main` runs the existing quality gates (`lint`, `typecheck`, `unit`, `integration`, `e2e`, `visual`, `build`) plus the following supply-chain checks:
@@ -114,8 +106,6 @@ The Compose smoke environment uses the documented defaults: `VIF_HTTP_PORT=8080`
 
 All workflow `uses:` references are pinned to stable major versions (matching the existing workflows); Dependabot proposes upgrades so pins stay current. Workflows never contain plaintext credentials: only `${{ secrets.* }}` references and ephemeral `GITHUB_TOKEN` permissions are used.
 
----
-
 ## 5. Repository settings, secrets, and permissions
 
 | Setting | Requirement |
@@ -131,8 +121,6 @@ All workflow `uses:` references are pinned to stable major versions (matching th
 
 No release workflow secret should be stored in the repository, `deploy/selfhost/.env.example`, or workflow YAML. Compose smoke secrets are generated at runtime by `scripts/ci/selfhost-env.mjs`.
 
----
-
 ## 6. Rollback and image pinning
 
 - **Pin production/self-host installs** to an exact immutable version tag or digest in `deploy/selfhost/.env` (or the setup-generated environment), for example `VIF_VERSION=0.1.0` for the `X.Y.Z` images. Never deploy `latest`, `X`, or `X.Y` tags to production.
@@ -141,16 +129,12 @@ No release workflow secret should be stored in the repository, `deploy/selfhost/
 - **Database rollback:** take a backup before every upgrade. If a release contains an incompatible migration, restore the pre-upgrade database backup along with the previous image tag. Test restores with the backup/restore tooling before relying on them.
 - **Security fixes:** release a new patch version rather than mutating an existing tag; document the fixed advisory and rotation requirements in the changelog.
 
----
-
 ## 7. Migrations, upgrades, and demo-seed policy
 
 - **Migrations before traffic:** `deploy/selfhost/compose.yml` runs a one-shot `migrate` service before the API starts (the API waits for successful migration completion). The Fly.io cloud reference uses its `release_command` for the same purpose. CI verifies the Compose path end to end.
 - **Upgrade procedure:** back up Postgres and volumes, pin the target `VIF_VERSION=X.Y.Z`, pull the pinned images, let the one-shot `migrate` service complete, wait for API `/readyz`/web `/login`/KDS, and confirm data survived on the named volumes. `ci.yml` (`migration-upgrade`) exercises the same path from the previous published tag when available and re-runs migrations idempotently on an existing volume.
 - **No automatic demo seed in production:** `deploy/selfhost/compose.yml` must never run `pnpm db:seed:demo`, `pnpm db:reset:demo`, `--demo`, or `VIF_SEED_DEMO=1`/`true`. The production stack starts with migrations only; first-run operator/venue creation uses the first-run bootstrap flow described in [`docs/bootstrap.md`](./bootstrap.md), and demo/Maison Orme fixtures remain strictly opt-in outside production. CI enforces this with a Compose guard step and writes `VIF_SEED_DEMO=0` into the ephemeral smoke `.env`.
 - **Rollback policy:** see section 6; database restores must match the previous backup, and forward fixes are preferred once production data has been written.
-
----
 
 ## 8. Release checklist
 

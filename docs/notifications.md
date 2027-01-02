@@ -1,4 +1,4 @@
-# Notifications - Twilio SMS and Postmark email (STEP-027)
+# Notifications: Twilio SMS and Postmark email
 
 **Step:** `STEP-027 - Notifications` · **Scope:** Twilio SMS, Postmark email, FR/EN templates, consent log, opt-out, delivery status, retry, rate limits.
 

@@ -40,7 +40,7 @@ A guest or their authorized representative requests access/portability (copy/exp
 
 ## Rollback
 
-Withdrawal: guest may re-consent later through verified channel; restore consent switch/log accordingly. Mistaken correction: correct profile and audit; do not alter historic audit. Mistaken anonymization is irreversible—preserve audit/evidence, notify Privacy Officer immediately, follow incident/breach procedure if data loss/disclosure; do not recreate PII from memory/paper. Legal hold prevents deletion; release only via owner/manager with reason and audit. Never delete audit/fiscal/payment records.
+Withdrawal: guest may re-consent later through verified channel; restore consent switch/log accordingly. Mistaken correction: correct profile and audit; do not alter historic audit. Mistaken anonymization is irreversible; preserve audit/evidence, notify Privacy Officer immediately, follow incident/breach procedure if data loss/disclosure; do not recreate PII from memory/paper. Legal hold prevents deletion; release only via owner/manager with reason and audit. Never delete audit/fiscal/payment records.
 
 ## Evidence and review
 

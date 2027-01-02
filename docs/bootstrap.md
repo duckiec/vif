@@ -1,4 +1,4 @@
-# First-run bootstrap and optional email identity (STEP-043)
+# First-run bootstrap and optional email identity
 
 **Step:** `STEP-043 — First-run bootstrap and optional email identity` (M7).
 

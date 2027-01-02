@@ -1,4 +1,4 @@
-# Privacy and compliance (STEP-030)
+# Privacy and compliance
 
 **Step:** `STEP-030 - Privacy and compliance` · **Scope:** PIA template, consent UI, retention jobs, DPA/subprocessors, French audit, allergen disclaimers, tip rules, records retention.
 **Objective:** Meet Law 25, Bill 96, CASL, allergen, and tip requirements for the pilot.

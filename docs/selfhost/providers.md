@@ -17,7 +17,7 @@ STORAGE_DRIVER=local
 Vif is username-first:
 
 - `pnpm selfhost:init` / `pnpm bootstrap` creates the first owner with **username + password**; email is optional and can be omitted entirely.
-- Login accepts either username or email (one "username or email" field in web, tablet, and KDS). Email is an optional profile field and login alias, not a verification gate — there is no email-verification step.
+- Login accepts either username or email (one "username or email" field in web, tablet, and KDS). Email is an optional profile field and login alias, not a verification gate: there is no email-verification step.
 - Staff invites are **copyable links** (`/invite/<token>`); Vif sends no email automatically unless you enable a mail driver and use email-based notifications. Invites can target a username, an email, or both.
 - Lost credentials are recovered offline with `pnpm admin reset-password --identifier <username-or-email>` (optionally `--reset-mfa`), with no SMTP server.
 - Outbound notification email (reservations, reminders, waitlist, optional marketing) uses the mail driver. Consent/STOP/CASL enforcement is described in [notifications.md](../notifications.md).
@@ -41,7 +41,7 @@ docker compose -f deploy/selfhost/compose.yml --profile mail up -d
 # COMPOSE_PROFILES=mail
 ```
 
-Then set `MAIL_DRIVER=smtp`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, `SMTP_SECURE=false`, `SMTP_FROM=reservations@example.test` (or your real sender), and open `http://localhost:8025` to inspect captured messages. Mailpit accepts **no authentication** — keep `1025`/`8025` on localhost/LAN, never expose them to the internet. The default stack does not start Mailpit and does not need it.
+Then set `MAIL_DRIVER=smtp`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, `SMTP_SECURE=false`, `SMTP_FROM=reservations@example.test` (or your real sender), and open `http://localhost:8025` to inspect captured messages. Mailpit accepts **no authentication**: keep `1025`/`8025` on localhost/LAN, never expose them to the internet. The default stack does not start Mailpit and does not need it.
 
 ### Temporary/test email addresses
 
@@ -82,11 +82,11 @@ docker compose -f deploy/selfhost/compose.yml --profile s3 up -d
 
 ## Optional Venue Hub (`hub` profile)
 
-The Venue Hub is an optional on-site appliance (SQLite outbox, LAN WebSocket, print spooler, optional cloud sync). **Vif works without it** — manager web, API, public booking/QR, and static KDS run on the core stack. Without a hub you do not get LAN offline queueing/mDNS/print spooling; tablets/KDS talk to the public API directly.
+The Venue Hub is an optional on-site appliance (SQLite outbox, LAN WebSocket, print spooler, optional cloud sync). **Vif works without it**: manager web, API, public booking/QR, and static KDS run on the core stack. Without a hub you do not get LAN offline queueing/mDNS/print spooling; tablets/KDS talk to the public API directly.
 
 - **Enable the profile:** `docker compose -f deploy/selfhost/compose.yml --profile hub up -d` or `COMPOSE_PROFILES=hub` in `deploy/selfhost/.env`. The hub listens on `4000`; health is `GET http://<host>:4000/health`.
 - **LAN-only by default:** with `HUB_SYNC_TOKEN` blank the hub still serves LAN devices/printers but does not sync to the cloud API. Set `HUB_CLOUD_API_URL` to your public API URL (HTTPS in domain mode) when enabling sync.
-- **Token lifecycle:** `pnpm selfhost:hub-token` issues or rotates the pairing/sync token. Rotating invalidates the previous token — update `HUB_SYNC_TOKEN` for the hub container/appliance and restart it. Never commit or log the token.
+- **Token lifecycle:** `pnpm selfhost:hub-token` issues or rotates the pairing/sync token. Rotating invalidates the previous token: update `HUB_SYNC_TOKEN` for the hub container/appliance and restart it. Never commit or log the token.
 - **Production guidance:** for real venues, a dedicated Mac mini or Linux mini PC running the hub on the venue LAN (see [venue-hub.md](../venue-hub.md)) is preferable to sharing the server host; keep port `4000` on the venue VLAN and never expose it to the WAN. mDNS (`_vif-hub._tcp.local` / `hub.local`) needs UDP `5353` on LAN; in containers it may need host networking or explicit URLs.
 - **Backups:** hub SQLite/spool data is in the hub volume; `pnpm selfhost:backup` includes persistent volumes when the profile is running. The hub also documents its own online/offline backup steps in [venue-hub.md](../venue-hub.md).
 
@@ -94,11 +94,11 @@ The Venue Hub is an optional on-site appliance (SQLite outbox, LAN WebSocket, pr
 
 The default adapters are deterministic sandbox contracts that make **no outbound vendor calls**:
 
-- **Payments — `PAYMENT_DRIVER=sandbox` (default) / `moneris` (optional):** simulates Moneris terminal outcomes (`approved`/`declined`/`timeout`/`offline`), settlement readback, and refunds. No real charges, terminals, or card data. Vif never accepts/stores PAN/CVV/expiry/track; the terminal/certified boundary handles card data. Live Moneris enablement requires partner onboarding and PCI/P2PE review. See [moneris.md](../moneris.md) and [payments.md](../payments.md).
-- **POS — `POS_DRIVER=sandbox` (default) / `lightspeed` (optional):** simulates menu/table sync, order injection, check sync, webhooks, and sales reconciliation. No live Lightspeed calls. Live enablement requires partner credentials and verification. See [lightspeed.md](../lightspeed.md).
-- **SMS — `SMS_DRIVER=log` (default) / `twilio` (optional):** log mode records locally; Twilio remains sandbox/contract-tested in this codebase, with live enablement subject to partner credentials and review. Consent/STOP/suppression rules apply. See [notifications.md](../notifications.md).
-- **Email — `MAIL_DRIVER=log` (default):** see above; `smtp` uses your relay, `postmark` is optional.
-- **Observability — optional:** blank `SENTRY_DSN`/`OTEL_*` disables exports; the `observability` profile is optional and never required. See [observability.md](../observability.md).
+- **Payments: `PAYMENT_DRIVER=sandbox` (default) / `moneris` (optional):** simulates Moneris terminal outcomes (`approved`/`declined`/`timeout`/`offline`), settlement readback, and refunds. No real charges, terminals, or card data. Vif never accepts/stores PAN/CVV/expiry/track; the terminal/certified boundary handles card data. Live Moneris enablement requires partner onboarding and PCI/P2PE review. See [moneris.md](../moneris.md) and [payments.md](../payments.md).
+- **POS: `POS_DRIVER=sandbox` (default) / `lightspeed` (optional):** simulates menu/table sync, order injection, check sync, webhooks, and sales reconciliation. No live Lightspeed calls. Live enablement requires partner credentials and verification. See [lightspeed.md](../lightspeed.md).
+- **SMS: `SMS_DRIVER=log` (default) / `twilio` (optional):** log mode records locally; Twilio remains sandbox/contract-tested in this codebase, with live enablement subject to partner credentials and review. Consent/STOP/suppression rules apply. See [notifications.md](../notifications.md).
+- **Email: `MAIL_DRIVER=log` (default):** see above; `smtp` uses your relay, `postmark` is optional.
+- **Observability: optional:** blank `SENTRY_DSN`/`OTEL_*` disables exports; the `observability` profile is optional and never required. See [observability.md](../observability.md).
 
 `/v1/meta` reports these modes; UI panels show not-configured states (for example payments/Lightspeed panels) without breaking core service. `pnpm selfhost:doctor` reports misconfiguration before go-live.
 
@@ -116,7 +116,7 @@ The default adapters are deterministic sandbox contracts that make **no outbound
 The repository includes Law 25, Bill 96, CASL, tax/tip, consent, retention, and allergen controls for the pilot, but **self-hosting changes who operates the system**:
 
 - **Privacy (Law 25 / PIPEDA):** you become the controller/operator for venue and guest data. Maintain a privacy impact assessment (see [pia.md](../pia.md)), a DPA/subprocessor register for your hosting, backups, email/SMS, storage, observability, and hub choices (see [dpa.md](../dpa.md)), consent capture and withdrawal, retention/deletion (`COMPLIANCE_RETENTION_INTERVAL_HOURS` and the `/settings` compliance panel), breach procedures, and privacy notice/contact.
-- **Data residency and transfers:** choose your server location and optional S3/SMTP/Sentry/OTLP endpoints with Canadian residency in mind; prior authorization/transfer assessment is required for transfers outside Canada/Quebec. The repository's Fly.io references are a pilot/hosted reference, not a requirement for self-hosting — your self-hosted Postgres and local storage keep data on your host by default.
+- **Data residency and transfers:** choose your server location and optional S3/SMTP/Sentry/OTLP endpoints with Canadian residency in mind; prior authorization/transfer assessment is required for transfers outside Canada/Quebec. The repository's Fly.io references are a pilot/hosted reference, not a requirement for self-hosting: your self-hosted Postgres and local storage keep data on your host by default.
 - **French language (Bill 96):** the apps default to `fr-CA` with `en-CA` secondary; keep French-first public/staff flows and complete your own French-language review/audit (see [french-audit.md](../french-audit.md)).
 - **CASL / notifications:** marketing email/SMS requires express consent and unsubscribe/STOP handling; transactional messages remain subject to your policy. See [notifications.md](../notifications.md) and [compliance.md](../compliance.md).
 - **Taxes, tips, and records:** GST/QST (5% + 9.975%), pre-tax neutral tip presets, service-charge treatment, fiscal record retention (6 years), payment references (7 years), audit logs (24 months minimum) are implemented/documented in [compliance.md](../compliance.md); confirm your accounting/legal requirements. Backups follow your own retention/encryption policy; the pilot policy targets 35-day PITR/12 monthly archives when hosted on managed Postgres.

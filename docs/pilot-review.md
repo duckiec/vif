@@ -1,4 +1,4 @@
-# Pilot review and evaluation (STEP-037 and STEP-038)
+# Pilot review and evaluation
 
 **Status:** **READY (rehearsal scorecard)** - live week 1, live week 2, and the real evaluation report are **pending** real Maison Orme services.
 **Steps:** `STEP-037 - Live week 1 and mid-pilot review` and `STEP-038 - Live week 2 and evaluation`.
