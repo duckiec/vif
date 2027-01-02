@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Lightspeed, Moneris, Twilio, Postmark, QuickBooks adapters. STEP-022 implements the Lightspeed sandbox adapter.",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -1,0 +1,83 @@
+name: Bug report
+description: Report a reproducible bug in Vif.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. **Do not include secrets, API tokens, card data, or real guest/staff PII.** Redact logs and use synthetic data where possible. Security vulnerabilities belong in the private security advisory flow (see SECURITY.md), not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the smallest reliable sequence, route/command, or test.
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Affected surface
+      options:
+        - API
+        - Manager web
+        - Public booking / QR / status
+        - Tablet host/server
+        - KDS
+        - Venue Hub
+        - Integrations / payments / printing
+        - Local development / tooling / docs
+        - Self-host / deployment (M7 planned)
+        - Other / not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: Tag, commit hash, or branch
+      placeholder: "main @ abc1234"
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node, pnpm, Docker/WSL, browser/device, local vs self-host
+      placeholder: "Windows 11 + WSL Docker, Node 22, pnpm 9.15.9, Edge"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots (redacted)
+      description: Remove secrets, tokens, cookies, card data, and PII before pasting.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and docs and this is not a duplicate.
+          required: true
+        - label: I removed secrets, tokens, card data, and real personal data from this report.
+          required: true

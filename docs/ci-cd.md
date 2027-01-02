@@ -22,6 +22,8 @@ Playwright browser selection: `VIF_E2E_BROWSER` and `VIF_VISUAL_BROWSER` default
 
 **Branch protection:** mark `lint`, `typecheck`, `unit`, `integration`, `e2e`, `visual`, and `build` as required status checks on `main`. The same list lives in `deploy/environments.mjs` (`requiredStatusChecks`). `deploy-staging` is a CD job, not a PR check.
 
+**Repository hygiene (STEP-041):** `pnpm test:docs` (`scripts/docs-link-check.mjs`) verifies relative Markdown links across the public docs set, and `pnpm test:history` (`scripts/history-secret-scan.mjs`) scans all git commits/paths with `SECRET_SCAN_RULES` for leaked credentials or forbidden `.env`/key files. Run both before making the repository public or cutting a release; STEP-047 wires the full-history scan and Docker/Compose smoke checks into CI.
+
 ---
 
 ## 2. Environments and deployment

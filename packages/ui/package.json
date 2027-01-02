@@ -4,6 +4,7 @@
   "private": true,
   "sideEffects": false,
   "description": "Web design system components from DESIGN.md (Service Clair).",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

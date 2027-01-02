@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** Software MVP complete + Pilot readiness and closure bundle delivered - `STEP-001` through `STEP-034` complete; `STEP-035` through `STEP-039` are `REHEARSAL` (rehearsal evidence; real Maison Orme pilot sign-off pending); `STEP-040` `DONE` (2027-01-01).
-> **Current milestone:** M6 - Pilot execution and scale decision (real Gate A/B/C pending at Maison Orme).
-> **CURRENT STEP:** Real pilot execution at Maison Orme (Gate A shadow services -> Gate B live weeks -> Gate C scale decision); post-MVP first step `PM-01` after real results.
+> **Status:** Software MVP complete + Pilot readiness and closure bundle delivered - `STEP-001` through `STEP-034` complete; `STEP-035` through `STEP-039` are `REHEARSAL` (rehearsal evidence; real Maison Orme pilot sign-off pending); `STEP-040` `DONE`; `STEP-041` `DONE`; `STEP-042` through `STEP-049` planned for open-source and self-hosting packaging (2027-01-01).
+> **Current milestone:** M6 - Pilot execution and scale decision (real Gate A/B/C pending at Maison Orme); **M7 - Open Source & Self-Hosting** in progress (`STEP-041` done).
+> **CURRENT STEP:** Real pilot execution at Maison Orme (Gate A shadow services -> Gate B live weeks -> Gate C scale decision); M7 next step `STEP-042 - Runtime configuration and API contracts` (`TODO`); post-MVP product step `PM-01` after real results.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -74,21 +74,21 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 
 | Field      | Value                               |
 | ---------- | ----------------------------------- |
-| Phase      | Pilot execution (software MVP + readiness package complete) |
-| Milestone  | M6 - Scale decision (real pilot pending) |
-| Completed  | `STEP-001`-`STEP-034` complete; `STEP-035`-`STEP-039` `REHEARSAL`; `STEP-040` `DONE` (2027-01-01) |
-| Current    | Real Maison Orme pilot execution (Gate A/B/C sign-off) |
+| Phase      | Pilot execution + open-source/self-hosting packaging in progress |
+| Milestone  | M6 - Scale decision (real pilot pending); M7 - Open Source & Self-Hosting (`STEP-041` done) |
+| Completed  | `STEP-001`-`STEP-034` complete; `STEP-035`-`STEP-039` `REHEARSAL`; `STEP-040` `DONE`; `STEP-041` `DONE`; `STEP-042`-`STEP-049` planned `TODO` (2027-01-01) |
+| Current    | Real Maison Orme pilot execution (Gate A/B/C sign-off); M7 next step `STEP-042` |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
-| Blockers   | Real shadow/live services, staff/guest data, vendor production setup, human signatures |
+| Blockers   | Real shadow/live services, staff/guest data, vendor production setup, human signatures; legal counsel review of MIT NON-AI License and contribution terms before public launch |
 
 ### 0.6 File map
 
 | File                       | Role                                                                     |
 | -------------------------- | ------------------------------------------------------------------------ |
 | `README.md`                | Repo guide, command protocol, schedule, stack at a glance                |
-| `PLAN.md`                  | This file — product, architecture, data model, API, 40 steps, milestones |
+| `PLAN.md`                  | This file - product, architecture, data model, API, 49 steps, milestones |
 | `DESIGN.md`                | Locked visual system and screen-by-screen UI contract                    |
 | `docs/maison-orme.md`      | Fictional pilot venue, menu, floor, people, data, demo script, seed spec |
 | `docs/acceptance-tests.md` | RBAC matrix and testable acceptance criteria                             |
@@ -462,12 +462,13 @@ Rules:
 | Preview     | PR review         | Ephemeral DB branch                                         |
 | Staging     | Integration tests | Synthetic Maison Orme data                                  |
 | Production  | Pilot             | Real venue data, Canadian region                            |
+| Self-host   | Open-source / on-prem (M7) | Operator Postgres/Redis + optional S3/SMTP/hub volumes; local/LAN or HTTPS via Caddy |
 
 - CI: lint, typecheck, unit, integration, E2E, build.
-- CD: staging on merge to `main`; production on tag + approval.
+- CD: staging on merge to `main`; production on tag + approval; M7 adds tagged multi-arch images on GHCR and a Compose-first self-host path.
 - Migrations run before deploy; backward-compatible.
-- Rollback: previous image + forward-only migration plan.
-- Backups: Postgres PITR; S3 versioning; restore drill monthly.
+- Rollback: previous image + forward-only migration plan; self-host `backup`/`restore`/`upgrade` commands (STEP-046).
+- Backups: Postgres PITR; S3 versioning; restore drill monthly; self-host backup/restore verification in CI/docs.
 
 ---
 
@@ -560,12 +561,20 @@ Rules:
 - Dates: ISO 8601 UTC; venue timezone in response metadata.
 - Versioning: additive changes only in v1; breaking changes in v2.
 - Rate limits: 100 req/min per user; 1,000 req/min per venue; webhooks exempt with signature.
+- Runtime URLs, CORS, cookie, and reverse-proxy behavior are environment-driven (STEP-042); email is optional for login and SMTP is optional for delivery (STEP-043/044).
+- Discovery/contracts (STEP-042): `/v1/meta` advertises version/capabilities/configured adapters; `/openapi.json` and `/docs` publish the API contract; `/healthz`/`/readyz` separate liveness from dependency readiness.
 
 ### 5.2 Endpoint catalog
 
 | Method | Path                                                   | Purpose                           |
 | ------ | ------------------------------------------------------ | --------------------------------- |
-| POST   | `/v1/auth/login`                                       | Email/password login              |
+| GET    | `/health`                                              | Compatibility health check (DB+Redis) |
+| GET    | `/healthz`                                             | Liveness probe (process up) — STEP-042 |
+| GET    | `/readyz`                                              | Readiness probe (Postgres+Redis) — STEP-042 |
+| GET    | `/v1/meta`                                             | Version, capabilities, configured adapters — STEP-042 |
+| GET    | `/openapi.json`                                        | OpenAPI contract — STEP-042       |
+| GET    | `/docs`                                                | API reference UI — STEP-042       |
+| POST   | `/v1/auth/login`                                       | Email or username/password login (email optional — STEP-043) |
 | POST   | `/v1/auth/mfa/verify`                                  | TOTP verification                 |
 | POST   | `/v1/auth/logout`                                      | End session                       |
 | GET    | `/v1/me`                                               | Current user, memberships, venues |
@@ -1308,7 +1317,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 ### 8.1 Schedule overview
 
 - **Kickoff:** Monday, 2026-12-14 (Week 1; implementation began 2026-12-15). Re-anchored from 2027-01-04 at the user's request.
-- **Duration:** 18 weeks.
+- **Duration:** 18 weeks for M0-M6; **M7 Open Source & Self-Hosting** is a post-pilot packaging track (indicative weeks 19-22, steps 041-049).
 - **MVP:** pilot live and stable for two weeks, target **2027-04-16**.
 - **Schedule rule:** dates assume one focused engineering stream. Parallel work can compress; slippage must be recorded in the Progress Tracker.
 
@@ -1331,7 +1340,11 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 |   15 | Mar 22–26       | M5        | 036     | Go-live                                          |
 |   16 | Mar 29–Apr 2    | M5        | 037     | Live week 1 + mid-pilot review                   |
 |   17 | Apr 5–9         | M5        | 038     | Live week 2 + evaluation                         |
-|   18 | Apr 12–16       | M6        | 039–040 | Scale decision, backlog                          |
+|   18 | Apr 12-16       | M6        | 039-040 | Scale decision, backlog                          |
+|   19 | Post-pilot      | M7        | 041-042 | Open-source baseline, runtime config + API contracts |
+|   20 | Post-pilot      | M7        | 043-044 | Bootstrap/optional email, pluggable adapters    |
+|   21 | Post-pilot      | M7        | 045-046 | Self-host Compose/images, ops/backup/upgrade CLI |
+|   22 | Post-pilot      | M7        | 047-049 | GHCR releases, self-host docs, v0.1.0 launch     |
 
 ### 8.2 Milestones
 
@@ -1344,6 +1357,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | **M4**    | Pilot Hardening         | Training, security, compliance, accessibility, reliability, runbooks |
 | **M5**    | Pilot Live              | Go-live, two weeks of service, acceptance metrics                    |
 | **M6**    | Scale Decision          | Evaluation report, scale/no-scale decision, next backlog             |
+| **M7**    | Open Source & Self-Hosting | License/community files, env-driven URLs + API contracts, optional email/SMTP + bootstrap, pluggable adapters, self-host Compose + ops CLI, GHCR releases, docs and v0.1.0 launch |
 
 ### 8.3 Progress tracker
 
@@ -1391,6 +1405,15 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 038 | Live week 2 and evaluation        | M5        |   17 |   5d | 037           | `REHEARSAL`   | 2027-01-01 |
 | 039 | Scale decision and roadmap        | M6        |   18 |   2d | 038           | `REHEARSAL`   | 2027-01-01 |
 | 040 | Post-MVP backlog grooming         | M6        |   18 |   2d | 039           | `DONE`        | 2027-01-01 |
+| 041 | Open-source repo baseline         | M7        |   19 |   2d | 040           | `DONE`        | 2027-01-01 |
+| 042 | Runtime config and API contracts  | M7        |   19 |   3d | 041           | `TODO`        | -          |
+| 043 | First-run bootstrap, optional email | M7      |   20 |   3d | 042           | `TODO`        | -          |
+| 044 | Pluggable provider adapters       | M7        |   20 |   3d | 043           | `TODO`        | -          |
+| 045 | Production images + self-host Compose | M7    |   21 |   3d | 044           | `TODO`        | -          |
+| 046 | Self-host setup/backup/upgrade CLI | M7       |   21 |   3d | 045           | `TODO`        | -          |
+| 047 | GHCR release + supply-chain CI    | M7        |   22 |   2d | 046           | `TODO`        | -          |
+| 048 | Self-host docs + verification matrix | M7     |   22 |   2d | 047           | `TODO`        | -          |
+| 049 | v0.1.0 public launch + optional cloud | M7     |   22 |   1d | 048           | `TODO`        | -          |
 
 ### 8.3.1 Step log
 
@@ -1435,6 +1458,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 2027-01-01 | `STEP-038` | `REHEARSAL` | `docs/pilot-review.md` week 2 evaluation report template + Gate B 13-item table with software/seed evidence and unchecked live evidence; scorecard baseline replay clearly labelled (check avg $67.78 vs $70, turn 95.2 vs 95, no-show 12.4% vs 7%, guests 1,200 met, others not_measured). Real 10 live services/evaluation pending. No migration/live vendors/card data. Verified by `pnpm test:pilot` audit PASS + rehearsal scorecard and smoke 96/96; commit 8530648. |
 | 2027-01-01 | `STEP-039` | `REHEARSAL` | `PILOT_SCALE_DECISION` `CONDITIONAL_HOLD` requiring real Gate B + 5 conditions; `PILOT_SCALE_ROADMAP` R1..R5, `PILOT_BUDGET_HYPOTHESIS_CAD` B1..B4 CAD 65,500 pending, `PILOT_SCALE_RISKS` SR-01..SR-05; `docs/scale-decision.md` evidence with rehearsal/production boundary, owners, unchecked real Gate C sign-off. No scale/SRS spend approved. No migration/live vendors/card data. Verified by `pnpm test:pilot` audit PASS and smoke 96/96; commit 8530648. |
 | 2027-01-01 | `STEP-040` | `DONE` | `POST_MVP_BACKLOG` PM-01..PM-10 across Inventory/Delivery/Loyalty/AI/Native SRS/Multi-location/Enterprise/Operations with impact/effort (`impact x 2 - effort`), dependencies; `POST_MVP_FIRST_STEP` PM-01 inventory counts/par/depletion (2 weeks, Vif Pilot Lead); `docs/post-mvp-backlog.md` priority table/dependency map/first step/plan update. Real pilot learnings refine backlog later. No migration/live vendors/card data. Verified: `pnpm test:pilot` audit PASS (10 backlog items, 22 gate items, 102 links) + rehearsal PASS; `pnpm test:e2e -- pilot-smoke` 3/3; `pnpm test` 499/499 (75 files); `pnpm lint` 858 files (0 errors / 34 existing warnings); `pnpm typecheck` 21/21 + root; `pnpm build` 14/14; security scan 0 across 970 files; `pnpm test:runbooks`/`:tabletop` PASS (181 links). Commit 8530648. |
+| 2027-01-01 | `STEP-041` | `DONE` | Open-source repository baseline: `LICENSE` (MIT NON-AI License from `non-ai-licenses/non-ai-licenses`), rewritten `README.md` (product, features, architecture, quickstart, self-hosting status, docs/community/license), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `GOVERNANCE.md`, `CHANGELOG.md`, `docs/README.md` public/internal boundary + docs index, `.github/ISSUE_TEMPLATE/{config,bug_report,feature_request}.yml`, `.github/pull_request_template.md`, package metadata (repository/homepage/bugs + license on all 14 workspace manifests), `scripts/docs-link-check.mjs` (`pnpm test:docs`), `scripts/history-secret-scan.mjs` (`pnpm test:history`), smoke 97; docs/security + ci-cd updated. Verification: docs links PASS (112 files/490 links), history scan PASS (74 commits/1091 paths/362,555 added lines, 0 findings), `pnpm lint`, `pnpm typecheck`, `pnpm test`; counsel review of license remains before public launch. Commit pending (recorded in docs commit). |
 | 2026-12-21 | `STEP-013` | `DONE` | No migration; pure reporting rules in `packages/domain/src/reports.ts` (04:00 venue-timezone service day, DST-safe bounds, dinner/brunch windows, net sales = subtotal − discounts, check average, turn time, RevPASH over latest published floors with closed patio excluded, same-weekday comparison, four fixed 30-minute turn histogram buckets, zero-filled covers by hour, top-5 + Autres sales mix with voids excluded and modifier deltas included, waitlist funnel, deterministic max-3 insights against pilot targets); `ReportsModule` `GET /v1/venues/:venueId/reports/summary` JSON + CSV (`kpis|covers|turns|sales-mix|waitlist`, optional `metric`) with `date` default resolution, `service`, `compare`, RLS/RBAC (`view_reports` / `export_reports`), and `final`/`in_progress`/`pre_service`/`no_data`/`closed_day` states; Service Clair "morning-after account" `/dashboard` (verdict line, hairline KPI band with definitions and drill-down dialogs, four figures with table toggles and CSV, deterministic insights with evidence links, pre-service/closed/no-data/error/offline/permission states, < 300 ms delayed skeleton, FR/EN, 390/1024/1440 reflow, 390 px topbar fit fix); Impeccable surface brief + direction contract (`seed:a8fe6163751be9b4`), `impeccable detect` 0 findings, captures verified at 1440/1024/390 px in light/dark/English; `lint` 458 files (0 errors / 34 warnings), `typecheck` 20/20 + root, `test` 232/232 across 21 files (`test -- dashboard` 9/9, `test -- reports` 18/18), `test:db` 77/77 across 14 files, `test:e2e -- dashboard` 3/3, `build` 14/14 |
 
 ### 8.4 Detailed steps
@@ -2541,6 +2565,262 @@ pnpm test -- pilot
 
 **Completed (2027-01-01):** `@vif/domain/pilot` adds `POST_MVP_CATEGORIES` (Inventory, Delivery, Loyalty, AI, Native SRS, Multi-location, Enterprise features, Operations), `POST_MVP_BACKLOG` (PM-01..PM-10 with impact/effort/dependencies), `scorePostMvpItem` (`impact x 2 - effort`), `POST_MVP_PRIORITY_ORDER`, and `POST_MVP_FIRST_STEP`. `docs/post-mvp-backlog.md` ranks PM-01 Inventory counts/par levels/recipe depletion (score 7) first, PM-06 Native SRS (5, gated on Gate C/budget), PM-02 Supplier ordering/invoices (4), PM-07 Multi-location rollup (3), then PM-03/04/05/08/09/10 (2), maps dependencies, and defines PM-01 objective/scope/acceptance/estimate/owner (2 weeks, Vif Pilot Lead). `PLAN.md` updated with `REHEARSAL` status for 035-039 and DONE for 040; real pilot learnings will refine the backlog after live weeks 1-2. No schema migration; no live vendors/card data.
 
+---
+
+#### STEP-041 — Open-source repository baseline and community files
+
+- **Milestone:** M7 · **Week:** 19 · **Estimate:** 2 days · **Depends on:** 040 · **Status:** `DONE` - **Started:** 2027-01-01 - **Completed:** 2027-01-01
+
+**Objective:** Make the GitHub repository legally, socially, and practically ready to be public open source.
+
+**Scope:** License decision and application; README rewrite (product overview, feature list, quickstart, architecture, self-host vs cloud, links; screenshots added when real assets exist); LICENSE; CONTRIBUTING; CODE_OF_CONDUCT; SECURITY; SUPPORT; GOVERNANCE; CHANGELOG; issue forms and PR template; package metadata (`license`, `repository`, `homepage`, `bugs`); public/internal docs boundary; secret and history audit; docs link check; confirm fictional-data labeling.
+
+**License decision (2027-01-01):** the established **MIT NON-AI License** from [`non-ai-licenses/non-ai-licenses`](https://github.com/non-ai-licenses/non-ai-licenses) (the most popular exact `NON-AI-MIT` template, ~980 GitHub stars at selection), copied into `LICENSE` with `Vif contributors` as copyright holder. It provides MIT-style permissions plus restrictions prohibiting use of the Software/derivatives to train or improve machine learning algorithms or inclusion in AI-training datasets. It is source-available and **not OSI-approved open source**; plain MIT is not offered as an alternative because it would permit AI training use. Legal counsel review is still required before public launch.
+
+**Acceptance criteria:**
+
+- [x] License selected and applied consistently (`LICENSE`, package manifests, README).
+- [x] Secret scan of the full git history is clean; no `.env`, keys, or credentials; fictional Maison Orme data is clearly labeled.
+- [x] README lets a stranger understand Vif, see features, run it, find docs, contribute, and understand the license.
+- [x] Community/security/support/governance/changelog files and GitHub issue/PR templates exist.
+- [x] Public/internal docs boundary is documented; package/repository metadata points to the public repo.
+
+**Verification:**
+
+```bash
+node scripts/security-scan.mjs
+pnpm test:docs
+pnpm test:history
+pnpm lint
+```
+
+**Completed (2027-01-01):** Adopted the established `MIT NON-AI License` (`LICENSE` from `non-ai-licenses/non-ai-licenses`, `NON-AI-MIT` template with `Vif contributors` copyright), updated `package.json` repository/homepage/bugs and `SEE LICENSE IN LICENSE` on root + all 14 workspace manifests, and documented license/AI-use boundaries in README/CONTRIBUTING/SUPPORT/SECURITY/GOVERNANCE. Rewrote `README.md` into a public product/quickstart/architecture/docs/status/community/license entry point with the fictional Maison Orme warning prominent. Added `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md` (private vulnerability reporting), `SUPPORT.md`, `GOVERNANCE.md`, `CHANGELOG.md`, `docs/README.md` (docs index + public/internal boundary and never-commit list), `.github/ISSUE_TEMPLATE/config.yml`, `bug_report.yml`, `feature_request.yml`, and `.github/pull_request_template.md`. Added repo-hygiene tools `scripts/docs-link-check.mjs` (`pnpm test:docs`, 112 files / 490 relative links PASS) and `scripts/history-secret-scan.mjs` (`pnpm test:history`, 74 commits / 1,091 historical paths / 362,555 added lines scanned with `SECRET_SCAN_RULES`, 0 findings), plus smoke contracts. `docs/security.md` and `docs/ci-cd.md` updated. Verification: `pnpm test:docs` PASS, `pnpm test:history` PASS, working-tree `node scripts/security-scan.mjs` 0 findings, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. Legal counsel review of the adopted license and contribution terms remains an explicit pre-public-launch check. No schema migration; no live vendors/card data. Commit pending (recorded in docs commit).
+
+---
+
+#### STEP-042 — Runtime configuration and API contracts
+
+- **Milestone:** M7 · **Week:** 19 · **Estimate:** 3 days · **Depends on:** 041 · **Status:** `TODO`
+
+**Objective:** Make runtime wiring environment-driven and publish proper discovery/health/API contracts for self-hosted and external clients.
+
+**Scope:** Central env schema/validation (`VIF_PUBLIC_WEB_URL`, `VIF_PUBLIC_API_URL`, `VIF_PUBLIC_KDS_URL`, `VIF_CORS_ORIGINS`, `VIF_TRUST_PROXY`, cookie domain/secure/name, `VIF_API_URL`/`NEXT_PUBLIC_API_URL`, `EXPO_PUBLIC_API_URL`, `VITE_API_URL`, `HUB_CLOUD_API_URL`); remove hardcoded Fly/vif.app runtime assumptions; add `GET /v1/meta` (version, capabilities, configured adapters), `GET /healthz` (liveness), `GET /readyz` (Postgres/Redis readiness), keep `/health`; add `GET /openapi.json` + `GET /docs`; generate `@vif/api-client` from OpenAPI; document reverse-proxy/WebSocket/cookie/CORS behavior.
+
+**Acceptance criteria:**
+
+- [ ] `.env.example` documents required/optional variables by group; production rejects weak secrets and invalid public URLs.
+- [ ] Web, tablet, KDS, and hub obtain API/realtime/hub URLs from env or same-origin proxy; no hardcoded production domains.
+- [ ] `/healthz`, `/readyz`, `/v1/meta`, `/openapi.json`, and `/docs` exist and are tested; `/health` remains compatible.
+- [ ] `@vif/api-client` is generated from OpenAPI and typechecks.
+- [ ] CORS, secure cookies, proxy headers, and WebSocket upgrade are verified behind a reverse proxy in tests.
+
+**Verification:**
+
+```bash
+pnpm test
+pnpm test:db
+pnpm test:security
+pnpm build
+# API contract tests: meta, healthz, readyz, openapi, docs, generated client
+```
+
+---
+
+#### STEP-043 — First-run bootstrap and optional email identity
+
+- **Milestone:** M7 · **Week:** 20 · **Estimate:** 3 days · **Depends on:** 042 · **Status:** `TODO`
+
+**Objective:** Make first-run setup work with no email server, no external identity provider, and no demo credentials.
+
+**Scope:** Bootstrap CLI/command creates the first tenant, venue, and owner with username + password (email optional) and prints one-time credentials; login by username or email; nullable/optional email for staff where needed (migration if required); copyable invite links without email delivery; no email-verification gate; password/admin recovery via CLI; demo/fictional seed strictly opt-in; keep email login and existing invite flows backward-compatible.
+
+**Acceptance criteria:**
+
+- [ ] Fresh database + bootstrap creates owner/venue and prints one-time credentials with no SMTP/email configured.
+- [ ] Username-first login works; email is optional; existing email logins/invites remain compatible and migration is tested.
+- [ ] Copyable invite links work without sending email; email sending is optional.
+- [ ] Demo/Maison Orme seed is opt-in and never runs automatically in production.
+- [ ] Tests cover fresh bootstrap, login without email, migration from existing users, and demo-seed opt-in.
+
+**Verification:**
+
+```bash
+pnpm test:db
+# fresh-db bootstrap + login without email integration test
+```
+
+---
+
+#### STEP-044 — Pluggable provider adapters (SMTP, SMS, payments, POS, storage)
+
+- **Milestone:** M7 · **Week:** 20 · **Estimate:** 3 days · **Depends on:** 043 · **Status:** `TODO`
+
+**Objective:** Ensure no vendor account is mandatory to run Vif, while real providers stay optional and cleanly selectable.
+
+**Scope:** Driver selection via env: `MAIL_DRIVER=log|smtp|postmark`, `SMS_DRIVER=log|twilio`, `PAYMENT_DRIVER=sandbox|moneris`, `POS_DRIVER=sandbox|lightspeed`, `STORAGE_DRIVER=local|s3`; generic SMTP mail adapter (`SMTP_HOST/PORT/USER/PASS/SECURE/FROM`, temp/test addresses allowed) + local log/Mailpit mode; local filesystem storage adapter + optional S3/MinIO; capability reporting in `/v1/meta`; clear not-configured states; sandbox default with no live vendor calls in tests.
+
+**Acceptance criteria:**
+
+- [ ] App boots and critical flows run with zero external vendor accounts (log/sandbox/local defaults).
+- [ ] SMTP delivery works against a local capture (Mailpit) and any standard relay; Postmark/Twilio are optional.
+- [ ] Local storage works by default and persists on a volume; S3/MinIO is optional and tested against a local emulator/fake.
+- [ ] `/v1/meta` reports configured capabilities accurately; UI shows clear not-configured states instead of failing.
+- [ ] Driver selection and misconfiguration validation tests pass; no secrets/PII in logs.
+
+**Verification:**
+
+```bash
+pnpm test
+pnpm test:notifications
+pnpm test:security
+pnpm test:db
+```
+
+---
+
+#### STEP-045 — Production images and self-host Docker Compose kit
+
+- **Milestone:** M7 · **Week:** 21 · **Estimate:** 3 days · **Depends on:** 044 · **Status:** `TODO`
+
+**Objective:** Ship a production-grade, one-command self-host stack that runs without any cloud account or domain.
+
+**Scope:** `deploy/selfhost/compose.yml` (Postgres, Redis, one-shot migrate job, API, web, static KDS, Caddy reverse proxy); optional profiles `s3`, `mail`, `hub`, `observability`; multi-stage non-root slim Dockerfiles for API/web/KDS/hub (Next standalone, `.dockerignore`, healthchecks, graceful shutdown); persistent volumes; migrations before API; Caddy HTTP local/LAN mode and optional HTTPS; WebSocket/SSE/CORS/cookie/proxy wiring; optional MinIO/Mailpit/hub.
+
+**Acceptance criteria:**
+
+- [ ] Fresh machine with Docker Compose reaches healthy API `/readyz`, web `/login`, KDS, public booking/QR, and hub health (optional profile).
+- [ ] Default stack needs no S3, SMTP, hub, or external vendor account; optional profiles enable MinIO, Mailpit, hub, observability.
+- [ ] Images are multi-stage, non-root, slim, healthchecked, and deterministic; data survives container restarts in named volumes.
+- [ ] Caddy works for local/LAN HTTP and HTTPS domain mode; WebSocket/SSE/cookies/CORS verified through the proxy.
+- [ ] Migration job completes before API starts; production compose never auto-seeds demo data.
+
+**Verification:**
+
+```bash
+docker compose -f deploy/selfhost/compose.yml config
+# compose smoke: fresh volumes -> migrate -> health -> login -> public booking -> KDS
+pnpm test:e2e -- pilot-smoke
+```
+
+---
+
+#### STEP-046 — Self-host setup, backup, restore, and upgrade CLI
+
+- **Milestone:** M7 · **Week:** 21 · **Estimate:** 3 days · **Depends on:** 045 · **Status:** `TODO`
+
+**Objective:** Make day-1 install and day-2 operations safe without hand-editing config.
+
+**Scope:** Cross-platform Node CLI (`scripts/selfhost/*` or `pnpm selfhost:*`): `init`/`setup` generates `.env` secrets, URLs, Caddy config, and bootstrap admin; `up`/`down`/`logs`/`ps`; `doctor` validates secrets/URLs/DB/Redis/SMTP/storage/hub; `backup`/`restore` for Postgres + volumes; `upgrade` pulls pinned images, runs migrations, verifies health, documents rollback; hub pairing-token issue/rotation for optional cloud sync; version display.
+
+**Acceptance criteria:**
+
+- [ ] Setup generates strong local secrets and a working local config with no manual `.env` editing.
+- [ ] `doctor` catches missing DB/Redis, bad public URLs, weak secrets, unreachable SMTP/storage, and hub-token issues.
+- [ ] Backup then restore into a fresh volume reproduces migrations, row counts, and data hashes.
+- [ ] Upgrade from the previous image tag applies migrations and reports healthy; rollback instructions are tested.
+- [ ] Hub pairing token can be issued/rotated; LAN-only mode still works without cloud sync.
+
+**Verification:**
+
+```bash
+pnpm selfhost:doctor
+pnpm selfhost:backup
+pnpm selfhost:restore
+pnpm selfhost:upgrade
+# backup/restore and upgrade integration tests
+```
+
+---
+
+#### STEP-047 — GHCR release pipeline and supply-chain CI
+
+- **Milestone:** M7 · **Week:** 22 · **Estimate:** 2 days · **Depends on:** 046 · **Status:** `TODO`
+
+**Objective:** Publish versioned multi-arch container images and enforce build/supply-chain checks on GitHub.
+
+**Scope:** `.github/workflows/release.yml` on `v*` tags; multi-arch (`linux/amd64`, `linux/arm64`) GHCR images for API/web/KDS/hub with semver + `latest`; SBOM, provenance/attestation, changelog release notes; CI Docker build + Compose smoke + migration/upgrade test; CodeQL, secret scan (gitleaks/trufflehog), dependency review, Dependabot; version/release metadata injection.
+
+**Acceptance criteria:**
+
+- [ ] Tag `v*` runs required gates, publishes four images, and creates a GitHub release with notes, SBOM, and provenance.
+- [ ] Pull requests run Docker build + self-host Compose smoke; CodeQL, secret scanning, and dependency review are active.
+- [ ] Published images boot through `deploy/selfhost/compose.yml` with a pinned version tag.
+- [ ] Release/versioning policy is documented.
+
+**Verification:**
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:db
+# release workflow dry run + pull published images + compose smoke
+```
+
+---
+
+#### STEP-048 — Self-host documentation and verification matrix
+
+- **Milestone:** M7 · **Week:** 22 · **Estimate:** 2 days · **Depends on:** 047 · **Status:** `TODO`
+
+**Objective:** Make self-hosting understandable and proven across supported environments and failure-sensitive operations.
+
+**Scope:** `docs/selfhost/` quickstart, architecture/network diagram, env reference (all defaults/required/security), reverse proxy/TLS, local/LAN mode without a domain, SMTP/S3 optional, hub optional, backups/restore, upgrades, troubleshooting, hardware sizing, security checklist; explain optional email/usernames, temp addresses, sandbox vendors, certified POS/legal-bill boundary, and Quebec compliance scope; docs site/GitHub Pages optional.
+
+**Acceptance criteria:**
+
+- [ ] New user can self-host from README/docs in under 10 minutes without reading source code.
+- [ ] Every environment variable is documented with default/required/security notes.
+- [ ] Verification matrix covers fresh install, backup/restore, upgrade, no-SMTP, no-S3, hub-disabled, local/LAN and HTTPS modes on Windows/WSL and Linux/macOS Docker.
+- [ ] Optional email, temp email addresses, sandbox vendors, and legal-bill/compliance boundaries are clearly documented.
+- [ ] Documentation links pass link check.
+
+**Verification:**
+
+```bash
+# docs link check
+# fresh-install + backup/restore + upgrade + no-SMTP/no-S3 compose matrix
+```
+
+---
+
+#### STEP-049 — v0.1.0 public launch and optional cloud reference
+
+- **Milestone:** M7 · **Week:** 22 · **Estimate:** 1 day · **Depends on:** 048 · **Status:** `TODO`
+
+**Objective:** Publish the first open-source release and document an optional hosted/cloud path without coupling self-hosting to it.
+
+**Scope:** Final pre-launch checklist (public repo, license, community files, secrets, images, quickstart); tag/release `v0.1.0`; release notes and screenshots; GitHub repo settings/topics/discussions/labels; optional Fly.io deployment docs/env-driven reference; optional demo instance; post-launch feedback path and roadmap.
+
+**Acceptance criteria:**
+
+- [ ] Public `v0.1.0` release has GHCR images and a verified fresh-clone + Compose quickstart.
+- [ ] Repository visibility, license, security/community settings, and issue labels are finalized.
+- [ ] Optional cloud/Fly.io deployment is documented as a reference and not required for self-hosting.
+- [ ] Post-launch feedback and roadmap path captured in `PLAN.md`/GitHub issues.
+
+**Verification:**
+
+```bash
+# fresh clone -> setup -> compose up -> healthy login/KDS/public booking
+pnpm test
+pnpm test:db
+pnpm test:security
+pnpm test:e2e
+# release asset + image tag check
+```
+
+---
+
+### 8.4.1 M7 packaging principles and open-source references
+
+- **Compose-first, cloud-optional:** Docker Compose + Caddy + setup CLI is the supported self-host path for v0.1; Fly.io remains an optional cloud reference. Helm/Kubernetes is later.
+- **No mandatory cloud accounts:** local/sandbox drivers work out of the box; Postgres/Redis are self-hosted; S3/MinIO, SMTP/Mailpit, Twilio/Postmark, Lightspeed/Moneris, and the Venue Hub are optional. Temp email addresses are acceptable for optional third-party accounts; the product itself does not require email delivery.
+- **Email is optional identity/transport:** first-run owner bootstrap uses username + password; email is an optional profile field and login alias; SMTP is optional; invite links are copyable; no verification gate. Generic SMTP supports Mailpit or any relay.
+- **Env-driven network edges:** public web/API/KDS URLs, CORS, cookies, proxy/Forwarded headers, WebSocket origin, and hub cloud URL are configuration; never committed production hostnames.
+- **Boring operations:** migrations run before traffic, healthchecks/readiness split, non-root images, persistent volumes, backup/restore/upgrade commands, version pinning, and CI Compose smoke tests.
+- **Reference patterns:** Supabase/Appwrite (compose + setup script + generated secrets + profiles), Directus/Chatwoot/Plane (env-only config, migrations, bootstrap admin, optional SMTP), Cal.com (public URL/CORS/cookie env, compose first, Helm later), n8n/Umami (local defaults, optional external services), and modern OSS release practice (GHCR multi-arch images, semver tags, SBOM/provenance, CodeQL/secret scanning, community/security files).
+
 ### 8.5 Parallel workstreams
 
 If more than one engineer is available, these can run in parallel without breaking dependencies:
@@ -2755,6 +3035,11 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | Data residency/privacy review              | Low        | Medium | Canadian region; PIA; DPA; subprocessor list                                         |
 | AI overpromise                             | Low        | Medium | Heuristics first; ranges; override; no AI in critical path                           |
 | Schedule slip                              | Medium     | Medium | Weekly milestone review; cut non-critical scope, not quality                         |
+| Open-source license/trademark ambiguity    | Medium     | High   | Adopted established `MIT NON-AI License` from `non-ai-licenses/non-ai-licenses` (not OSI-approved; restricts AI training/dataset use); counsel review, confirm Vif name/trademark, document contribution terms before public flip |
+| Secrets or private data in public git history | Low      | High   | Full-history secret scan + rotation before repo goes public; keep `.env`/keys ignored; label fictional data |
+| Self-host misconfiguration or upgrade failure | Medium   | High   | Generated `.env`, `doctor`, healthchecks/readyz, migration-before-traffic, backup/restore/upgrade tests, Compose smoke CI |
+| Mandatory external accounts block self-hosters | Medium   | High   | Local/sandbox drivers by default; optional SMTP/S3/hub; username bootstrap without email; Postmark/Twilio/Lightspeed/Moneris optional |
+| Supply-chain or multi-arch image regression | Low        | Medium | CI Docker build + Compose smoke, pinned base images, SBOM/provenance, CodeQL/secret scan, Dependabot |
 
 ---
 
@@ -2863,6 +3148,7 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2027-01-01 | Pilot rehearsal replays three deterministic seeded services and never claims production sign-off | `scripts/pilot-rehearsal.mjs` evaluates Tue 2027-03-16, Fri 2027-03-19, Sat 2027-03-20 per 04:00 America/Toronto service day: 675 checks, `$51,902.95`, `$0.00` variance vs payments/fiscal, aligned counts, 0 fired `ops_alert`, Gate A rehearsal 5/5, `evidenceKind: "rehearsal"`, `realProductionSignOff: false`; rehearsal scorecard is labelled baseline replay, not live outcomes | Agent |
 | 2027-01-01 | Scale decision is conditional hold pending real Gate B; no expansion or SRS certification spend is approved from rehearsal evidence | `PILOT_SCALE_DECISION` `CONDITIONAL_HOLD` requires real Gate A/B, 10 live services, no-show <=7%, turn <=95 min, wait error <=10 min, adoption >=80%, guest rating >=4.5/5, PIA/security closure, pricing validation; 90-day R1..R5 roadmap, CAD 65,500 hypothesis B1..B4 with owners, SR-01..SR-05 risks, real Gate C signatures pending | Agent |
 | 2027-01-01 | First post-MVP step is PM-01 inventory counts, par levels, and recipe-level depletion; native SRS stays gated on Gate C/budget | `POST_MVP_BACKLOG` scores impact x 2 - effort: PM-01=7, PM-06 Native SRS=5 (gated), PM-02=4, PM-07=3, PM-03/04/05/08/09/10=2; PM-01 objective/scope/acceptance/estimate (2 weeks, Vif Pilot Lead) defined in `POST_MVP_FIRST_STEP` + `docs/post-mvp-backlog.md`; AI remains advisory/non-critical | Agent |
+| 2027-01-01 | Open-source and self-hosting packaging is planned as post-pilot milestone M7 (`STEP-041`-`STEP-049`), Compose-first with optional cloud reference | M7 covers repo/community baseline, env-driven URLs + API discovery/OpenAPI, username-first bootstrap with optional email/SMTP, pluggable local/sandbox adapters, production images + self-host Compose/Caddy, setup/doctor/backup/restore/upgrade CLI, GHCR multi-arch releases with SBOM/provenance, docs/verification matrix, and v0.1.0 launch; license selected as the established `MIT NON-AI License` from `non-ai-licenses/non-ai-licenses` (source-available, not OSI-approved; restricts AI training/dataset use; plain MIT incompatible); counsel review pending; no mandatory vendor/email accounts | Agent |
 
 **Open decisions**
 
@@ -2872,6 +3158,10 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 - Deposit/card-on-file provider for reservations (V1).
 - Pricing after pilot.
 - Hiring plan after pilot.
+- Legal counsel review of the adopted `MIT NON-AI License` (`NON-AI-MIT` template; not OSI-approved) and contribution model (DCO vs CLA).
+- Separate AI licensing process/terms for anyone requesting permission for AI Use.
+- Default self-host topology for v0.1 (`Docker Compose` + Caddy first; Helm/Kubernetes timing).
+- Optional cloud reference/demo hosting provider after M7.
 
 ---
 

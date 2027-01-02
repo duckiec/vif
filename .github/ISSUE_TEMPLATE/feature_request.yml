@@ -1,0 +1,63 @@
+name: Feature request
+description: Propose a new feature, integration, or improvement.
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before proposing a feature, check `PLAN.md` scope and the docs index. Vif keeps MVP scope tight; post-MVP ideas can still be proposed for prioritization.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What restaurant workflow or developer/self-hoster problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the behaviour, UI, API, or deployment change you want.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches or workarounds you considered.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Host / floor / reservations
+        - Ordering / KDS / 86
+        - Payments / checks / close
+        - Guests / menu / allergens
+        - Reports / analytics
+        - Integrations / printing / hub
+        - Self-hosting / packaging / deployment
+        - Security / compliance / accessibility
+        - Developer experience / docs
+        - Post-MVP / other
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints or risks
+      description: Does this affect French-first UI, RLS/tenancy, card data, legal billing, offline mode, performance budgets, or the no-AI license?
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and docs and this is not a duplicate.
+          required: true
+        - label: I understand this may be declined or deferred outside MVP scope.
+          required: true

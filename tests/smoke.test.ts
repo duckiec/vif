@@ -9516,3 +9516,115 @@ describe("STEP-035..STEP-040 Pilot readiness and closure bundle", () => {
     expect(read("docs/runbooks/README.md")).toContain("../shadow-services.md");
   });
 });
+
+describe("STEP-041 Open-source repository baseline and community files", () => {
+  it("ships license, community docs, GitHub templates, package metadata, and repo-hygiene checks", () => {
+    for (const file of [
+      "LICENSE",
+      "CONTRIBUTING.md",
+      "CODE_OF_CONDUCT.md",
+      "SECURITY.md",
+      "SUPPORT.md",
+      "GOVERNANCE.md",
+      "CHANGELOG.md",
+      "docs/README.md",
+      ".github/ISSUE_TEMPLATE/config.yml",
+      ".github/ISSUE_TEMPLATE/bug_report.yml",
+      ".github/ISSUE_TEMPLATE/feature_request.yml",
+      ".github/pull_request_template.md",
+      "scripts/docs-link-check.mjs",
+      "scripts/history-secret-scan.mjs",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const license = read("LICENSE");
+    for (const contract of [
+      "MIT NON-AI License",
+      "Copyright (c) 2027, Vif contributors",
+      "may not be used for the purpose of training or improving machine learning algorithms",
+      "AI-training dataset",
+      'THE SOFTWARE IS PROVIDED "AS IS"',
+    ]) {
+      expect(license, contract).toContain(contract);
+    }
+
+    const rootPkg = JSON.parse(read("package.json"));
+    expect(rootPkg.license).toBe("SEE LICENSE IN LICENSE");
+    expect(rootPkg.repository?.url).toBe("https://github.com/duckiec/vif.git");
+    expect(rootPkg.homepage).toBe("https://github.com/duckiec/vif#readme");
+    expect(rootPkg.bugs?.url).toBe("https://github.com/duckiec/vif/issues");
+    expect(rootPkg.scripts["test:docs"]).toContain("scripts/docs-link-check.mjs");
+    expect(rootPkg.scripts["test:history"]).toContain("scripts/history-secret-scan.mjs");
+    for (const workspace of ["apps", "packages"]) {
+      for (const entry of readdirSync(join(root, workspace), { withFileTypes: true })) {
+        if (!entry.isDirectory()) {
+          continue;
+        }
+        const manifestPath = join(root, workspace, entry.name, "package.json");
+        if (!existsSync(manifestPath)) {
+          continue;
+        }
+        const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+        expect(manifest.license, manifestPath).toBe("SEE LICENSE IN LICENSE");
+      }
+    }
+
+    const readme = read("README.md");
+    for (const contract of [
+      "Why Vif",
+      "Features",
+      "Architecture",
+      "Quick start (local development)",
+      "Self-hosting",
+      "Documentation",
+      "Project status",
+      "Community",
+      "License",
+      "MIT NON-AI License",
+      "Maison Orme",
+      "fictional",
+      "pnpm dev:infra",
+      "pnpm db:reset",
+      "CONTRIBUTING.md",
+      "CODE_OF_CONDUCT.md",
+      "SECURITY.md",
+      "GOVERNANCE.md",
+      "CHANGELOG.md",
+      "docs/README.md",
+    ]) {
+      expect(readme, contract).toContain(contract);
+    }
+
+    expect(read("CONTRIBUTING.md")).toContain("MIT NON-AI License");
+    expect(read("CONTRIBUTING.md")).toContain("Developer Certificate of Origin");
+    expect(read("CODE_OF_CONDUCT.md")).toContain("Contributor Covenant");
+    expect(read("SECURITY.md")).toContain("Report a vulnerability");
+    expect(read("SECURITY.md")).toContain("Do not open a public issue");
+    expect(read("SUPPORT.md")).toContain("Licensing or AI-use permission");
+    expect(read("GOVERNANCE.md")).toContain("Decision making");
+    expect(read("CHANGELOG.md")).toContain("## [Unreleased]");
+    expect(read("CHANGELOG.md")).toContain("STEP-041");
+    expect(read("docs/README.md")).toContain("Public/internal boundary");
+    expect(read("docs/README.md")).toContain("Never public");
+    expect(read(".github/ISSUE_TEMPLATE/config.yml")).toContain("security/advisories/new");
+    expect(read(".github/ISSUE_TEMPLATE/bug_report.yml")).toContain("Bug report");
+    expect(read(".github/ISSUE_TEMPLATE/feature_request.yml")).toContain("Feature request");
+    expect(read(".github/pull_request_template.md")).toContain("MIT NON-AI License");
+
+    const docsScript = read("scripts/docs-link-check.mjs");
+    for (const contract of ["docs:links", "filesChecked", "linksChecked", "broken link"]) {
+      expect(docsScript, contract).toContain(contract);
+    }
+    const historyScript = read("scripts/history-secret-scan.mjs");
+    for (const contract of [
+      "history:scan",
+      "SECRET_SCAN_RULES",
+      "rev-list",
+      "forbidden-file",
+      "addedLinesScanned",
+    ]) {
+      expect(historyScript, contract).toContain(contract);
+    }
+  });
+});

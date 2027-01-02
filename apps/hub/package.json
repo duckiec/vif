@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Venue hub appliance: Fastify, local SQLite, LAN WebSocket, mDNS discovery, print spooler, sync agent, and installer.",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

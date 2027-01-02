@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/duckiec/vif#readme
+    about: Start with the README and docs index before opening an issue.
+  - name: Report a security vulnerability
+    url: https://github.com/duckiec/vif/security/advisories/new
+    about: Please report vulnerabilities privately, never in a public issue.
+  - name: Support and licensing
+    url: https://github.com/duckiec/vif/blob/main/SUPPORT.md
+    about: Where to ask for help, request features, or ask about licensing/AI-use permission.

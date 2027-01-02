@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "FR/EN message catalogs, locale contract, and Intl formatters.",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

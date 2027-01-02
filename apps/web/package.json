@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Next.js manager web, public booking, and QR menu.",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @vif/i18n build && pnpm --filter @vif/ui build && next dev -p 3000",

@@ -3,7 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "description": "Vif \u2014 Restaurant OS. Monorepo for the Quebec full-service restaurant platform.",
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/duckiec/vif.git"
+  },
+  "homepage": "https://github.com/duckiec/vif#readme",
+  "bugs": {
+    "url": "https://github.com/duckiec/vif/issues"
+  },
   "type": "module",
   "packageManager": "pnpm@9.15.9",
   "engines": {
@@ -53,7 +61,9 @@
     "test:tabletop": "pnpm build && node scripts/runbook-audit.mjs --tabletop",
     "test:pilot": "pnpm build && node scripts/pilot-audit.mjs && node scripts/pilot-rehearsal.mjs",
     "test:pilot:audit": "pnpm build && node scripts/pilot-audit.mjs",
-    "test:pilot:rehearsal": "pnpm build && node scripts/pilot-rehearsal.mjs"
+    "test:pilot:rehearsal": "pnpm build && node scripts/pilot-rehearsal.mjs",
+    "test:docs": "node scripts/docs-link-check.mjs",
+    "test:history": "pnpm build && node scripts/history-secret-scan.mjs"
   },
   "pnpm": {
     "overrides": {
