@@ -63,7 +63,10 @@
     "test:pilot:audit": "pnpm build && node scripts/pilot-audit.mjs",
     "test:pilot:rehearsal": "pnpm build && node scripts/pilot-rehearsal.mjs",
     "test:docs": "node scripts/docs-link-check.mjs",
-    "test:history": "pnpm build && node scripts/history-secret-scan.mjs"
+    "test:history": "pnpm build && node scripts/history-secret-scan.mjs",
+    "openapi:generate": "pnpm build && node scripts/generate-openapi.mjs && biome check docs/openapi.json --write",
+    "api-client:generate": "node scripts/generate-api-client.mjs && biome check packages/api-client/src/index.ts --write",
+    "api:generate": "pnpm build && node scripts/generate-openapi.mjs && biome check docs/openapi.json --write && node scripts/generate-api-client.mjs && biome check packages/api-client/src/index.ts --write"
   },
   "pnpm": {
     "overrides": {

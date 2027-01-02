@@ -15,6 +15,7 @@ import { HostBoardModule } from "./host-board/host-board.module.js";
 import { IntegrationsModule } from "./integrations/integrations.module.js";
 import { KdsModule } from "./kds/kds.module.js";
 import { MenusModule } from "./menus/menus.module.js";
+import { MetaModule } from "./meta/meta.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
 import { ObservabilityModule } from "./observability/observability.module.js";
 import { OrderingModule } from "./ordering/ordering.module.js";
@@ -53,6 +54,7 @@ import { TrainingModule } from "./training/training.module.js";
     ComplianceModule,
     TrainingModule,
     HealthModule,
+    MetaModule,
     ObservabilityModule,
   ],
 })

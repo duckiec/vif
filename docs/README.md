@@ -27,7 +27,7 @@ This directory is the public documentation set for Vif. The repository is openin
 | **Product & design** | [Master plan](../PLAN.md) · [Product truth](../PRODUCT.md) · [Design system](../DESIGN.md) · [Maison Orme pilot pack](./maison-orme.md) · [Acceptance tests](./acceptance-tests.md) |
 | **Pilot readiness** | [Shadow services / Gate A](./shadow-services.md) · [Go-live](./go-live.md) · [Pilot review & evaluation](./pilot-review.md) · [Scale decision](./scale-decision.md) · [Post-MVP backlog](./post-mvp-backlog.md) · [Tabletop exercise](./tabletop-exercise.md) |
 | **Runbooks** | [Runbook index](./runbooks/README.md) · [On-call contacts/hours](./runbooks/on-call.md) · [Quick reference](./runbooks/quick-reference.md) · [Certified POS fallback](./runbooks/certified-pos-fallback.md) |
-| **Operations** | [CI/CD & environments](./ci-cd.md) · [Observability](./observability.md) · [Support runbook](./support-runbook.md) · [Reliability/restore](./reliability.md) · [Venue Hub](./venue-hub.md) · [Printing](./printing.md) |
+| **Operations** | [CI/CD & environments](./ci-cd.md) · [Runtime configuration & API contracts](./runtime-config.md) · [Observability](./observability.md) · [Support runbook](./support-runbook.md) · [Reliability/restore](./reliability.md) · [Venue Hub](./venue-hub.md) · [Printing](./printing.md) |
 | **Integrations & payments** | [Lightspeed](./lightspeed.md) · [Moneris](./moneris.md) · [Payments](./payments.md) · [Notifications](./notifications.md) |
 | **Features** | [Reports](./reports.md) · [Close/QuickBooks](./close.md) · [Training mode](./training.md) |
 | **Security & compliance** | [Security](./security.md) · [Compliance](./compliance.md) · [PIA](./pia.md) · [DPA](./dpa.md) · [French audit](./french-audit.md) |

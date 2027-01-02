@@ -29,14 +29,18 @@ export class AuthController {
     @Inject(AuthService) private readonly auth: AuthService,
   ) {}
 
+  private cookieOptions() {
+    return {
+      name: this.config.auth.cookieName,
+      domain: this.config.auth.cookieDomain,
+      secure: this.config.auth.secureCookies,
+    };
+  }
+
   private setSessionCookie(reply: FastifyReply, token: string): void {
     reply.header(
       "set-cookie",
-      serializeSessionCookie(
-        token,
-        this.config.auth.sessionTtlSeconds,
-        this.config.auth.secureCookies,
-      ),
+      serializeSessionCookie(token, this.config.auth.sessionTtlSeconds, this.cookieOptions()),
     );
   }
 
@@ -103,7 +107,7 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     await this.auth.logout(actor, requestMeta(request));
-    reply.header("set-cookie", clearSessionCookie(this.config.auth.secureCookies));
+    reply.header("set-cookie", clearSessionCookie(this.cookieOptions()));
     return { ok: true };
   }
 

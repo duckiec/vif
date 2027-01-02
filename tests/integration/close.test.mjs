@@ -394,7 +394,7 @@ describe("daily close and QuickBooks export (STEP-026, requires `pnpm dev:infra`
       await pool.query(
         `select action, entity, entity_id, after from audit_event
          where venue_id = $1 and action in ('close.completed', 'integration.quickbooks.exported')
-         order by created_at asc`,
+         order by created_at asc, (action = 'close.completed') desc`,
         [VENUE_A1],
       )
     ).rows;

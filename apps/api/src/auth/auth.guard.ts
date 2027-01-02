@@ -5,6 +5,8 @@ import {
   Inject,
   Injectable,
 } from "@nestjs/common";
+import { API_CONFIG } from "../config/config.module.js";
+import type { ApiConfig } from "../env.js";
 import { ProblemException } from "../problem.js";
 import type { Actor, AuthenticatedRequest } from "./auth.types.js";
 import { readSessionCookie } from "./cookies.js";
@@ -24,12 +26,16 @@ export function bearerToken(authorization: string | undefined): string | undefin
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(@Inject(SessionService) private readonly sessions: SessionService) {}
+  constructor(
+    @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const token =
-      bearerToken(request.headers.authorization) ?? readSessionCookie(request.headers.cookie);
+      bearerToken(request.headers.authorization) ??
+      readSessionCookie(request.headers.cookie, this.config.auth.cookieName);
     if (!token) {
       throw new ProblemException("unauthorized", { detail: "Authentication is required." });
     }

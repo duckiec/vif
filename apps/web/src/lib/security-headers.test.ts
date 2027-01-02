@@ -28,6 +28,16 @@ describe("web security headers", () => {
     expect(headers["strict-transport-security"]).toContain("max-age=63072000");
   });
 
+  it("uses VIF_PUBLIC_API_URL as the public CSP API origin alias", () => {
+    const headers = resolveWebSecurityHeaders({
+      NODE_ENV: "production",
+      VIF_PUBLIC_API_URL: "https://api.example.test",
+    });
+    const csp = headers["content-security-policy"] ?? "";
+    expect(csp).toContain("https://api.example.test");
+    expect(csp).toContain("wss://api.example.test");
+  });
+
   it("allows HMR eval and local websockets only outside production", () => {
     const headers = resolveWebSecurityHeaders({
       NODE_ENV: "development",

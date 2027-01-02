@@ -1,5 +1,18 @@
 export const sessionCookieName = "vif_session";
 
+export interface SessionCookieOptions {
+  name: string;
+  domain: string | null;
+  secure: boolean;
+}
+
+function normalizeCookieOptions(options: SessionCookieOptions | boolean): SessionCookieOptions {
+  if (typeof options === "boolean") {
+    return { name: sessionCookieName, domain: null, secure: options };
+  }
+  return options;
+}
+
 export function parseCookies(header: string | undefined): Record<string, string> {
   const cookies: Record<string, string> = {};
   if (!header) {
@@ -23,38 +36,49 @@ export function parseCookies(header: string | undefined): Record<string, string>
   return cookies;
 }
 
-export function readSessionCookie(cookieHeader: string | undefined): string | undefined {
-  return parseCookies(cookieHeader)[sessionCookieName];
+export function readSessionCookie(
+  cookieHeader: string | undefined,
+  cookieName: string = sessionCookieName,
+): string | undefined {
+  return parseCookies(cookieHeader)[cookieName];
 }
 
 export function serializeSessionCookie(
   token: string,
   maxAgeSeconds: number,
-  secure: boolean,
+  options: SessionCookieOptions | boolean,
 ): string {
+  const cookie = normalizeCookieOptions(options);
   const attributes = [
-    `${sessionCookieName}=${token}`,
+    `${cookie.name}=${token}`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
     `Max-Age=${maxAgeSeconds}`,
   ];
-  if (secure) {
+  if (cookie.domain) {
+    attributes.push(`Domain=${cookie.domain}`);
+  }
+  if (cookie.secure) {
     attributes.push("Secure");
   }
   return attributes.join("; ");
 }
 
-export function clearSessionCookie(secure: boolean): string {
+export function clearSessionCookie(options: SessionCookieOptions | boolean): string {
+  const cookie = normalizeCookieOptions(options);
   const attributes = [
-    `${sessionCookieName}=`,
+    `${cookie.name}=`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
     "Max-Age=0",
     "Expires=Thu, 01 Jan 1970 00:00:00 GMT",
   ];
-  if (secure) {
+  if (cookie.domain) {
+    attributes.push(`Domain=${cookie.domain}`);
+  }
+  if (cookie.secure) {
     attributes.push("Secure");
   }
   return attributes.join("; ");

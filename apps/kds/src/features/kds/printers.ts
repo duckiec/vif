@@ -11,7 +11,8 @@ export const KDS_HUB_URL_FALLBACK = "http://hub.local:4000";
 export function kdsHubBaseUrl(): string {
   let configured: string | undefined;
   try {
-    configured = import.meta.env.VITE_HUB_URL?.trim();
+    configured =
+      import.meta.env.VITE_PUBLIC_HUB_URL?.trim() ?? import.meta.env.VITE_HUB_URL?.trim();
   } catch {
     configured = undefined;
   }

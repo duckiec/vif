@@ -5,6 +5,7 @@ import {
   resolveComplianceConfig,
   resolveIntegrationsConfig,
   resolveNotificationsConfig,
+  resolveRuntimeConfig,
   resolveSecurityConfig,
 } from "./env.js";
 
@@ -135,5 +136,96 @@ describe("API security configuration", () => {
         LIGHTSPEED_MODE: "live",
       }),
     ).toThrow("LIGHTSPEED_MODE must be sandbox");
+  });
+
+  it("resolves public URLs, derived CORS origins, and proxy trust for runtime contracts", () => {
+    expect(resolveRuntimeConfig({})).toEqual({
+      publicWebUrl: "http://localhost:3000",
+      publicApiUrl: "http://127.0.0.1:3001",
+      publicKdsUrl: "http://localhost:5174",
+      corsOrigins: ["http://localhost:3000", "http://localhost:5174"],
+      trustProxy: false,
+    });
+    expect(
+      resolveRuntimeConfig({
+        API_PORT: "3101",
+        VIF_PUBLIC_WEB_URL: "https://app.example.test/",
+        VIF_PUBLIC_API_URL: "https://api.example.test",
+        VIF_PUBLIC_KDS_URL: "https://kds.example.test",
+        VIF_TRUST_PROXY: "true",
+      }),
+    ).toEqual({
+      publicWebUrl: "https://app.example.test",
+      publicApiUrl: "https://api.example.test",
+      publicKdsUrl: "https://kds.example.test",
+      corsOrigins: ["https://app.example.test", "https://kds.example.test"],
+      trustProxy: true,
+    });
+    expect(
+      resolveRuntimeConfig({
+        VIF_PUBLIC_WEB_URL: "https://app.example.test",
+        VIF_PUBLIC_API_URL: "https://api.example.test",
+        VIF_CORS_ORIGINS: "https://other.example.test",
+      }).corsOrigins,
+    ).toEqual(["https://other.example.test"]);
+    expect(
+      resolveRuntimeConfig({
+        VIF_ENV: "production",
+        NODE_ENV: "production",
+        VIF_PUBLIC_WEB_URL: "https://app.example.test",
+        VIF_PUBLIC_API_URL: "https://api.example.test",
+      }),
+    ).toMatchObject({
+      publicWebUrl: "https://app.example.test",
+      publicApiUrl: "https://api.example.test",
+      publicKdsUrl: "https://app.example.test",
+    });
+    expect(() =>
+      resolveRuntimeConfig({
+        VIF_ENV: "production",
+        NODE_ENV: "production",
+        VIF_PUBLIC_WEB_URL: "http://app.example.test",
+        VIF_PUBLIC_API_URL: "https://api.example.test",
+      }),
+    ).toThrow("VIF_PUBLIC_WEB_URL must use https:// in production");
+    expect(() => resolveRuntimeConfig({ VIF_ENV: "production", NODE_ENV: "production" })).toThrow(
+      "VIF_PUBLIC_WEB_URL is required in production",
+    );
+    expect(() =>
+      resolveRuntimeConfig({ VIF_PUBLIC_WEB_URL: "https://app.example.test/path" }),
+    ).toThrow("origin without a path");
+    expect(() => resolveRuntimeConfig({ VIF_PUBLIC_API_URL: "ftp://api.example.test" })).toThrow(
+      "http:// or https://",
+    );
+    expect(() => resolveRuntimeConfig({ VIF_PUBLIC_API_URL: "not a url" })).toThrow(
+      "valid http(s) URL",
+    );
+    expect(() => resolveRuntimeConfig({ VIF_TRUST_PROXY: "sometimes" })).toThrow("boolean");
+    expect(() => resolveRuntimeConfig({ VIF_CORS_ORIGINS: "*" })).toThrow("invalid origin");
+  });
+
+  it("validates configurable cookie name, domain, and secure flag", () => {
+    expect(
+      resolveAuthConfig({
+        NODE_ENV: "development",
+        VIF_COOKIE_NAME: "vif_custom",
+        VIF_COOKIE_DOMAIN: ".Example.Test",
+        VIF_COOKIE_SECURE: "true",
+      }),
+    ).toMatchObject({
+      cookieName: "vif_custom",
+      cookieDomain: ".example.test",
+      secureCookies: true,
+    });
+    expect(resolveAuthConfig({})).toMatchObject({
+      cookieName: "vif_session",
+      cookieDomain: null,
+      secureCookies: false,
+    });
+    expect(() => resolveAuthConfig({ VIF_COOKIE_NAME: "bad name" })).toThrow("VIF_COOKIE_NAME");
+    expect(() => resolveAuthConfig({ VIF_COOKIE_DOMAIN: "https://example.test" })).toThrow(
+      "VIF_COOKIE_DOMAIN",
+    );
+    expect(() => resolveAuthConfig({ VIF_COOKIE_SECURE: "sometimes" })).toThrow("boolean");
   });
 });

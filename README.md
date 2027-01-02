@@ -106,7 +106,7 @@ Design goals for self-hosting (tracked in [`PLAN.md`](./PLAN.md) `STEP-041`..`ST
 | --- | --- |
 | **Pilot readiness** | [Shadow services](./docs/shadow-services.md) · [Go-live](./docs/go-live.md) · [Pilot review/evaluation](./docs/pilot-review.md) · [Scale decision](./docs/scale-decision.md) · [Post-MVP backlog](./docs/post-mvp-backlog.md) · [Tabletop exercise](./docs/tabletop-exercise.md) |
 | **Runbooks** | [Runbook index](./docs/runbooks/README.md) · [On-call contacts/hours](./docs/runbooks/on-call.md) · [Quick reference](./docs/runbooks/quick-reference.md) · [Certified POS fallback](./docs/runbooks/certified-pos-fallback.md) |
-| **Operations & support** | [Observability](./docs/observability.md) · [Support runbook](./docs/support-runbook.md) · [Reliability/chaos/restore](./docs/reliability.md) · [Venue Hub](./docs/venue-hub.md) · [Printing](./docs/printing.md) |
+| **Operations & support** | [Runtime config & API contracts](./docs/runtime-config.md) · [Observability](./docs/observability.md) · [Support runbook](./docs/support-runbook.md) · [Reliability/chaos/restore](./docs/reliability.md) · [Venue Hub](./docs/venue-hub.md) · [Printing](./docs/printing.md) |
 | **Integrations** | [Lightspeed](./docs/lightspeed.md) · [Moneris](./docs/moneris.md) · [Payments](./docs/payments.md) · [Notifications](./docs/notifications.md) |
 | **Product features** | [Reports](./docs/reports.md) · [Daily close/QuickBooks](./docs/close.md) · [Training mode](./docs/training.md) |
 | **Security & compliance** | [Security](./docs/security.md) · [Compliance](./docs/compliance.md) · [PIA](./docs/pia.md) · [DPA](./docs/dpa.md) · [French audit](./docs/french-audit.md) |
@@ -145,6 +145,7 @@ pnpm test:pilot       # STEP-035..040 audit (scripts/pilot-audit.mjs) + seed reh
 pnpm test:e2e -- pilot-smoke # service smoke: API health, status/support, owner dashboard/observability, tablet/KDS
 pnpm test:docs        # relative Markdown link check
 pnpm test:history     # full git-history secret scan
+pnpm api:generate     # build + regenerate docs/openapi.json and packages/api-client from routes
 ```
 
 Key docs and runbooks are checked by `scripts/pilot-audit.mjs`, `scripts/pilot-rehearsal.mjs`, `scripts/docs-link-check.mjs`, and `scripts/history-secret-scan.mjs`. The pilot package is `pnpm test:pilot`; the service smoke is `pnpm test:e2e -- pilot-smoke`.

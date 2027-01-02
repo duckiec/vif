@@ -10,3 +10,10 @@ export interface HealthReport {
     redis: DependencyCheck;
   };
 }
+
+export interface LivenessReport {
+  status: "ok";
+  service: "vif-api";
+  timestamp: string;
+  uptimeSeconds: number;
+}

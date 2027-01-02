@@ -317,7 +317,7 @@ export function resolveHubConfig(
   const instanceId =
     env.HUB_INSTANCE_ID?.trim() || `hub_${venueId.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}`;
   const deviceId = env.HUB_DEVICE_ID?.trim() || `hub:${instanceId}`;
-  const cloudApiUrl = normalizeBaseUrl(env.HUB_CLOUD_API_URL);
+  const cloudApiUrl = normalizeBaseUrl(env.HUB_CLOUD_API_URL ?? env.VIF_PUBLIC_API_URL);
   const syncToken = env.HUB_SYNC_TOKEN?.trim() ? env.HUB_SYNC_TOKEN.trim() : null;
   const logLevelRaw = env.HUB_LOG_LEVEL ?? env.LOG_LEVEL;
   const logLevel = parseLogLevel(logLevelRaw, env.NODE_ENV === "test" ? "silent" : "info");

@@ -36,7 +36,7 @@ Fixed-window per-IP minute limits live in `@vif/domain/security` (`evaluateRateL
 | Public capability exports (`/v1/public/guests/exports/*`, `/v1/reports/exports/*`) | 60/min | Additional bucket in the global hook |
 
 - Environment overrides: `SECURITY_RATE_LIMIT_PER_MINUTE`, `SECURITY_AUTH_RATE_LIMIT_PER_MINUTE`, `SECURITY_PUBLIC_EXPORT_RATE_LIMIT_PER_MINUTE`.
-- `FixedWindowRateLimiter` is bounded (20,000 buckets), sweeps expired keys, and is shared by `PublicRateLimiterService`; the global hook must run after observability so `429` responses include `x-trace-id` and access logs. `/health` is exempt so orchestrators/probes never get rate-limited.
+- `FixedWindowRateLimiter` is bounded (20,000 buckets), sweeps expired keys, and is shared by `PublicRateLimiterService`; the global hook must run after observability so `429` responses include `x-trace-id` and access logs. `/health`, `/healthz`, and `/readyz` are exempt so orchestrators/probes never get rate-limited.
 - `tests/integration/security.test.mjs` sends the 1,001st request from one IP and asserts `429` + `Retry-After` while a second IP stays unaffected; it also exhausts the auth, public-booking-create, and public-export buckets and asserts RFC 7807 bodies + headers.
 - Operational note: buckets are in-process per API instance. Horizontal scaling should move the same keys to Redis (deferred with the edge limiter in STEP-032/035); limits are conservative per instance until then.
 

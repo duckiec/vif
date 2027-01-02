@@ -1,7 +1,11 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { type DatabaseConfig, resolveDatabaseConfig } from "@vif/db";
-import { SECURITY_RATE_LIMITS, validateProductionSecret } from "@vif/domain/security";
+import {
+  parseCorsOrigins,
+  SECURITY_RATE_LIMITS,
+  validateProductionSecret,
+} from "@vif/domain/security";
 
 const ROOT_ENV_FILE = fileURLToPath(new URL("../../../.env", import.meta.url));
 const LOCAL_REDIS_URL = "redis://localhost:6379";
@@ -24,6 +28,16 @@ export interface AuthConfig {
   mfaChallengeTtlSeconds: number;
   inviteTtlHours: number;
   secureCookies: boolean;
+  cookieName: string;
+  cookieDomain: string | null;
+}
+
+export interface RuntimeConfig {
+  publicWebUrl: string;
+  publicApiUrl: string;
+  publicKdsUrl: string;
+  corsOrigins: string[];
+  trustProxy: boolean;
 }
 
 export const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
@@ -86,6 +100,7 @@ export interface ApiConfig {
   port: number;
   database: DatabaseConfig;
   redisUrl: string;
+  runtime: RuntimeConfig;
   auth: AuthConfig;
   security: SecurityConfig;
   compliance: ComplianceConfig;
@@ -105,6 +120,69 @@ const LOCAL_POSTMARK_FROM_NAME = "Maison Orme";
 const DEFAULT_MONERIS_OFFLINE_LIMIT_CENTS = 10_000;
 const DEFAULT_NOTIFICATION_RECIPIENT_HOURLY_LIMIT = 8;
 const DEFAULT_NOTIFICATION_VENUE_MINUTE_LIMIT = 120;
+const DEFAULT_PUBLIC_WEB_URL = "http://localhost:3000";
+const DEFAULT_PUBLIC_KDS_URL = "http://localhost:5174";
+const DEFAULT_COOKIE_NAME = "vif_session";
+const COOKIE_NAME_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const COOKIE_DOMAIN_PATTERN =
+  /^\.?[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$/;
+
+export function parseBoolean(raw: string | undefined, fallback: boolean, name: string): boolean {
+  if (raw === undefined || raw.trim() === "") {
+    return fallback;
+  }
+  const value = raw.trim().toLowerCase();
+  if (["1", "true", "yes", "on"].includes(value)) {
+    return true;
+  }
+  if (["0", "false", "no", "off"].includes(value)) {
+    return false;
+  }
+  throw new Error(`${name} must be a boolean (true/false, 1/0, yes/no, on/off)`);
+}
+
+/** Normalizes a public URL to a scheme://host[:port] origin (no path/query/credentials). */
+export function normalizePublicUrl(
+  raw: string | undefined,
+  fallback: string,
+  name: string,
+  options: { requireHttps?: boolean } = {},
+): string {
+  const value = raw?.trim() ? raw.trim() : fallback;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`${name} must be a valid http(s) URL`);
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`${name} must use http:// or https://`);
+  }
+  if (url.username || url.password) {
+    throw new Error(`${name} must not include credentials`);
+  }
+  if (url.search || url.hash) {
+    throw new Error(`${name} must not include a query string or hash`);
+  }
+  if (url.pathname !== "/") {
+    throw new Error(`${name} must be an origin without a path`);
+  }
+  if (options.requireHttps && url.protocol !== "https:") {
+    throw new Error(`${name} must use https:// in production`);
+  }
+  return url.origin;
+}
+
+function normalizeCookieDomain(raw: string | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) {
+    return null;
+  }
+  if (!COOKIE_DOMAIN_PATTERN.test(value)) {
+    throw new Error("VIF_COOKIE_DOMAIN must be a valid cookie domain (for example .example.com)");
+  }
+  return value.toLowerCase();
+}
 
 function parsePort(raw: string | undefined): number {
   if (raw === undefined || raw === "") {
@@ -151,6 +229,13 @@ export function resolveAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthCon
       throw new Error(`AUTH_JWT_SECRET ${problem} in production`);
     }
   }
+  const cookieName = env.VIF_COOKIE_NAME?.trim() || DEFAULT_COOKIE_NAME;
+  if (!COOKIE_NAME_PATTERN.test(cookieName)) {
+    throw new Error(
+      "VIF_COOKIE_NAME must contain only letters, digits, underscores, or hyphens (1-64 chars)",
+    );
+  }
+  const cookieDomain = normalizeCookieDomain(env.VIF_COOKIE_DOMAIN);
   return {
     jwtSecret,
     sessionTtlSeconds: parsePositiveInt(
@@ -168,7 +253,67 @@ export function resolveAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthCon
       DEFAULT_INVITE_TTL_HOURS,
       "AUTH_INVITE_TTL_HOURS",
     ),
-    secureCookies: production,
+    secureCookies: parseBoolean(env.VIF_COOKIE_SECURE, production, "VIF_COOKIE_SECURE"),
+    cookieName,
+    cookieDomain,
+  };
+}
+
+export function resolveRuntimeConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig {
+  const apiPort = parsePort(env.API_PORT);
+  const production =
+    env.VIF_ENV === "production" || (env.VIF_ENV === undefined && env.NODE_ENV === "production");
+  const publicWebRaw = env.VIF_PUBLIC_WEB_URL?.trim();
+  const publicApiRaw = env.VIF_PUBLIC_API_URL?.trim();
+  if (production && !publicWebRaw) {
+    throw new Error("VIF_PUBLIC_WEB_URL is required in production");
+  }
+  if (production && !publicApiRaw) {
+    throw new Error("VIF_PUBLIC_API_URL is required in production");
+  }
+  const publicWebUrl = normalizePublicUrl(
+    publicWebRaw,
+    DEFAULT_PUBLIC_WEB_URL,
+    "VIF_PUBLIC_WEB_URL",
+    { requireHttps: production },
+  );
+  const publicApiUrl = normalizePublicUrl(
+    publicApiRaw,
+    `http://127.0.0.1:${apiPort}`,
+    "VIF_PUBLIC_API_URL",
+    { requireHttps: production },
+  );
+  const publicKdsUrl = normalizePublicUrl(
+    env.VIF_PUBLIC_KDS_URL,
+    production ? publicWebUrl : DEFAULT_PUBLIC_KDS_URL,
+    "VIF_PUBLIC_KDS_URL",
+    { requireHttps: production },
+  );
+  const parsedCors = parseCorsOrigins(env.VIF_CORS_ORIGINS);
+  if (parsedCors.invalid.length > 0) {
+    throw new Error(
+      `VIF_CORS_ORIGINS contains invalid origin(s): ${parsedCors.invalid.join(", ")}. ` +
+        "Use comma-separated scheme://host[:port] origins (no wildcards, paths, or credentials).",
+    );
+  }
+  let corsOrigins = parsedCors.origins;
+  if (corsOrigins.length === 0) {
+    corsOrigins = [...new Set([publicWebUrl, publicKdsUrl])];
+  }
+  if (production) {
+    const insecure = corsOrigins.filter((origin) => !origin.startsWith("https://"));
+    if (insecure.length > 0) {
+      throw new Error(
+        `VIF_CORS_ORIGINS must use https:// origins in production: ${insecure.join(", ")}`,
+      );
+    }
+  }
+  return {
+    publicWebUrl,
+    publicApiUrl,
+    publicKdsUrl,
+    corsOrigins,
+    trustProxy: parseBoolean(env.VIF_TRUST_PROXY, false, "VIF_TRUST_PROXY"),
   };
 }
 
@@ -387,6 +532,7 @@ export function resolveApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfi
     port: parsePort(env.API_PORT),
     database: resolveDatabaseConfig(env),
     redisUrl,
+    runtime: resolveRuntimeConfig(env),
     auth: resolveAuthConfig(env),
     security: resolveSecurityConfig(env),
     compliance: resolveComplianceConfig(env),

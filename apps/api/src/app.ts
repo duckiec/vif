@@ -5,6 +5,7 @@ import type { DestinationStream } from "pino";
 import { AppModule } from "./app.module.js";
 import { registerCors } from "./cors.js";
 import { resolveApiConfig } from "./env.js";
+import { registerOpenApi } from "./meta/openapi.js";
 import { recentApiLogs, teeDestination } from "./observability/log-buffer.js";
 import { createLogger, PinoNestLogger } from "./observability/logger.js";
 import { registerRequestObservability } from "./observability/request-observability.js";
@@ -29,10 +30,15 @@ export async function createApp(options: CreateAppOptions = {}): Promise<NestFas
   const telemetry = createTelemetry(config.observability);
   const errorReporter = createErrorReporter(config.observability);
 
-  const adapter = new FastifyAdapter({ logger: false, routerOptions: { maxParamLength: 1024 } });
+  const adapter = new FastifyAdapter({
+    logger: false,
+    trustProxy: config.runtime.trustProxy,
+    routerOptions: { maxParamLength: 1024 },
+  });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     logger: new PinoNestLogger(logger),
   });
+  registerOpenApi(app);
 
   app.useGlobalFilters(
     new ProblemFilter({

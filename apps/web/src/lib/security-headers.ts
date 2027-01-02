@@ -12,7 +12,7 @@ export function resolveWebSecurityHeaders(
   return webSecurityHeaders({
     production,
     development: !production,
-    apiOrigins: [env.NEXT_PUBLIC_API_URL],
+    apiOrigins: [env.NEXT_PUBLIC_API_URL ?? env.VIF_PUBLIC_API_URL],
     sentryDsn: env.NEXT_PUBLIC_SENTRY_DSN,
   });
 }

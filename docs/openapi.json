@@ -1,0 +1,3818 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Auth"]
+      }
+    },
+    "/v1/auth/mfa/verify": {
+      "post": {
+        "operationId": "AuthController_verifyMfa",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Auth"]
+      }
+    },
+    "/v1/auth/mfa/setup": {
+      "post": {
+        "operationId": "AuthController_setupMfa",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Auth"]
+      }
+    },
+    "/v1/auth/mfa/enable": {
+      "post": {
+        "operationId": "AuthController_enableMfa",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Auth"]
+      }
+    },
+    "/v1/auth/realtime-token": {
+      "post": {
+        "operationId": "AuthController_realtimeToken",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Auth"]
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Auth"]
+      }
+    },
+    "/v1/auth/invites/{token}": {
+      "get": {
+        "operationId": "AuthController_previewInvite",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Auth"]
+      }
+    },
+    "/v1/auth/invites/accept": {
+      "post": {
+        "operationId": "AuthController_acceptInvite",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Auth"]
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "MeController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Me"]
+      }
+    },
+    "/v1/tenants/{tenantId}/venues": {
+      "get": {
+        "operationId": "TenantsController_listVenues",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Tenants"]
+      }
+    },
+    "/v1/tenants/{tenantId}/staff": {
+      "get": {
+        "operationId": "TenantsController_listStaff",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Tenants"]
+      }
+    },
+    "/v1/tenants/{tenantId}/invites": {
+      "post": {
+        "operationId": "TenantsController_createInvite",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Tenants"]
+      }
+    },
+    "/v1/tenants/{tenantId}/memberships/{membershipId}": {
+      "patch": {
+        "operationId": "TenantsController_updateMembershipRole",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Tenants"]
+      }
+    },
+    "/v1/venues/{venueId}": {
+      "get": {
+        "operationId": "VenuesController_getVenue",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Venues"]
+      },
+      "patch": {
+        "operationId": "VenuesController_updateVenue",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Venues"]
+      }
+    },
+    "/v1/venues/{venueId}/audit": {
+      "get": {
+        "operationId": "VenuesController_listAudit",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Venues"]
+      }
+    },
+    "/v1/venues/{venueId}/feature-flags": {
+      "get": {
+        "operationId": "FeatureFlagsController_list",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["FeatureFlags"]
+      }
+    },
+    "/v1/venues/{venueId}/floors": {
+      "get": {
+        "operationId": "FloorsController_listFloors",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Floors"]
+      },
+      "post": {
+        "operationId": "FloorsController_createFloor",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Floors"]
+      }
+    },
+    "/v1/venues/{venueId}/floors/events": {
+      "get": {
+        "operationId": "FloorsController_streamEvents",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Floors"]
+      }
+    },
+    "/v1/venues/{venueId}/floors/{floorId}": {
+      "get": {
+        "operationId": "FloorsController_getFloor",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "floorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Floors"]
+      },
+      "put": {
+        "operationId": "FloorsController_saveFloor",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "floorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Floors"]
+      },
+      "delete": {
+        "operationId": "FloorsController_deleteFloor",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "floorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Floors"]
+      }
+    },
+    "/v1/venues/{venueId}/floors/{floorId}/publish": {
+      "post": {
+        "operationId": "FloorsController_publishFloor",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "floorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Floors"]
+      }
+    },
+    "/v1/venues/{venueId}/host-board": {
+      "get": {
+        "operationId": "HostBoardController_getHostBoard",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["HostBoard"]
+      }
+    },
+    "/v1/venues/{venueId}/host-board/events": {
+      "get": {
+        "operationId": "HostBoardController_streamEvents",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["HostBoard"]
+      }
+    },
+    "/v1/venues/{venueId}/host-board/seat": {
+      "post": {
+        "operationId": "HostBoardController_seatParty",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["HostBoard"]
+      }
+    },
+    "/v1/venues/{venueId}/host-board/transfer": {
+      "post": {
+        "operationId": "HostBoardController_transferTable",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["HostBoard"]
+      }
+    },
+    "/v1/venues/{venueId}/host-board/merge": {
+      "post": {
+        "operationId": "HostBoardController_mergeTables",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["HostBoard"]
+      }
+    },
+    "/v1/venues/{venueId}/host-board/block": {
+      "post": {
+        "operationId": "HostBoardController_setTableBlocked",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["HostBoard"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/notifications/status": {
+      "get": {
+        "operationId": "NotificationsController_getStatus",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Notifications"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/notifications/connect": {
+      "post": {
+        "operationId": "NotificationsController_connect",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Notifications"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/notifications/disconnect": {
+      "post": {
+        "operationId": "NotificationsController_disconnect",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Notifications"]
+      }
+    },
+    "/v1/venues/{venueId}/notifications/process": {
+      "post": {
+        "operationId": "NotificationsController_process",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Notifications"]
+      }
+    },
+    "/v1/venues/{venueId}/notifications/retry": {
+      "post": {
+        "operationId": "NotificationsController_retry",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Notifications"]
+      }
+    },
+    "/v1/venues/{venueId}/notifications/marketing": {
+      "post": {
+        "operationId": "NotificationsController_sendMarketing",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Notifications"]
+      }
+    },
+    "/v1/webhooks/twilio": {
+      "post": {
+        "operationId": "NotificationsWebhookController_handleTwilio",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["NotificationsWebhook"]
+      }
+    },
+    "/v1/webhooks/postmark": {
+      "post": {
+        "operationId": "NotificationsWebhookController_handlePostmark",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["NotificationsWebhook"]
+      }
+    },
+    "/v1/venues/{venueId}/availability": {
+      "get": {
+        "operationId": "ReservationsController_getAvailability",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      }
+    },
+    "/v1/venues/{venueId}/reservations": {
+      "get": {
+        "operationId": "ReservationsController_getReservationBook",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      },
+      "post": {
+        "operationId": "ReservationsController_createReservation",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      }
+    },
+    "/v1/venues/{venueId}/reservations/metrics": {
+      "get": {
+        "operationId": "ReservationsController_getMetrics",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      }
+    },
+    "/v1/venues/{venueId}/reservations/reminders/run": {
+      "post": {
+        "operationId": "ReservationsController_runReminders",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      }
+    },
+    "/v1/venues/{venueId}/reservations/{id}": {
+      "patch": {
+        "operationId": "ReservationsController_updateReservation",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      }
+    },
+    "/v1/venues/{venueId}/reservations/{id}/seat": {
+      "post": {
+        "operationId": "ReservationsController_seatReservation",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      }
+    },
+    "/v1/venues/{venueId}/reservations/{id}/no-show": {
+      "post": {
+        "operationId": "ReservationsController_noShowReservation",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      }
+    },
+    "/v1/venues/{venueId}/waitlist": {
+      "get": {
+        "operationId": "ReservationsController_listWaitlist",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      },
+      "post": {
+        "operationId": "ReservationsController_createWaitlistEntry",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      }
+    },
+    "/v1/venues/{venueId}/waitlist/{id}/seat": {
+      "post": {
+        "operationId": "ReservationsController_seatWaitlistEntry",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      }
+    },
+    "/v1/venues/{venueId}/waitlist/{id}/call": {
+      "post": {
+        "operationId": "ReservationsController_callWaitlistEntry",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reservations"]
+      }
+    },
+    "/v1/public/venues/{slug}": {
+      "get": {
+        "operationId": "PublicReservationsController_getVenueProfile",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["PublicReservations"]
+      }
+    },
+    "/v1/public/venues/{slug}/availability": {
+      "get": {
+        "operationId": "PublicReservationsController_getAvailability",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["PublicReservations"]
+      }
+    },
+    "/v1/public/venues/{slug}/reservations": {
+      "post": {
+        "operationId": "PublicReservationsController_createReservation",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["PublicReservations"]
+      }
+    },
+    "/v1/public/venues/{slug}/reservations/{code}": {
+      "get": {
+        "operationId": "PublicReservationsController_getReservation",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["PublicReservations"]
+      }
+    },
+    "/v1/public/venues/{slug}/reservations/{code}/cancel": {
+      "post": {
+        "operationId": "PublicReservationsController_cancelReservation",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["PublicReservations"]
+      }
+    },
+    "/v1/venues/{venueId}/guests": {
+      "get": {
+        "operationId": "GuestsController_listGuests",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Guests"]
+      },
+      "post": {
+        "operationId": "GuestsController_createGuest",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Guests"]
+      }
+    },
+    "/v1/venues/{venueId}/guests/duplicates": {
+      "get": {
+        "operationId": "GuestsController_findDuplicates",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Guests"]
+      }
+    },
+    "/v1/venues/{venueId}/guests/{id}": {
+      "get": {
+        "operationId": "GuestsController_getGuest",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Guests"]
+      },
+      "patch": {
+        "operationId": "GuestsController_updateGuest",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Guests"]
+      }
+    },
+    "/v1/venues/{venueId}/guests/{id}/consent": {
+      "post": {
+        "operationId": "GuestsController_setConsent",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Guests"]
+      }
+    },
+    "/v1/venues/{venueId}/guests/{id}/merge": {
+      "post": {
+        "operationId": "GuestsController_mergeGuest",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Guests"]
+      }
+    },
+    "/v1/venues/{venueId}/guests/{id}/export": {
+      "post": {
+        "operationId": "GuestsController_exportGuest",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Guests"]
+      }
+    },
+    "/v1/venues/{venueId}/guests/{id}/legal-hold": {
+      "post": {
+        "operationId": "GuestsController_setLegalHold",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Guests"]
+      }
+    },
+    "/v1/venues/{venueId}/guests/{id}/anonymize": {
+      "post": {
+        "operationId": "GuestsController_anonymizeGuest",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Guests"]
+      }
+    },
+    "/v1/public/guests/exports/{token}": {
+      "get": {
+        "operationId": "PublicGuestExportsController_getExport",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["PublicGuestExports"]
+      }
+    },
+    "/v1/venues/{venueId}/menus": {
+      "get": {
+        "operationId": "MenusController_listMenus",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      },
+      "post": {
+        "operationId": "MenusController_createMenu",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/events": {
+      "get": {
+        "operationId": "MenusController_streamEvents",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/allergen-sheet": {
+      "get": {
+        "operationId": "MenusController_getAllergenSheet",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}": {
+      "get": {
+        "operationId": "MenusController_getMenu",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      },
+      "put": {
+        "operationId": "MenusController_saveMenuDraft",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}/draft": {
+      "post": {
+        "operationId": "MenusController_createDraft",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}/publish": {
+      "post": {
+        "operationId": "MenusController_publishMenu",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}/categories": {
+      "post": {
+        "operationId": "MenusController_createCategory",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}/categories/{categoryId}": {
+      "patch": {
+        "operationId": "MenusController_updateCategory",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      },
+      "delete": {
+        "operationId": "MenusController_deleteCategory",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}/items": {
+      "post": {
+        "operationId": "MenusController_createItem",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}/items/{itemId}": {
+      "patch": {
+        "operationId": "MenusController_updateItem",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      },
+      "delete": {
+        "operationId": "MenusController_deleteItem",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}/items/{itemId}/modifier-groups": {
+      "post": {
+        "operationId": "MenusController_createModifierGroup",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}/modifier-groups/{groupId}": {
+      "patch": {
+        "operationId": "MenusController_updateModifierGroup",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      },
+      "delete": {
+        "operationId": "MenusController_deleteModifierGroup",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}/modifier-groups/{groupId}/options": {
+      "post": {
+        "operationId": "MenusController_createModifierOption",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/venues/{venueId}/menus/{menuId}/modifier-options/{optionId}": {
+      "patch": {
+        "operationId": "MenusController_updateModifierOption",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "optionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      },
+      "delete": {
+        "operationId": "MenusController_deleteModifierOption",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "optionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Menus"]
+      }
+    },
+    "/v1/public/venues/{slug}/menu": {
+      "get": {
+        "operationId": "PublicMenusController_getPublicMenu",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["PublicMenus"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/lightspeed/connect": {
+      "post": {
+        "operationId": "LightspeedController_connect",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Lightspeed"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/lightspeed/disconnect": {
+      "post": {
+        "operationId": "LightspeedController_disconnect",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Lightspeed"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/lightspeed/status": {
+      "get": {
+        "operationId": "LightspeedController_getStatus",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Lightspeed"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/lightspeed/sync": {
+      "post": {
+        "operationId": "LightspeedController_sync",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Lightspeed"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/lightspeed/retry": {
+      "post": {
+        "operationId": "LightspeedController_retry",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Lightspeed"]
+      }
+    },
+    "/v1/webhooks/lightspeed": {
+      "post": {
+        "operationId": "LightspeedWebhookController_handleLightspeedWebhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["LightspeedWebhook"]
+      }
+    },
+    "/v1/venues/{venueId}/reports/summary": {
+      "get": {
+        "operationId": "ReportsController_getSummary",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reports"]
+      }
+    },
+    "/v1/venues/{venueId}/reports/{report}": {
+      "get": {
+        "operationId": "ReportsController_getReport",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "report",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reports"]
+      }
+    },
+    "/v1/venues/{venueId}/reports/{report}/export": {
+      "post": {
+        "operationId": "ReportsController_createExport",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "report",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reports"]
+      }
+    },
+    "/v1/reports/exports/{token}": {
+      "get": {
+        "operationId": "PublicReportExportsController_download",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["PublicReportExports"]
+      }
+    },
+    "/v1/venues/{venueId}/realtime/events": {
+      "get": {
+        "operationId": "RealtimeController_listEvents",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Realtime"]
+      }
+    },
+    "/v1/venues/{venueId}/realtime/presence": {
+      "get": {
+        "operationId": "RealtimeController_getPresence",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Realtime"]
+      }
+    },
+    "/v1/venues/{venueId}/approvals": {
+      "post": {
+        "operationId": "ApprovalsController_createApproval",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Approvals"]
+      }
+    },
+    "/v1/venues/{venueId}/ordering": {
+      "get": {
+        "operationId": "OrderingController_getOrdering",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Ordering"]
+      }
+    },
+    "/v1/venues/{venueId}/ordering/send": {
+      "post": {
+        "operationId": "OrderingController_sendOrder",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Ordering"]
+      }
+    },
+    "/v1/venues/{venueId}/ordering/sends/{sendId}/undo": {
+      "post": {
+        "operationId": "OrderingController_undoOrderSend",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sendId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Ordering"]
+      }
+    },
+    "/v1/venues/{venueId}/checks/{checkId}": {
+      "get": {
+        "operationId": "ChecksController_getCheck",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Checks"]
+      }
+    },
+    "/v1/venues/{venueId}/checks/{checkId}/items/{itemId}/void": {
+      "post": {
+        "operationId": "ChecksController_voidItem",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Checks"]
+      }
+    },
+    "/v1/venues/{venueId}/checks/{checkId}/discounts": {
+      "post": {
+        "operationId": "ChecksController_applyDiscount",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Checks"]
+      }
+    },
+    "/v1/venues/{venueId}/checks/{checkId}/comps": {
+      "post": {
+        "operationId": "ChecksController_applyComp",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Checks"]
+      }
+    },
+    "/v1/venues/{venueId}/checks/{checkId}/splits/preview": {
+      "post": {
+        "operationId": "ChecksController_previewSplits",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Checks"]
+      }
+    },
+    "/v1/venues/{venueId}/checks/{checkId}/splits": {
+      "put": {
+        "operationId": "ChecksController_saveSplits",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Checks"]
+      },
+      "delete": {
+        "operationId": "ChecksController_clearSplits",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Checks"]
+      }
+    },
+    "/v1/venues/{venueId}/checks/{checkId}/close": {
+      "post": {
+        "operationId": "ChecksController_closeCheck",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Checks"]
+      }
+    },
+    "/v1/venues/{venueId}/checks/{checkId}/reopen": {
+      "post": {
+        "operationId": "ChecksController_reopenCheck",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Checks"]
+      }
+    },
+    "/v1/venues/{venueId}/kds/tickets": {
+      "get": {
+        "operationId": "KdsController_getTickets",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Kds"]
+      }
+    },
+    "/v1/venues/{venueId}/kds/tickets/{ticketId}/bump": {
+      "post": {
+        "operationId": "KdsController_bumpTicket",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ticketId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Kds"]
+      }
+    },
+    "/v1/venues/{venueId}/kds/tickets/{ticketId}/recall": {
+      "post": {
+        "operationId": "KdsController_recallTicket",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ticketId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Kds"]
+      }
+    },
+    "/v1/venues/{venueId}/kds/courses/ready": {
+      "post": {
+        "operationId": "KdsController_bumpCourse",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Kds"]
+      }
+    },
+    "/v1/venues/{venueId}/86": {
+      "get": {
+        "operationId": "Board86Controller_getBoard",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Board86"]
+      },
+      "post": {
+        "operationId": "Board86Controller_markItem",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Board86"]
+      }
+    },
+    "/v1/venues/{venueId}/86/{id}": {
+      "delete": {
+        "operationId": "Board86Controller_restoreItem",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Board86"]
+      }
+    },
+    "/v1/venues/{venueId}/86/{id}/retry": {
+      "post": {
+        "operationId": "Board86Controller_retryPropagation",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Board86"]
+      }
+    },
+    "/v1/venues/{venueId}/sync/status": {
+      "get": {
+        "operationId": "SyncController_getStatus",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Sync"]
+      }
+    },
+    "/v1/venues/{venueId}/sync/conflicts": {
+      "get": {
+        "operationId": "SyncController_listConflicts",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Sync"]
+      }
+    },
+    "/v1/venues/{venueId}/sync/conflicts/{id}/resolve": {
+      "post": {
+        "operationId": "SyncController_resolveConflict",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Sync"]
+      }
+    },
+    "/v1/venues/{venueId}/sync/push": {
+      "post": {
+        "operationId": "SyncController_push",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Sync"]
+      }
+    },
+    "/v1/venues/{venueId}/sync/retry": {
+      "post": {
+        "operationId": "SyncController_retry",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Sync"]
+      }
+    },
+    "/v1/venues/{venueId}/sync/process": {
+      "post": {
+        "operationId": "SyncController_process",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Sync"]
+      }
+    },
+    "/v1/venues/{venueId}/sync/outbox": {
+      "get": {
+        "operationId": "SyncController_listOutbox",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Sync"]
+      }
+    },
+    "/v1/venues/{venueId}/payments/intent": {
+      "post": {
+        "operationId": "PaymentsController_createIntent",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Payments"]
+      }
+    },
+    "/v1/venues/{venueId}/payments/context": {
+      "get": {
+        "operationId": "PaymentsController_context",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Payments"]
+      }
+    },
+    "/v1/venues/{venueId}/payments/intent/{id}/receipt": {
+      "post": {
+        "operationId": "PaymentsController_receipt",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Payments"]
+      }
+    },
+    "/v1/venues/{venueId}/payments/{id}/refund": {
+      "post": {
+        "operationId": "PaymentsController_refund",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Payments"]
+      }
+    },
+    "/v1/venues/{venueId}/payments": {
+      "get": {
+        "operationId": "PaymentsController_list",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Payments"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/moneris/connect": {
+      "post": {
+        "operationId": "MonerisController_connect",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Moneris"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/moneris/disconnect": {
+      "post": {
+        "operationId": "MonerisController_disconnect",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Moneris"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/moneris/status": {
+      "get": {
+        "operationId": "MonerisController_status",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Moneris"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/moneris/terminals": {
+      "post": {
+        "operationId": "MonerisController_pairTerminal",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Moneris"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/moneris/terminals/{terminalId}": {
+      "delete": {
+        "operationId": "MonerisController_unpairTerminal",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "terminalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Moneris"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/moneris/terminals/{terminalId}/health": {
+      "post": {
+        "operationId": "MonerisController_checkTerminalHealth",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "terminalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Moneris"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/moneris/sync": {
+      "post": {
+        "operationId": "MonerisController_sync",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Moneris"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/moneris/retry": {
+      "post": {
+        "operationId": "MonerisController_retry",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Moneris"]
+      }
+    },
+    "/v1/webhooks/moneris": {
+      "post": {
+        "operationId": "MonerisWebhookController_handleMonerisWebhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["MonerisWebhook"]
+      }
+    },
+    "/v1/venues/{venueId}/close": {
+      "get": {
+        "operationId": "CloseController_getState",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Close"]
+      },
+      "post": {
+        "operationId": "CloseController_closeDay",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Close"]
+      }
+    },
+    "/v1/venues/{venueId}/close/reopen": {
+      "post": {
+        "operationId": "CloseController_reopenDay",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Close"]
+      }
+    },
+    "/v1/venues/{venueId}/close/{closeId}/export": {
+      "post": {
+        "operationId": "CloseController_exportClose",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "closeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Close"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/quickbooks/status": {
+      "get": {
+        "operationId": "CloseController_quickBooksStatus",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Close"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/quickbooks/connect": {
+      "post": {
+        "operationId": "CloseController_connectQuickBooks",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Close"]
+      }
+    },
+    "/v1/venues/{venueId}/integrations/quickbooks/disconnect": {
+      "post": {
+        "operationId": "CloseController_disconnectQuickBooks",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Close"]
+      }
+    },
+    "/v1/tenants/{tenantId}/compliance": {
+      "get": {
+        "operationId": "ComplianceController_getStatus",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Compliance"]
+      }
+    },
+    "/v1/tenants/{tenantId}/compliance/retention/run": {
+      "post": {
+        "operationId": "ComplianceController_runRetention",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Compliance"]
+      }
+    },
+    "/v1/venues/{venueId}/training": {
+      "get": {
+        "operationId": "TrainingController_getStatus",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Training"]
+      }
+    },
+    "/v1/venues/{venueId}/training/reset": {
+      "post": {
+        "operationId": "TrainingController_reset",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Training"]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "HealthController_getHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Health"]
+      }
+    },
+    "/healthz": {
+      "get": {
+        "operationId": "ProbeController_getLiveness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Probe"]
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "ProbeController_getReadiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Probe"]
+      }
+    },
+    "/v1/meta": {
+      "get": {
+        "operationId": "MetaController_getMeta",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Meta"]
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "OpenApiController_getOpenApi",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["OpenApi"]
+      }
+    },
+    "/docs": {
+      "get": {
+        "operationId": "OpenApiController_getDocs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["OpenApi"]
+      }
+    },
+    "/internal/observability/test-error": {
+      "post": {
+        "operationId": "ObservabilityController_triggerTestError",
+        "parameters": [],
+        "responses": {
+          "500": {
+            "description": ""
+          }
+        },
+        "tags": ["Observability"]
+      }
+    },
+    "/v1/venues/{venueId}/observability/overview": {
+      "get": {
+        "operationId": "OperationsController_overview",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Operations"]
+      }
+    },
+    "/v1/venues/{venueId}/observability/diagnostics": {
+      "get": {
+        "operationId": "OperationsController_diagnostics",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Operations"]
+      }
+    },
+    "/v1/venues/{venueId}/observability/log-bundle": {
+      "get": {
+        "operationId": "OperationsController_logBundle",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Operations"]
+      }
+    },
+    "/v1/venues/{venueId}/observability/alerts/evaluate": {
+      "post": {
+        "operationId": "OperationsController_evaluateAlerts",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Operations"]
+      }
+    },
+    "/v1/venues/{venueId}/hub/heartbeat": {
+      "post": {
+        "operationId": "HubHeartbeatController_heartbeat",
+        "parameters": [
+          {
+            "name": "venueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["HubHeartbeat"]
+      }
+    },
+    "/v1/public/status": {
+      "get": {
+        "operationId": "PublicStatusController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["PublicStatus"]
+      }
+    }
+  },
+  "info": {
+    "title": "Vif API",
+    "description": "Vif Restaurant OS API. Runtime discovery is available at /v1/meta; health probes at /health, /healthz, and /readyz.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {}
+  }
+}

@@ -173,8 +173,8 @@ const allPackages = [
   "fiscal",
   "config",
 ] as const;
-const placeholderPackages = ["api-client", "fiscal"] as const;
-const implementedPackages = ["domain", "integrations"] as const;
+const placeholderPackages = ["fiscal"] as const;
+const implementedPackages = ["domain", "integrations", "api-client"] as const;
 
 const exactVersion = /^\d+\.\d+\.\d+$/;
 
@@ -9626,5 +9626,223 @@ describe("STEP-041 Open-source repository baseline and community files", () => {
     ]) {
       expect(historyScript, contract).toContain(contract);
     }
+  });
+});
+
+describe("STEP-042 Runtime configuration and API contracts", () => {
+  it("ships env-driven URLs/cookies/proxy, health/meta/OpenAPI/docs endpoints, and a generated client", () => {
+    for (const file of [
+      "apps/api/src/meta/meta.service.ts",
+      "apps/api/src/meta/meta.controller.ts",
+      "apps/api/src/meta/meta.module.ts",
+      "apps/api/src/meta/openapi.ts",
+      "apps/api/src/meta/openapi.service.ts",
+      "apps/api/src/meta/openapi-docs.ts",
+      "apps/api/src/auth/cookies.test.ts",
+      "scripts/generate-openapi.mjs",
+      "scripts/generate-api-client.mjs",
+      "docs/openapi.json",
+      "docs/runtime-config.md",
+      "tests/integration/runtime-contracts.test.mjs",
+      "packages/api-client/src/index.test.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const rootPkg = JSON.parse(read("package.json"));
+    expect(rootPkg.scripts["openapi:generate"]).toContain("scripts/generate-openapi.mjs");
+    expect(rootPkg.scripts["api-client:generate"]).toContain("scripts/generate-api-client.mjs");
+    expect(rootPkg.scripts["api:generate"]).toContain("scripts/generate-openapi.mjs");
+    expect(rootPkg.scripts["api:generate"]).toContain("scripts/generate-api-client.mjs");
+    const apiPkg = JSON.parse(read("apps/api/package.json"));
+    expect(apiPkg.dependencies["@nestjs/swagger"]).toBeTruthy();
+
+    const env = read("apps/api/src/env.ts");
+    for (const contract of [
+      "export interface RuntimeConfig",
+      "resolveRuntimeConfig",
+      "VIF_PUBLIC_WEB_URL",
+      "VIF_PUBLIC_API_URL",
+      "VIF_PUBLIC_KDS_URL",
+      "VIF_CORS_ORIGINS",
+      "VIF_TRUST_PROXY",
+      "VIF_COOKIE_NAME",
+      "VIF_COOKIE_DOMAIN",
+      "VIF_COOKIE_SECURE",
+      "normalizePublicUrl",
+      "origin without a path",
+      "must use https:// in production",
+      "trustProxy",
+    ]) {
+      expect(env, contract).toContain(contract);
+    }
+    const cors = read("apps/api/src/cors.ts");
+    for (const contract of [
+      "VIF_PUBLIC_WEB_URL",
+      "VIF_PUBLIC_KDS_URL",
+      "normalizePublicUrl",
+      "no wildcards",
+      "https:// origins in production",
+    ]) {
+      expect(cors, contract).toContain(contract);
+    }
+    const cookies = read("apps/api/src/auth/cookies.ts");
+    for (const contract of [
+      "SessionCookieOptions",
+      "readSessionCookie",
+      "serializeSessionCookie",
+      "clearSessionCookie",
+      "Domain=",
+      "Secure",
+    ]) {
+      expect(cookies, contract).toContain(contract);
+    }
+
+    const appSource = read("apps/api/src/app.ts");
+    expect(appSource).toContain("trustProxy: config.runtime.trustProxy");
+    expect(appSource).toContain("registerOpenApi");
+    expect(read("apps/api/src/app.module.ts")).toContain("MetaModule");
+    expect(read("apps/api/src/auth/auth.guard.ts")).toContain("this.config.auth.cookieName");
+    expect(read("apps/api/src/realtime/realtime.service.ts")).toContain(
+      "this.config.runtime.corsOrigins",
+    );
+
+    const health = read("apps/api/src/health/health.controller.ts");
+    for (const contract of [
+      '@Controller("health")',
+      "@Get()",
+      '@Get("healthz")',
+      '@Get("readyz")',
+      "getLiveness",
+      "getReadiness",
+      "ProbeController",
+    ]) {
+      expect(health, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/security.ts")).toContain('pathname === "/healthz"');
+    expect(read("packages/domain/src/security.ts")).toContain('pathname === "/readyz"');
+
+    const metaService = read("apps/api/src/meta/meta.service.ts");
+    for (const contract of [
+      "VIF_API_VERSION",
+      "VIF_API_CONTRACT_VERSION",
+      "capabilities",
+      "adapters",
+      "publicUrls",
+      "sessionCookie",
+      "socket.io",
+      "publicUrls",
+    ]) {
+      expect(metaService, contract).toContain(contract);
+    }
+    const metaController = read("apps/api/src/meta/meta.controller.ts");
+    for (const contract of [
+      '@Controller("v1/meta")',
+      "getMeta",
+      "openapi.json",
+      "docs",
+      "renderOpenApiDocsHtml",
+    ]) {
+      expect(metaController, contract).toContain(contract);
+    }
+
+    const spec = JSON.parse(read("docs/openapi.json"));
+    expect(spec.openapi).toMatch(/^3\./);
+    expect(spec.info).toMatchObject({ title: "Vif API", version: "0.1.0" });
+    expect(Object.keys(spec.paths).length).toBeGreaterThan(100);
+    for (const path of [
+      "/health",
+      "/healthz",
+      "/readyz",
+      "/v1/meta",
+      "/openapi.json",
+      "/docs",
+      "/v1/auth/login",
+      "/v1/venues/{venueId}/reservations",
+    ]) {
+      expect(spec.paths[path], path).toBeDefined();
+    }
+    expect(spec.components?.securitySchemes?.bearerAuth).toBeDefined();
+
+    const client = read("packages/api-client/src/index.ts");
+    for (const contract of [
+      "AUTO-GENERATED from docs/openapi.json",
+      "API_CLIENT_SOURCE",
+      "VIF_API_OPERATIONS",
+      "VifApiClient",
+      "VifApiError",
+      "buildVifApiUrl",
+      "createVifApiClient",
+      "requestOrThrow",
+      '"/v1/meta"',
+      '"/healthz"',
+      '"/readyz"',
+      '"/openapi.json"',
+      '"/docs"',
+    ]) {
+      expect(client, contract).toContain(contract);
+    }
+    expect(read("scripts/generate-openapi.mjs")).toContain("OpenApiService");
+    expect(read("scripts/generate-openapi.mjs")).toContain("docs/openapi.json");
+    expect(read("scripts/generate-api-client.mjs")).toContain("docs/openapi.json");
+    expect(read("scripts/generate-api-client.mjs")).toContain("packages/api-client/src/index.ts");
+
+    const envExample = read(".env.example");
+    for (const contract of [
+      "VIF_PUBLIC_WEB_URL=http://localhost:3000",
+      "VIF_PUBLIC_API_URL=http://127.0.0.1:3001",
+      "VIF_PUBLIC_KDS_URL=http://localhost:5174",
+      "VIF_TRUST_PROXY=0",
+      "VIF_COOKIE_NAME=vif_session",
+      "VIF_COOKIE_DOMAIN=",
+      "VIF_COOKIE_SECURE=",
+      "VIF_CORS_ORIGINS=",
+    ]) {
+      expect(envExample, contract).toContain(contract);
+    }
+
+    const webApi = read("apps/web/src/lib/api.ts");
+    expect(webApi).toContain("VIF_PUBLIC_API_URL");
+    expect(read("apps/web/next.config.ts")).toContain("VIF_PUBLIC_API_URL");
+    expect(read("apps/web/src/lib/security-headers.ts")).toContain("VIF_PUBLIC_API_URL");
+    const webCookies = read("apps/web/src/lib/session-cookies.ts");
+    for (const contract of [
+      "VIF_COOKIE_NAME",
+      "VIF_COOKIE_DOMAIN",
+      "VIF_COOKIE_SECURE",
+      "clearSessionCookieHeader",
+    ]) {
+      expect(webCookies, contract).toContain(contract);
+    }
+    expect(read("apps/kds/src/features/kds/api.ts")).toContain("VITE_PUBLIC_API_URL");
+    expect(read("apps/kds/src/features/kds/printers.ts")).toContain("VITE_PUBLIC_HUB_URL");
+    expect(read("apps/hub/src/config.ts")).toContain("VIF_PUBLIC_API_URL");
+    expect(read("apps/tablet/src/features/host/api.ts")).toContain("EXPO_PUBLIC_API_URL");
+
+    const runtimeDoc = read("docs/runtime-config.md");
+    for (const contract of [
+      "VIF_PUBLIC_WEB_URL",
+      "VIF_PUBLIC_API_URL",
+      "VIF_PUBLIC_KDS_URL",
+      "VIF_CORS_ORIGINS",
+      "VIF_TRUST_PROXY",
+      "VIF_COOKIE_NAME",
+      "VIF_COOKIE_DOMAIN",
+      "VIF_COOKIE_SECURE",
+      "/healthz",
+      "/readyz",
+      "/v1/meta",
+      "/openapi.json",
+      "/docs",
+      "reverse proxy",
+      "WebSocket",
+      "SSE",
+      "pnpm api:generate",
+    ]) {
+      expect(runtimeDoc, contract).toContain(contract);
+    }
+    expect(read("README.md")).toContain("docs/runtime-config.md");
+    expect(read("docs/README.md")).toContain("runtime-config.md");
+    expect(read("docs/ci-cd.md")).toContain("Runtime configuration and API contracts (STEP-042)");
   });
 });

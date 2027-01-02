@@ -27,6 +27,14 @@ describe("hub configuration", () => {
     expect(config.healthMinFreeBytes).toBe(256 * 1024 * 1024);
   });
 
+  it("falls back to VIF_PUBLIC_API_URL when HUB_CLOUD_API_URL is unset", () => {
+    const config = resolveHubConfig(
+      { VIF_PUBLIC_API_URL: "https://api.example.test/" },
+      { cwd: "/srv/vif" },
+    );
+    expect(config.cloudApiUrl).toBe("https://api.example.test");
+  });
+
   it("reads HUB_* env overrides and resolves relative paths from the working directory", () => {
     const config = resolveHubConfig(
       {

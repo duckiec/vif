@@ -30,7 +30,12 @@ export type SecurityRateLimitBucket = "auth" | "public_export";
 
 export function areRateLimitsExemptPath(path: string): boolean {
   const pathname = path.split("?")[0] ?? path;
-  return pathname === "/health" || pathname.startsWith("/health/");
+  return (
+    pathname === "/health" ||
+    pathname === "/healthz" ||
+    pathname === "/readyz" ||
+    pathname.startsWith("/health/")
+  );
 }
 
 /** Returns the stricter buckets that apply in addition to the global bucket. */

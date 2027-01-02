@@ -11,15 +11,20 @@ export {
   loadRootEnv,
   type NotificationsConfig,
   type ObservabilityConfig,
+  type RuntimeConfig,
   resolveApiConfig,
+  resolveAuthConfig,
   resolveComplianceConfig,
   resolveIntegrationsConfig,
   resolveNotificationsConfig,
   resolveObservabilityConfig,
+  resolveRuntimeConfig,
   resolveSecurityConfig,
   type SecurityConfig,
 } from "./env.js";
-export type { HealthReport } from "./health/health.types.js";
+export type { HealthReport, LivenessReport } from "./health/health.types.js";
+export { VIF_API_CONTRACT_VERSION, VIF_API_VERSION } from "./meta/meta.service.js";
+export { OpenApiService } from "./meta/openapi.service.js";
 export { LogRingBuffer, recentApiLogs } from "./observability/log-buffer.js";
 export { createLogger, scrubSensitive } from "./observability/logger.js";
 export { ObservabilityService } from "./observability/observability.service.js";

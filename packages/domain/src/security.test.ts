@@ -33,6 +33,9 @@ describe("security rate limiting and CORS rules", () => {
     );
     expect(areRateLimitsExemptPath("/health")).toBe(true);
     expect(areRateLimitsExemptPath("/health?verbose=1")).toBe(true);
+    expect(areRateLimitsExemptPath("/healthz")).toBe(true);
+    expect(areRateLimitsExemptPath("/readyz?full=1")).toBe(true);
+    expect(areRateLimitsExemptPath("/readyz/extra")).toBe(false);
     expect(areRateLimitsExemptPath("/v1/venues/x")).toBe(false);
     expect(securityRateLimitBucketsForPath("/v1/auth/login")).toEqual(["auth"]);
     expect(securityRateLimitBucketsForPath("/v1/auth/mfa/verify")).toEqual(["auth"]);

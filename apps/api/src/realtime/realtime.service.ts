@@ -254,7 +254,10 @@ export class RealtimeService implements OnApplicationBootstrap, OnApplicationShu
       serveClient: false,
       cors: {
         origin: (origin, callback) => {
-          if (!origin || isAllowedCorsOrigin(origin)) {
+          if (
+            !origin ||
+            isAllowedCorsOrigin(origin, process.env, this.config.runtime.corsOrigins)
+          ) {
             callback(null, true);
           } else {
             callback(null, false);
@@ -264,7 +267,7 @@ export class RealtimeService implements OnApplicationBootstrap, OnApplicationShu
       },
       allowRequest: (request, callback) => {
         const origin = request.headers.origin;
-        if (!origin || isAllowedCorsOrigin(origin)) {
+        if (!origin || isAllowedCorsOrigin(origin, process.env, this.config.runtime.corsOrigins)) {
           callback(null, true);
         } else {
           callback("origin_not_allowed", false);
@@ -361,7 +364,12 @@ export class RealtimeService implements OnApplicationBootstrap, OnApplicationShu
       }
     }
     const cookie = socket.handshake.headers.cookie;
-    return readSessionCookie(typeof cookie === "string" ? cookie : undefined) ?? null;
+    return (
+      readSessionCookie(
+        typeof cookie === "string" ? cookie : undefined,
+        this.config.auth.cookieName,
+      ) ?? null
+    );
   }
 
   private async authenticateSocket(socket: Socket): Promise<void> {

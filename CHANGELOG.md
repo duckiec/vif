@@ -7,6 +7,7 @@ All notable changes to Vif are documented in this file. The format is based on [
 ### Added
 
 - Open-source repository baseline: `LICENSE` (MIT NON-AI License), community/security/support/governance docs, issue/PR templates, docs link checker, and full-history secret scan (`STEP-041`).
+- Runtime configuration and API contracts (`STEP-042`): env-driven public URLs/CORS/trust-proxy/cookie settings with production validation, `/healthz` + `/readyz` probes (keeping `/health`), `/v1/meta` capabilities/adapters/public URLs, `/openapi.json` + self-contained `/docs`, generated `@vif/api-client` and OpenAPI export (`pnpm api:generate`), proxy/WebSocket/cookie integration tests, and `docs/runtime-config.md`.
 - Planned M7 packaging track in `PLAN.md` (`STEP-041`..`STEP-049`): env-driven URLs/API contracts, username-first bootstrap with optional email/SMTP, pluggable local/sandbox adapters, self-host Compose/Caddy kit, ops CLI, GHCR multi-arch releases, self-host docs, and `v0.1.0` launch.
 
 ### Changed

@@ -51,7 +51,8 @@ export interface RealtimePresenceSnapshot {
 }
 
 export function apiBaseUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+  const configured =
+    process.env.NEXT_PUBLIC_API_URL?.trim() ?? process.env.VIF_PUBLIC_API_URL?.trim();
   const base = configured && configured.length > 0 ? configured : "http://127.0.0.1:3001";
   return base.replace(/\/+$/, "");
 }

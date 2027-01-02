@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** Software MVP complete + Pilot readiness and closure bundle delivered - `STEP-001` through `STEP-034` complete; `STEP-035` through `STEP-039` are `REHEARSAL` (rehearsal evidence; real Maison Orme pilot sign-off pending); `STEP-040` `DONE`; `STEP-041` `DONE`; `STEP-042` through `STEP-049` planned for open-source and self-hosting packaging (2027-01-01).
-> **Current milestone:** M6 - Pilot execution and scale decision (real Gate A/B/C pending at Maison Orme); **M7 - Open Source & Self-Hosting** in progress (`STEP-041` done).
-> **CURRENT STEP:** Real pilot execution at Maison Orme (Gate A shadow services -> Gate B live weeks -> Gate C scale decision); M7 next step `STEP-042 - Runtime configuration and API contracts` (`TODO`); post-MVP product step `PM-01` after real results.
+> **Status:** Software MVP complete + Pilot readiness and closure bundle delivered - `STEP-001` through `STEP-034` complete; `STEP-035` through `STEP-039` are `REHEARSAL` (rehearsal evidence; real Maison Orme pilot sign-off pending); `STEP-040` `DONE`; `STEP-041` and `STEP-042` `DONE`; `STEP-043` through `STEP-049` planned for open-source and self-hosting packaging (2027-01-01).
+> **Current milestone:** M6 - Pilot execution and scale decision (real Gate A/B/C pending at Maison Orme); **M7 - Open Source & Self-Hosting** in progress (`STEP-041` and `STEP-042` done).
+> **CURRENT STEP:** Real pilot execution at Maison Orme (Gate A shadow services -> Gate B live weeks -> Gate C scale decision); M7 next step `STEP-043 - First-run bootstrap and optional email identity` (`TODO`); post-MVP product step `PM-01` after real results.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,9 +75,9 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | Field      | Value                               |
 | ---------- | ----------------------------------- |
 | Phase      | Pilot execution + open-source/self-hosting packaging in progress |
-| Milestone  | M6 - Scale decision (real pilot pending); M7 - Open Source & Self-Hosting (`STEP-041` done) |
-| Completed  | `STEP-001`-`STEP-034` complete; `STEP-035`-`STEP-039` `REHEARSAL`; `STEP-040` `DONE`; `STEP-041` `DONE`; `STEP-042`-`STEP-049` planned `TODO` (2027-01-01) |
-| Current    | Real Maison Orme pilot execution (Gate A/B/C sign-off); M7 next step `STEP-042` |
+| Milestone  | M6 - Scale decision (real pilot pending); M7 - Open Source & Self-Hosting (`STEP-041`, `STEP-042` done) |
+| Completed  | `STEP-001`-`STEP-034` complete; `STEP-035`-`STEP-039` `REHEARSAL`; `STEP-040` `DONE`; `STEP-041`-`STEP-042` `DONE`; `STEP-043`-`STEP-049` planned `TODO` (2027-01-01) |
+| Current    | Real Maison Orme pilot execution (Gate A/B/C sign-off); M7 next step `STEP-043` |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1406,7 +1406,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 039 | Scale decision and roadmap        | M6        |   18 |   2d | 038           | `REHEARSAL`   | 2027-01-01 |
 | 040 | Post-MVP backlog grooming         | M6        |   18 |   2d | 039           | `DONE`        | 2027-01-01 |
 | 041 | Open-source repo baseline         | M7        |   19 |   2d | 040           | `DONE`        | 2027-01-01 |
-| 042 | Runtime config and API contracts  | M7        |   19 |   3d | 041           | `TODO`        | -          |
+| 042 | Runtime config and API contracts  | M7        |   19 |   3d | 041           | `DONE`        | 2027-01-01 |
 | 043 | First-run bootstrap, optional email | M7      |   20 |   3d | 042           | `TODO`        | -          |
 | 044 | Pluggable provider adapters       | M7        |   20 |   3d | 043           | `TODO`        | -          |
 | 045 | Production images + self-host Compose | M7    |   21 |   3d | 044           | `TODO`        | -          |
@@ -1459,6 +1459,7 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 2027-01-01 | `STEP-039` | `REHEARSAL` | `PILOT_SCALE_DECISION` `CONDITIONAL_HOLD` requiring real Gate B + 5 conditions; `PILOT_SCALE_ROADMAP` R1..R5, `PILOT_BUDGET_HYPOTHESIS_CAD` B1..B4 CAD 65,500 pending, `PILOT_SCALE_RISKS` SR-01..SR-05; `docs/scale-decision.md` evidence with rehearsal/production boundary, owners, unchecked real Gate C sign-off. No scale/SRS spend approved. No migration/live vendors/card data. Verified by `pnpm test:pilot` audit PASS and smoke 96/96; commit 8530648. |
 | 2027-01-01 | `STEP-040` | `DONE` | `POST_MVP_BACKLOG` PM-01..PM-10 across Inventory/Delivery/Loyalty/AI/Native SRS/Multi-location/Enterprise/Operations with impact/effort (`impact x 2 - effort`), dependencies; `POST_MVP_FIRST_STEP` PM-01 inventory counts/par/depletion (2 weeks, Vif Pilot Lead); `docs/post-mvp-backlog.md` priority table/dependency map/first step/plan update. Real pilot learnings refine backlog later. No migration/live vendors/card data. Verified: `pnpm test:pilot` audit PASS (10 backlog items, 22 gate items, 102 links) + rehearsal PASS; `pnpm test:e2e -- pilot-smoke` 3/3; `pnpm test` 499/499 (75 files); `pnpm lint` 858 files (0 errors / 34 existing warnings); `pnpm typecheck` 21/21 + root; `pnpm build` 14/14; security scan 0 across 970 files; `pnpm test:runbooks`/`:tabletop` PASS (181 links). Commit 8530648. |
 | 2027-01-01 | `STEP-041` | `DONE` | Open-source repository baseline: `LICENSE` (MIT NON-AI License from `non-ai-licenses/non-ai-licenses`), rewritten `README.md` (product, features, architecture, quickstart, self-hosting status, docs/community/license), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `GOVERNANCE.md`, `CHANGELOG.md`, `docs/README.md` public/internal boundary + docs index, `.github/ISSUE_TEMPLATE/{config,bug_report,feature_request}.yml`, `.github/pull_request_template.md`, package metadata (repository/homepage/bugs + license on all 14 workspace manifests), `scripts/docs-link-check.mjs` (`pnpm test:docs`), `scripts/history-secret-scan.mjs` (`pnpm test:history`), smoke 97; docs/security + ci-cd updated. Verification: docs links PASS (112 files/490 links), history scan PASS (74 commits/1091 paths/362,555 added lines, 0 findings), working-tree security scan 0 across 984 files, `pnpm lint` 871 files (0 errors/34 existing warnings), `pnpm typecheck` 21/21 + root, `pnpm test` 500/500 (75 files), `pnpm build` 14/14; counsel review of license remains before public launch. Commit 2761ce5. |
+| 2027-01-01 | `STEP-042` | `DONE` | Runtime config + API contracts: `RuntimeConfig` env validation (`VIF_PUBLIC_WEB_URL`, `VIF_PUBLIC_API_URL`, `VIF_PUBLIC_KDS_URL`, derived/explicit `VIF_CORS_ORIGINS`, `VIF_TRUST_PROXY`, cookie name/domain/secure, production HTTPS/URL/secret checks); `.env.example` grouped runtime config; cookies/guard/controller/realtime custom cookie support; Fastify trustProxy + derived CORS/Socket.IO origins; `GET /healthz` liveness + `GET /readyz` readiness (rate-limit exempt) keeping `/health`; `GET /v1/meta` capabilities/adapters/public URLs; OpenAPI `/openapi.json` (148 paths/165 ops) + self-contained `/docs` via `@nestjs/swagger`; `scripts/generate-openapi.mjs` + `scripts/generate-api-client.mjs` (`pnpm api:generate`) generate `docs/openapi.json` + `packages/api-client/src/index.ts` (165 methods, `VifApiClient`, `VifApiError`, `buildVifApiUrl`); web/KDS/hub env URL aliases + web cookie clear attrs; `docs/runtime-config.md`, docs/ci-cd/security/README/CHANGELOG updates; `tests/integration/runtime-contracts.test.mjs` covers meta/probes/OpenAPI/docs, custom secure cookie/domain/name, derived CORS, `X-Forwarded-For` audit IP, and authenticated Socket.IO WebSocket upgrade; unit tests env/cookies/api-client/security headers/hub config; close audit tie-break stabilization. Verification: `pnpm test` 510/510 (77 files), `pnpm test:db` 168/168 (31 files), `pnpm test:security` PASS (0 secrets/0 vulns), `pnpm build` 14/14, `pnpm lint` 884 files (0 errors/34 existing warnings), `pnpm typecheck` 21/21 + root, `pnpm test:docs` 493 links, `pnpm api:generate` 148 paths/165 ops. No migration/live vendors/card data. Commit pending (recorded in docs commit). |
 | 2026-12-21 | `STEP-013` | `DONE` | No migration; pure reporting rules in `packages/domain/src/reports.ts` (04:00 venue-timezone service day, DST-safe bounds, dinner/brunch windows, net sales = subtotal − discounts, check average, turn time, RevPASH over latest published floors with closed patio excluded, same-weekday comparison, four fixed 30-minute turn histogram buckets, zero-filled covers by hour, top-5 + Autres sales mix with voids excluded and modifier deltas included, waitlist funnel, deterministic max-3 insights against pilot targets); `ReportsModule` `GET /v1/venues/:venueId/reports/summary` JSON + CSV (`kpis|covers|turns|sales-mix|waitlist`, optional `metric`) with `date` default resolution, `service`, `compare`, RLS/RBAC (`view_reports` / `export_reports`), and `final`/`in_progress`/`pre_service`/`no_data`/`closed_day` states; Service Clair "morning-after account" `/dashboard` (verdict line, hairline KPI band with definitions and drill-down dialogs, four figures with table toggles and CSV, deterministic insights with evidence links, pre-service/closed/no-data/error/offline/permission states, < 300 ms delayed skeleton, FR/EN, 390/1024/1440 reflow, 390 px topbar fit fix); Impeccable surface brief + direction contract (`seed:a8fe6163751be9b4`), `impeccable detect` 0 findings, captures verified at 1440/1024/390 px in light/dark/English; `lint` 458 files (0 errors / 34 warnings), `typecheck` 20/20 + root, `test` 232/232 across 21 files (`test -- dashboard` 9/9, `test -- reports` 18/18), `test:db` 77/77 across 14 files, `test:e2e -- dashboard` 3/3, `build` 14/14 |
 
 ### 8.4 Detailed steps
@@ -2600,7 +2601,7 @@ pnpm lint
 
 #### STEP-042 — Runtime configuration and API contracts
 
-- **Milestone:** M7 · **Week:** 19 · **Estimate:** 3 days · **Depends on:** 041 · **Status:** `TODO`
+- **Milestone:** M7 · **Week:** 19 · **Estimate:** 3 days · **Depends on:** 041 · **Status:** `DONE` - **Started:** 2027-01-01 - **Completed:** 2027-01-01
 
 **Objective:** Make runtime wiring environment-driven and publish proper discovery/health/API contracts for self-hosted and external clients.
 
@@ -2608,11 +2609,11 @@ pnpm lint
 
 **Acceptance criteria:**
 
-- [ ] `.env.example` documents required/optional variables by group; production rejects weak secrets and invalid public URLs.
-- [ ] Web, tablet, KDS, and hub obtain API/realtime/hub URLs from env or same-origin proxy; no hardcoded production domains.
-- [ ] `/healthz`, `/readyz`, `/v1/meta`, `/openapi.json`, and `/docs` exist and are tested; `/health` remains compatible.
-- [ ] `@vif/api-client` is generated from OpenAPI and typechecks.
-- [ ] CORS, secure cookies, proxy headers, and WebSocket upgrade are verified behind a reverse proxy in tests.
+- [x] `.env.example` documents required/optional variables by group; production rejects weak secrets and invalid public URLs.
+- [x] Web, tablet, KDS, and hub obtain API/realtime/hub URLs from env or same-origin proxy; no hardcoded production domains.
+- [x] `/healthz`, `/readyz`, `/v1/meta`, `/openapi.json`, and `/docs` exist and are tested; `/health` remains compatible.
+- [x] `@vif/api-client` is generated from OpenAPI and typechecks.
+- [x] CORS, secure cookies, proxy headers, and WebSocket upgrade are verified behind a reverse proxy in tests.
 
 **Verification:**
 
@@ -2621,8 +2622,14 @@ pnpm test
 pnpm test:db
 pnpm test:security
 pnpm build
-# API contract tests: meta, healthz, readyz, openapi, docs, generated client
+pnpm lint
+pnpm typecheck
+pnpm test:docs
+pnpm api:generate
+# API contract tests: runtime-contracts (meta, healthz, readyz, openapi, docs, proxy/cookie/WebSocket)
 ```
+
+**Completed (2027-01-01):** Runtime config is env-driven across API/web/tablet/KDS/hub. `apps/api/src/env.ts` adds `RuntimeConfig` (`VIF_PUBLIC_WEB_URL`, `VIF_PUBLIC_API_URL`, `VIF_PUBLIC_KDS_URL`, derived/explicit `VIF_CORS_ORIGINS`, `VIF_TRUST_PROXY`) and cookie config (`VIF_COOKIE_NAME`, `VIF_COOKIE_DOMAIN`, `VIF_COOKIE_SECURE`); production requires HTTPS public origins and rejects invalid URL/path/credential/CORS/cookie/boolean values; `.env.example` documents all groups plus `VIF_API_URL`, `NEXT_PUBLIC_API_URL`, `EXPO_PUBLIC_API_URL`, `VITE_*`, and hub URLs. API cookie handling (`apps/api/src/auth/cookies.ts`, `auth.controller.ts`, `auth.guard.ts`, `realtime.service.ts`) honors custom cookie name/domain/secure; `FastifyAdapter` applies `trustProxy`; CORS derives from public web/KDS origins when the explicit list is blank and Socket.IO checks the same runtime origins. New `MetaModule` serves `GET /v1/meta` (version 0.1.0, contract `v1`, capabilities/auth/health/Socket.IO/features, configured adapter modes, public URLs, docs links; no secrets), `GET /openapi.json` (OpenAPI 3, 148 paths / 165 operations), and self-contained `GET /docs`; `ProbeController` adds `GET /healthz` (liveness) and `GET /readyz` (Postgres/Redis readiness) while keeping `GET /health` compatible; `/healthz` and `/readyz` are rate-limit exempt. `@nestjs/swagger` generates the spec; `scripts/generate-openapi.mjs` writes `docs/openapi.json`; `scripts/generate-api-client.mjs` generates `packages/api-client/src/index.ts` (`VIF_API_OPERATIONS`, `VifApiClient`, `VifApiError`, `buildVifApiUrl`, 165 methods) and `pnpm api:generate` runs both + Biome formatting. Web uses `VIF_PUBLIC_API_URL`/`NEXT_PUBLIC_API_URL` + configurable cookie name/domain/secure; KDS supports `VITE_PUBLIC_API_URL`/`VITE_PUBLIC_HUB_URL`; hub falls back to `VIF_PUBLIC_API_URL`. `docs/runtime-config.md` documents env, probes, meta/OpenAPI/docs, generated client, and reverse-proxy/CORS/cookie/WebSocket/SSE behavior; `docs/security.md`, `docs/ci-cd.md`, `docs/README.md`, `README.md`, and `CHANGELOG.md` updated. Tests: `tests/integration/runtime-contracts.test.mjs` (4: probes, meta/OpenAPI/docs, custom secure cookie/domain/name + derived CORS + `X-Forwarded-For` audit IP, authenticated Socket.IO WebSocket upgrade with custom cookie/origin + denied origin), `apps/api/src/env.test.ts`, `cookies.test.ts`, `packages/api-client/src/index.test.ts`, `packages/domain/src/security.test.ts`, `apps/web/src/lib/security-headers.test.ts`, `apps/hub/src/config.test.ts`, smoke contracts; stabilized close audit ordering tie-break. Verification: `pnpm test` 510/510 (77 files); `pnpm test:db` 168/168 (31 files); `pnpm test:security` PASS (0 secrets/0 vulns); `pnpm build` 14/14; `pnpm lint` 884 files (0 errors/34 existing warnings); `pnpm typecheck` 21/21 + root; `pnpm test:docs` 493 links; `pnpm api:generate` 148 paths/165 operations. No schema migration; no live vendors/card data. Commit pending (recorded in docs commit).
 
 ---
 
@@ -3149,6 +3156,7 @@ Each runbook: trigger, symptoms, steps, owner, escalation, rollback.
 | 2027-01-01 | Scale decision is conditional hold pending real Gate B; no expansion or SRS certification spend is approved from rehearsal evidence | `PILOT_SCALE_DECISION` `CONDITIONAL_HOLD` requires real Gate A/B, 10 live services, no-show <=7%, turn <=95 min, wait error <=10 min, adoption >=80%, guest rating >=4.5/5, PIA/security closure, pricing validation; 90-day R1..R5 roadmap, CAD 65,500 hypothesis B1..B4 with owners, SR-01..SR-05 risks, real Gate C signatures pending | Agent |
 | 2027-01-01 | First post-MVP step is PM-01 inventory counts, par levels, and recipe-level depletion; native SRS stays gated on Gate C/budget | `POST_MVP_BACKLOG` scores impact x 2 - effort: PM-01=7, PM-06 Native SRS=5 (gated), PM-02=4, PM-07=3, PM-03/04/05/08/09/10=2; PM-01 objective/scope/acceptance/estimate (2 weeks, Vif Pilot Lead) defined in `POST_MVP_FIRST_STEP` + `docs/post-mvp-backlog.md`; AI remains advisory/non-critical | Agent |
 | 2027-01-01 | Open-source and self-hosting packaging is planned as post-pilot milestone M7 (`STEP-041`-`STEP-049`), Compose-first with optional cloud reference | M7 covers repo/community baseline, env-driven URLs + API discovery/OpenAPI, username-first bootstrap with optional email/SMTP, pluggable local/sandbox adapters, production images + self-host Compose/Caddy, setup/doctor/backup/restore/upgrade CLI, GHCR multi-arch releases with SBOM/provenance, docs/verification matrix, and v0.1.0 launch; license selected as the established `MIT NON-AI License` from `non-ai-licenses/non-ai-licenses` (source-available, not OSI-approved; restricts AI training/dataset use; plain MIT incompatible); counsel review pending; no mandatory vendor/email accounts | Agent |
+| 2027-01-01 | Runtime wiring and API contracts are env-driven and self-describing: public URLs/CORS/cookies/proxy trust come from env; `/v1/meta`, `/openapi.json`, `/docs`, `/healthz`, and `/readyz` are public contracts; `@vif/api-client` is generated from OpenAPI | `apps/api/src/env.ts` `RuntimeConfig` + cookie settings (production HTTPS/URL validation, derived CORS, `VIF_TRUST_PROXY`, `VIF_COOKIE_*`); `MetaModule` serves meta/OpenAPI/docs; `ProbeController` serves healthz/readyz with `/health` compatibility; `scripts/generate-openapi.mjs` + `scripts/generate-api-client.mjs` (`pnpm api:generate`) generate `docs/openapi.json` + `packages/api-client/src/index.ts`; `tests/integration/runtime-contracts.test.mjs` verifies probes/meta/openapi/docs/custom secure cookies/derived CORS/forwarded IP/Socket.IO WebSocket upgrade behind proxy; `docs/runtime-config.md` documents proxy/CORS/cookie/SSE/WS behavior | Agent |
 
 **Open decisions**
 

@@ -1,10 +1,5 @@
 import { NextResponse } from "next/server";
-
-const DEFAULT_API_URL = "http://127.0.0.1:3001";
-
-function apiBaseUrl(): string {
-  return process.env.VIF_API_URL ?? process.env.API_URL ?? DEFAULT_API_URL;
-}
+import { apiBaseUrl } from "@/lib/api";
 
 /** Streams the API's floor publication SSE events to a browser EventSource. */
 export async function GET(

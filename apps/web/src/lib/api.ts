@@ -46,8 +46,13 @@ export interface ApiRequestInit {
   headers?: Record<string, string>;
 }
 
-function apiBaseUrl(): string {
-  return process.env.VIF_API_URL ?? process.env.API_URL ?? DEFAULT_API_URL;
+export function apiBaseUrl(): string {
+  return (
+    process.env.VIF_API_URL ??
+    process.env.API_URL ??
+    process.env.VIF_PUBLIC_API_URL ??
+    DEFAULT_API_URL
+  );
 }
 
 /**

@@ -32,7 +32,8 @@ export function isKdsNetworkError(error: unknown): boolean {
 export function kdsApiBaseUrl(): string {
   let configured: string | undefined;
   try {
-    configured = import.meta.env.VITE_API_URL?.trim();
+    configured =
+      import.meta.env.VITE_PUBLIC_API_URL?.trim() ?? import.meta.env.VITE_API_URL?.trim();
   } catch {
     configured = undefined;
   }
