@@ -50,7 +50,10 @@
     "test:perf": "pnpm build && vitest run packages/domain/src/performance.test.ts && node scripts/perf-audit.mjs",
     "test:restore": "pnpm build && node scripts/restore-drill.mjs",
     "test:runbooks": "pnpm build && node scripts/runbook-audit.mjs",
-    "test:tabletop": "pnpm build && node scripts/runbook-audit.mjs --tabletop"
+    "test:tabletop": "pnpm build && node scripts/runbook-audit.mjs --tabletop",
+    "test:pilot": "pnpm build && node scripts/pilot-audit.mjs && node scripts/pilot-rehearsal.mjs",
+    "test:pilot:audit": "pnpm build && node scripts/pilot-audit.mjs",
+    "test:pilot:rehearsal": "pnpm build && node scripts/pilot-rehearsal.mjs"
   },
   "pnpm": {
     "overrides": {

@@ -9,6 +9,7 @@ These are the exact procedures for the Maison Orme pilot team and Vif support. U
 - **Observability/support tooling:** [`docs/support-runbook.md`](../support-runbook.md)
 - **Tabletop exercise sign-off:** [`docs/tabletop-exercise.md`](../tabletop-exercise.md)
 - **One-page printable card:** [`quick-reference.md`](./quick-reference.md)
+- **Pilot readiness closure:** [`shadow-services.md`](../shadow-services.md), [`go-live.md`](../go-live.md), [`pilot-review.md`](../pilot-review.md), [`scale-decision.md`](../scale-decision.md), [`post-mvp-backlog.md`](../post-mvp-backlog.md)
 
 ## Ground rules
 

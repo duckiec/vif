@@ -12,6 +12,7 @@ export * from "./observability.js";
 export * from "./ordering.js";
 export * from "./payments.js";
 export * from "./performance.js";
+export * from "./pilot.js";
 export * from "./printing.js";
 export * from "./rbac.js";
 export * from "./realtime.js";

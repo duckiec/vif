@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress - `STEP-001` through `STEP-034` complete (2027-01-01).
-> **Next step:** `STEP-035 - Shadow service`.
+> **Status:** Software MVP complete - `STEP-001` through `STEP-034` complete; `STEP-035` through `STEP-039` are `REHEARSAL` (readiness package + rehearsal evidence, real Maison Orme pilot sign-off pending); `STEP-040` backlog grooming `DONE` (2027-01-01).
+> **Next step:** Real Maison Orme pilot execution (Gate A shadow services -> Gate B live -> Gate C scale decision); post-MVP first step `PM-01` after real results.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -46,6 +46,11 @@ This is a **plan-first repository**. The documents are the product contract; cod
 | [`docs/runbooks/certified-pos-fallback.md`](./docs/runbooks/certified-pos-fallback.md) | Certified POS fallback (Lightspeed K-Series / Auphan / Maitre'D / manual check opening), legal-bill boundary, reconciliation |
 | [`docs/runbooks/quick-reference.md`](./docs/runbooks/quick-reference.md) | Printable one-page host/pass/office quick reference and contacts |
 | [`docs/tabletop-exercise.md`](./docs/tabletop-exercise.md) | Tabletop exercise findings, actions, and sign-off (PASS, 2027-01-01) |
+| [`docs/shadow-services.md`](./docs/shadow-services.md) | Shadow services and Gate A rehearsal (STEP-035): 3 seed services, $0.01 reconciliation, feedback, real Gate A pending |
+| [`docs/go-live.md`](./docs/go-live.md) | Go-live runbook and checklist (STEP-036): deploy health, GL-01..GL-12 hardware/venue, briefing, support, hotfix, rollback |
+| [`docs/pilot-review.md`](./docs/pilot-review.md) | Pilot review and evaluation (STEP-037/038): cadence, 17-metric scorecard, mid-pilot/evaluation templates, Gate B |
+| [`docs/scale-decision.md`](./docs/scale-decision.md) | Scale decision and 90-day roadmap (STEP-039): `CONDITIONAL_HOLD`, roadmap, budget/owners, risks |
+| [`docs/post-mvp-backlog.md`](./docs/post-mvp-backlog.md) | Post-MVP backlog grooming (STEP-040): impact/effort priority, dependencies, first step PM-01 |
 
 **Maison Orme is entirely fictional.** Every person, price, metric, address, and integration assumption is invented for requirements and testing. Verify all vendor and fiscal assumptions in reality before launch.
 
@@ -163,6 +168,8 @@ scripts/
   restore-drill.mjs STEP-032 logical Postgres backup/restore drill (`pnpm test:restore`)
   alert-drill.mjs STEP-033 manual alert threshold drill (`pnpm test:alerts`)
   runbook-audit.mjs STEP-034 runbook section/coverage/link/on-call/fallback/tabletop audit (`pnpm test:runbooks`)
+  pilot-audit.mjs STEP-035..040 readiness doc/contract/link audit (`pnpm test:pilot:audit`)
+  pilot-rehearsal.mjs STEP-035..039 seed rehearsal: 3 services reconcile to $0.01, alerts, scorecard, Gate A (`pnpm test:pilot:rehearsal`)
   serve-storybook.mjs Static Storybook server for visual tests (STEP-003)
 deploy/         Environment metadata (preview/staging/production, required status checks)
 infra/          Fly.io TOMLs and API/web Dockerfiles
@@ -200,6 +207,10 @@ pnpm test:observability # STEP-033 build + domain/web observability tests + inte
 pnpm test:alerts # STEP-033 build + manual alert threshold drill (sync/payment/KDS alerts persisted)
 pnpm test:runbooks # STEP-034 runbook audit: sections, coverage, links, on-call, fallback, tabletop sign-off
 pnpm test:tabletop # STEP-034 tabletop sign-off verification
+pnpm test:pilot # STEP-035..040 readiness audit + seed rehearsal (SH-01..03 reconcile within $0.01, Gate A rehearsal, scorecard, backlog)
+pnpm test:pilot:audit # STEP-035..040 doc/contract/link audit only
+pnpm test:pilot:rehearsal # STEP-035..039 seed rehearsal evidence only (requires local Postgres with seeded Maison Orme data)
+pnpm test:e2e -- pilot-smoke # STEP-035..036 service smoke: API health, public status/support, owner dashboard/observability, tablet/KDS reachability
 pnpm test -- reliability # STEP-032 SLO/error-budget/restore-drill unit tests
 node scripts/a11y-audit.mjs # STEP-031 static accessibility contracts audit (after pnpm build)
 node scripts/perf-audit.mjs bundle # STEP-031 bundle/font budgets only
@@ -418,6 +429,10 @@ Performance gates: `pnpm test:perf` runs `scripts/perf-audit.mjs` (all scenarios
 ### Pilot runbooks and tabletop exercise (STEP-034)
 
 `@vif/domain/runbooks` (browser-safe `./runbooks` export) defines `PILOT_RUNBOOKS` (17: RB-01..RB-17 covering the 15 required PLAN §10.4 scenarios, support escalation RB-16, and certified POS fallback RB-17), `RUNBOOK_REQUIRED_SECTIONS` (Trigger, Symptoms, Steps, Owner, Escalation, Rollback), `PILOT_ONCALL_CONTACTS` (8 contacts with role/email/phone/hours), `PILOT_SUPPORT_HOURS` (`America/Toronto`, on-site go-live/first 3 services, WhatsApp/Slack 16:00-00:00 ET + brunch, P0 phone, next-business-day email), `ESCALATION_SEVERITIES` (P0 5 min / P1 15 min / P2 next business day), `CERTIFIED_POS_FALLBACK` (Lightspeed K-Series primary, Auphan/Maitre'D secondary, manual check opening in certified POS last resort, legal-bill boundary, $0.01 reconciliation), and `evaluateRunbookDocument`; 3 unit tests. Docs: `docs/runbooks/README.md` index, `on-call.md` contacts/hours/paging/handoff, `quick-reference.md` printable card, `certified-pos-fallback.md`, 15 runbooks RB-01..RB-15, `support-escalation.md`, and `docs/tabletop-exercise.md` (2027-01-01 PASS, all 17 runbooks exercised, findings/actions, six signed roles). `scripts/runbook-audit.mjs` (`pnpm test:runbooks`/`pnpm test:tabletop`) validates required sections/numbered steps, 16 scenarios/17 files, on-call contacts/hours, fallback keywords, tabletop sign-off, and 176 relative markdown links; smoke tests cover STEP-034 contracts. No schema migration; no live vendors/card data.
+
+### Pilot readiness and closure bundle (STEP-035..STEP-040)
+
+`@vif/domain/pilot` (browser-safe `./pilot` export) adds `PILOT_PHASES`, `PILOT_REHEARSAL_SERVICES` (SH-01 Tue 2027-03-16, SH-02 Fri 2027-03-19, SH-03 Sat 2027-03-20), `evaluatePilotReconciliation` ($0.01 tolerance + aligned counts), `PILOT_SCORECARD_METRICS`/`evaluatePilotScorecard` (17 baseline/target/direction metrics), `PILOT_GATES`/`evaluatePilotGate` (Gate A 5 items, Gate B 13, Gate C 4), `PILOT_REHEARSAL_FEEDBACK` (8 role entries), `PILOT_REHEARSAL_SIGNOFF` (`realProductionSignOff: false`), `PILOT_GO_LIVE_CHECKLIST` (GL-01..GL-12), `PILOT_SCALE_DECISION` (`CONDITIONAL_HOLD` requiring real Gate B), `PILOT_SCALE_ROADMAP` (R1..R5), `PILOT_BUDGET_HYPOTHESIS_CAD` (B1..B4, CAD 65,500), `PILOT_SCALE_RISKS` (SR-01..SR-05), `POST_MVP_BACKLOG` (PM-01..PM-10 across Inventory/Delivery/Loyalty/AI/Native SRS/Multi-location/Enterprise/Operations), `scorePostMvpItem` (`impact x 2 - effort`), and `POST_MVP_FIRST_STEP` (PM-01 inventory counts/par/depletion); 7 unit tests. Docs: `docs/shadow-services.md` (STEP-035 rehearsal: 3 seed services, 675 checks, $51,902.95 matched Vif/payments/fiscal, $0.00 variance, 0 fired alerts, Gate A rehearsal 5/5, real Gate A pending), `docs/go-live.md` (STEP-036 deploy/health, GL-01..GL-12, staff briefing, on-site support, standup/hotfix, rollback, real sign-off pending), `docs/pilot-review.md` (STEP-037/038 cadence, scorecard, week 1/2 templates, Gate B table), `docs/scale-decision.md` (STEP-039 conditional hold, evidence, 90-day roadmap, budget/owners, risks, pending approval), `docs/post-mvp-backlog.md` (STEP-040 priority table, dependencies, PM-01 first step, plan update). `scripts/pilot-audit.mjs` (`pnpm test:pilot:audit`) checks required sections/contracts/links/real-gate unchecked boxes; `scripts/pilot-rehearsal.mjs` (`pnpm test:pilot:rehearsal`) replays the seeded services against Postgres; `pnpm test:pilot` builds and runs both. E2E `tests/e2e/pilot-smoke.spec.ts` (`pnpm test:e2e -- pilot-smoke`) checks API health, public `/status` + `/support`, owner `/dashboard` + `/observability`, and tablet/KDS reachability. Acceptance `AT-PILOT-01`..`AT-PILOT-08`; smoke tests protect STEP-035..040 contracts. Rehearsal evidence uses only the fictional seed and never checks the real Gate A/B/C boxes; no live vendors, card data, or secrets.
 
 ### Privacy and compliance (STEP-030)
 

@@ -106,6 +106,14 @@ When `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`) is 
 - **Tabletop:** `docs/tabletop-exercise.md` records the 2027-01-01 **PASS** exercise covering all 17 runbooks with six signed roles and tracked actions. `pnpm test:runbooks` / `pnpm test:tabletop` run `scripts/runbook-audit.mjs` (sections/steps, 16 required scenarios, 17 files, index links, on-call contacts/hours, fallback, tabletop sign-off, and relative link resolution).
 - **Access/RBAC:** `view_observability` (owner/manager allow, kitchen_manager/accountant read) and `manage_observability` (owner/manager allow) on top of venue access/RLS.
 
+### Pilot readiness and closure (STEP-035..STEP-040)
+
+- **Package:** `@vif/domain/pilot` (browser-safe `./pilot` export) defines `PILOT_PHASES`, `PILOT_REHEARSAL_SERVICES`, `evaluatePilotReconciliation` ($0.01 tolerance + count alignment), `PILOT_SCORECARD_METRICS`/`evaluatePilotScorecard` (baseline/target/direction), `PILOT_GATES`/`evaluatePilotGate` (Gate A/B/C), rehearsal feedback/sign-off constants, `PILOT_GO_LIVE_CHECKLIST`, `PILOT_SCALE_DECISION`/roadmap/budget/risks, and `POST_MVP_BACKLOG`/`scorePostMvpItem`/`POST_MVP_FIRST_STEP`.
+- **Docs:** `docs/shadow-services.md` (STEP-035 rehearsal + real Gate A pending), `docs/go-live.md` (STEP-036 checklist/rollback), `docs/pilot-review.md` (STEP-037/038 cadence, scorecard, Gate B, templates), `docs/scale-decision.md` (STEP-039 `CONDITIONAL_HOLD`, 90-day roadmap, budget/risks), `docs/post-mvp-backlog.md` (STEP-040 prioritized backlog, dependencies, PM-01 first step).
+- **Verification:** `pnpm test:pilot` builds and runs `scripts/pilot-audit.mjs` (required sections, rehearsal/production labels, feedback/checklists/scorecard/backlog, links) then `scripts/pilot-rehearsal.mjs` (replays seed services SH-01/02/03, asserts Vif = payments = fiscal documents within $0.01, zero fired alerts, Gate A rehearsal 5/5, `realProductionSignOff: false`). `pnpm test:pilot:audit` and `pnpm test:pilot:rehearsal` run the halves separately.
+- **E2E:** `pnpm test:e2e -- pilot-smoke` runs `tests/e2e/pilot-smoke.spec.ts` (API `/health`, public `/status` and `/support`, owner sign-in to `/dashboard` and `/observability`, tablet/KDS reachability) as the pre-service smoke.
+- **Honesty boundary:** rehearsal evidence uses the deterministic fictional seed and never checks the real Gate A/B/C boxes in `docs/acceptance-tests.md`; real pilot execution/sign-off remains on-site and human. No live vendor calls or card data.
+
 ### Observability verification
 
 `pnpm test:observability` builds and runs domain observability unit tests, manager-web model tests, the integration file `tests/integration/observability.test.mjs`, and the manual alert drill `scripts/alert-drill.mjs`. It asserts:

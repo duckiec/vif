@@ -413,7 +413,9 @@
 
 ## 18. Pilot acceptance (go/no-go)
 
-**Gate A — Shadow (STEP-035)**
+> **Rehearsal vs production (STEP-035..STEP-039):** The checkboxes below are the **real** production gates and stay unchecked until real Maison Orme services and human sign-offs happen. The 2027-01-01 rehearsal evidence is recorded in `docs/shadow-services.md`, `docs/go-live.md`, `docs/pilot-review.md`, and `docs/scale-decision.md` and verified by `pnpm test:pilot`; rehearsal does **not** check the real Gate A/B/C boxes.
+
+**Gate A - Shadow (STEP-035)**
 
 - [ ] 3 shadow services (Tue, Fri, Sat) completed with Vif running alongside the current process.
 - [ ] Order/check reconciliation within $0.01 per service.
@@ -458,11 +460,30 @@
 | AT-RB-06  | Host stand/pass/office         | Need printed quick procedure          | `docs/runbooks/quick-reference.md` has open/close, first moves, P0 contacts/hours, and certified POS fallback printed | M     |
 | AT-RB-07  | Specific incident in service   | Follow matching runbook              | Trigger/symptoms identified; owner/escalation contacted at correct severity; fallback/rollback steps prevent duplicate order/charge/legal-bill risk | I, M  |
 
-**Tabletop sign-off:** `docs/tabletop-exercise.md` — **PASS** (2027-01-01). Verify with `pnpm test:runbooks` / `pnpm test:tabletop`.
+**Tabletop sign-off:** `docs/tabletop-exercise.md` - **PASS** (2027-01-01). Verify with `pnpm test:runbooks` / `pnpm test:tabletop`.
 
 ---
 
-## 20. Test data and environments
+## 20. Pilot readiness and closure (STEP-035..STEP-040)
+
+**Rehearsal evidence (2027-01-01):** synthetic seed rehearsal only; real Gate A/B/C sign-offs remain pending. See `docs/shadow-services.md`, `docs/go-live.md`, `docs/pilot-review.md`, `docs/scale-decision.md`, `docs/post-mvp-backlog.md`.
+
+| ID         | Given                          | When                                        | Then                                                                                                                                                                       | Level |
+| ---------- | ------------------------------ | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| AT-PILOT-01 | Seeded Maison Orme dataset    | Run `pnpm test:pilot`                       | 3 rehearsal services SH-01/02/03 (2027-03-16/19/20) reconcile Vif checks = approved payments = fiscal documents within $0.01 with aligned counts (675 checks, $51,902.95, $0.00 variance) | I, M |
+| AT-PILOT-02 | Rehearsal alert/feedback state | Run `pnpm test:pilot`                       | Zero fired `ops_alert` rows; 8 role feedback entries cover host, >=3 servers, kitchen, owner, manager and are addressed or accepted; Gate A rehearsal passes 5/5 with `realProductionSignOff: false` | I, U |
+| AT-PILOT-03 | Go-live readiness             | Follow `docs/go-live.md` + `pnpm test:e2e -- pilot-smoke` | GL-01..GL-12 checklist covers deploy/data/integrations/payments/hardware/network/training/runbooks/compliance/rollback; pilot smoke covers API health, public `/status`/`/support`, owner dashboard/observability, tablet/KDS reachability | I, E |
+| AT-PILOT-04 | Live week 1 / week 2          | Follow `docs/pilot-review.md` templates     | Daily standup, mid-pilot report (5 services, zero lost orders, SLA, adoption), evaluation report (10 services, metrics, reconciliation, Gate B, scale draft) defined | M     |
+| AT-PILOT-05 | Scorecard evaluation          | Evaluate baseline/targets                   | All 17 metrics encode baseline/target/direction; seed rehearsal scorecard computes values and marks misses/not-measured; clearly labelled baseline replay, not live outcomes | U, M  |
+| AT-PILOT-06 | Scale decision                | Review `docs/scale-decision.md`             | `CONDITIONAL_HOLD` requires real Gate B + 5 conditions; 90-day roadmap R1..R5, budget hypothesis B1..B4 (CAD 65,500) with owners, risks SR-01..SR-05, real approval pending | M     |
+| AT-PILOT-07 | Post-MVP backlog              | Groom `docs/post-mvp-backlog.md`            | Impact/effort scoring covers 7 scope categories + operations; dependencies mapped; first post-MVP step PM-01 defined with objective/scope/acceptance/estimate/owner | U, M  |
+| AT-PILOT-08 | Rehearsal/production boundary | Audit docs and links                        | `pnpm test:pilot` validates required sections, rehearsal labels, unchecked real gates, links resolve; smoke tests protect STEP-035..STEP-040 contracts | U     |
+
+**Verify:** `pnpm test:pilot` (doc/contract audit + DB rehearsal) and `pnpm test:e2e -- pilot-smoke`. Real Gate A/B/C checkboxes in section 18 remain unchecked until the real pilot.
+
+---
+
+## 21. Test data and environments
 
 | Environment      | Data                              | Integrations                                                                |
 | ---------------- | --------------------------------- | --------------------------------------------------------------------------- |

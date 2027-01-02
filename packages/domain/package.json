@@ -35,6 +35,10 @@
       "types": "./dist/performance.d.ts",
       "default": "./dist/performance.js"
     },
+    "./pilot": {
+      "types": "./dist/pilot.d.ts",
+      "default": "./dist/pilot.js"
+    },
     "./printing": {
       "types": "./dist/printing.d.ts",
       "default": "./dist/printing.js"

@@ -9130,6 +9130,389 @@ describe("STEP-034 Pilot runbooks and tabletop exercise", () => {
     expect(read("README.md")).toContain("STEP-034");
     expect(read("PLAN.md")).toContain("STEP-034");
     expect(read("PLAN.md")).toContain("Pilot runbooks");
-    expect(read("PLAN.md")).toContain("CURRENT STEP:** `STEP-035 - Shadow service`");
+    expect(read("PLAN.md")).toContain("STEP-035");
+  });
+});
+
+describe("STEP-035..STEP-040 Pilot readiness and closure bundle", () => {
+  it("ships pilot contracts, rehearsal/audit scripts, readiness docs, E2E smoke, acceptance, and plan statuses", () => {
+    for (const file of [
+      "packages/domain/src/pilot.ts",
+      "packages/domain/src/pilot.test.ts",
+      "scripts/pilot-audit.mjs",
+      "scripts/pilot-rehearsal.mjs",
+      "docs/shadow-services.md",
+      "docs/go-live.md",
+      "docs/pilot-review.md",
+      "docs/scale-decision.md",
+      "docs/post-mvp-backlog.md",
+      "tests/e2e/pilot-smoke.spec.ts",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const pilot = read("packages/domain/src/pilot.ts");
+    for (const contract of [
+      "PILOT_PHASES",
+      "PILOT_REHEARSAL_SERVICES",
+      "SH-01",
+      "SH-02",
+      "SH-03",
+      "2027-03-16",
+      "2027-03-19",
+      "2027-03-20",
+      "PILOT_RECONCILIATION_TOLERANCE_CENTS = 1",
+      "evaluatePilotReconciliation",
+      "PILOT_SCORECARD_METRICS",
+      "evaluatePilotMetric",
+      "evaluatePilotScorecard",
+      "PILOT_GATES",
+      "evaluatePilotGate",
+      "PILOT_REHEARSAL_FEEDBACK",
+      "FB-01",
+      "FB-08",
+      "PILOT_REHEARSAL_SIGNOFF",
+      "realProductionSignOff: false",
+      "PILOT_GO_LIVE_CHECKLIST",
+      "GL-01",
+      "GL-12",
+      "PILOT_SCALE_DECISION",
+      "CONDITIONAL_HOLD",
+      "requiresRealGateB: true",
+      "PILOT_SCALE_ROADMAP",
+      "PILOT_BUDGET_HYPOTHESIS_CAD",
+      "amountCad: 35000",
+      "PILOT_SCALE_RISKS",
+      "SR-01",
+      "SR-05",
+      "POST_MVP_BACKLOG",
+      "POST_MVP_CATEGORIES",
+      "scorePostMvpItem",
+      "POST_MVP_FIRST_STEP",
+      "POST_MVP_PRIORITY_ORDER",
+      "PM-01",
+      "Inventory",
+      "Delivery",
+      "Loyalty",
+      "AI",
+      "Native SRS",
+      "Multi-location",
+      "Enterprise features",
+    ]) {
+      expect(pilot, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./pilot.js"');
+    expect(read("packages/domain/package.json")).toContain('"./pilot"');
+
+    const pkg = JSON.parse(read("package.json"));
+    expect(pkg.scripts["test:pilot"]).toContain("scripts/pilot-audit.mjs");
+    expect(pkg.scripts["test:pilot"]).toContain("scripts/pilot-rehearsal.mjs");
+    expect(pkg.scripts["test:pilot:audit"]).toContain("scripts/pilot-audit.mjs");
+    expect(pkg.scripts["test:pilot:rehearsal"]).toContain("scripts/pilot-rehearsal.mjs");
+
+    const audit = read("scripts/pilot-audit.mjs");
+    for (const contract of [
+      "PILOT_GO_LIVE_CHECKLIST",
+      "PILOT_REHEARSAL_FEEDBACK",
+      "PILOT_SCORECARD_METRICS",
+      "PILOT_SCALE_DECISION",
+      "PILOT_SCALE_ROADMAP",
+      "PILOT_BUDGET_HYPOTHESIS_CAD",
+      "PILOT_SCALE_RISKS",
+      "POST_MVP_BACKLOG",
+      "POST_MVP_FIRST_STEP",
+      "docs/shadow-services.md",
+      "docs/go-live.md",
+      "docs/pilot-review.md",
+      "docs/scale-decision.md",
+      "docs/post-mvp-backlog.md",
+      "AT-PILOT-01",
+      "AT-PILOT-08",
+      "broken link",
+      "pilot-readiness-audit",
+    ]) {
+      expect(audit, contract).toContain(contract);
+    }
+
+    const rehearsal = read("scripts/pilot-rehearsal.mjs");
+    for (const contract of [
+      "evaluatePilotReconciliation",
+      "evaluatePilotGate",
+      "evaluatePilotScorecard",
+      "PILOT_REHEARSAL_SERVICES",
+      "PILOT_REHEARSAL_FEEDBACK",
+      "PILOT_REHEARSAL_SIGNOFF",
+      "fiscal_document",
+      "ops_alert",
+      "evidenceKind",
+      "realProductionSignOff: false",
+      "PENDING_REAL_SHADOW_SERVICES",
+      "gateARehearsal",
+      "scorecardNote",
+    ]) {
+      expect(rehearsal, contract).toContain(contract);
+    }
+
+    const e2e = read("tests/e2e/pilot-smoke.spec.ts");
+    for (const contract of [
+      "STEP-035",
+      "STEP-036",
+      "STEP-037",
+      "STEP-038",
+      "STEP-039",
+      "STEP-040",
+      "pilot smoke",
+      "/health",
+      "/status",
+      "/support",
+      "/observability",
+      "signInWebAtVenue",
+      "TABLET_URL",
+      "KDS_URL",
+    ]) {
+      expect(e2e, contract).toContain(contract);
+    }
+
+    const shadow = read("docs/shadow-services.md");
+    for (const contract of [
+      "## Rehearsal method",
+      "## Shadow service schedule",
+      "## Reconciliation",
+      "## Incidents and operational readiness",
+      "## Staff feedback",
+      "## Go/no-go checklist",
+      "### Rehearsal Gate A (2027-01-01)",
+      "### Real pilot Gate A (PENDING)",
+      "## Rehearsal evidence",
+      "REHEARSAL PASS",
+      "production Gate A sign-off **pending**",
+      "SH-01",
+      "SH-02",
+      "SH-03",
+      "675",
+      "$51,902.95",
+      "$0.00",
+      "$0.01",
+      "realProductionSignOff: false",
+      "PENDING_REAL_SHADOW_SERVICES",
+      "Élise Bouchard",
+      "Camille Tremblay",
+      "Vif Pilot Lead",
+      "- [ ] 3 real shadow services",
+      "- [ ] Go/no-go signed",
+      "pnpm test:pilot",
+      "pnpm test:e2e -- pilot-smoke",
+    ]) {
+      expect(shadow, contract).toContain(contract);
+    }
+    for (let index = 1; index <= 8; index += 1) {
+      const code = `FB-${String(index).padStart(2, "0")}`;
+      expect(shadow, `shadow missing ${code}`).toContain(code);
+    }
+
+    const goLive = read("docs/go-live.md");
+    for (const contract of [
+      "## Go-live sequence",
+      "## Deployment and production health",
+      "## Hardware and venue checklist",
+      "## Staff briefing",
+      "## On-site support and monitoring",
+      "## Daily standup and hotfix process",
+      "## Rollback plan",
+      "## Sign-off",
+      "Real production execution and sign-off: PENDING",
+      "2027-03-23",
+      "curl https://api.vif.app/health",
+      "pnpm deploy:staging:local -- --skip-build",
+      "RB-17",
+      "15:30-23:30",
+      "09:30-14:30",
+      "Élise Bouchard",
+      "Marc-Antoine Roy",
+      "Camille Tremblay",
+      "Vif Pilot Lead",
+    ]) {
+      expect(goLive, contract).toContain(contract);
+    }
+    for (let index = 1; index <= 12; index += 1) {
+      const code = `GL-${String(index).padStart(2, "0")}`;
+      expect(goLive, `go-live missing ${code}`).toContain(code);
+    }
+
+    const review = read("docs/pilot-review.md");
+    for (const contract of [
+      "## Cadence",
+      "## Scorecard",
+      "## Week 1 mid-pilot review",
+      "## Week 2 evaluation",
+      "## Gate B",
+      "## Templates",
+      "5 services completed",
+      "10 services completed",
+      "P0 5 min",
+      "P1 15 min",
+      "PENDING real",
+      "pnpm test:pilot",
+      "baseline replay",
+    ]) {
+      expect(review, contract).toContain(contract);
+    }
+    for (const metric of [
+      "Covers per night",
+      "Check average",
+      "Turn time",
+      "Turns per night",
+      "RevPASH",
+      "No-show rate",
+      "Wait quote error",
+      "Waitlist conversion",
+      "Check close time",
+      "86 propagation",
+      "Split bill time",
+      "Online booking share",
+      "Guest profiles",
+      "Food cost",
+      "Prime cost",
+      "Staff adoption",
+      "Guest rating",
+    ]) {
+      expect(review, metric).toContain(metric);
+    }
+    for (const gateItem of [
+      "live_services",
+      "order_to_kds",
+      "wan_outage",
+      "reconciliation",
+      "wait_estimate",
+      "propagation_86",
+      "split_bill",
+      "staff_adoption",
+      "guest_rating",
+      "no_show_double_seating",
+      "french_ui",
+      "privacy_security",
+      "p0_incidents",
+    ]) {
+      expect(review, gateItem).toContain(gateItem);
+    }
+
+    const scale = read("docs/scale-decision.md");
+    for (const contract of [
+      "## Decision",
+      "## Evidence",
+      "## 90-day roadmap",
+      "## Budget and owners",
+      "## Risks",
+      "## Approval",
+      "CONDITIONAL_HOLD",
+      "Conditional hold",
+      "Gate B",
+      "65,500",
+      "PENDING",
+      "R1",
+      "R5",
+      "B1",
+      "B4",
+      "SR-01",
+      "SR-05",
+      "Élise Bouchard",
+      "Camille Tremblay",
+      "Marc-Antoine Roy",
+      "Diane Pelletier",
+      "Vif Pilot Lead",
+    ]) {
+      expect(scale, contract).toContain(contract);
+    }
+
+    const backlog = read("docs/post-mvp-backlog.md");
+    for (const contract of [
+      "## Prioritization method",
+      "## Backlog",
+      "## Dependencies",
+      "## First post-MVP step",
+      "## Plan update",
+      "impact x 2 - effort",
+      "Inventory",
+      "Delivery",
+      "Loyalty",
+      "AI",
+      "Native SRS",
+      "Multi-location",
+      "Enterprise features",
+      "POST_MVP_FIRST_STEP",
+      "PM-01",
+      "2 weeks",
+      "Vif Pilot Lead",
+      "CONDITIONAL_HOLD",
+      "Gate C",
+    ]) {
+      expect(backlog, contract).toContain(contract);
+    }
+    for (let index = 1; index <= 10; index += 1) {
+      const code = `PM-${String(index).padStart(2, "0")}`;
+      expect(backlog, `backlog missing ${code}`).toContain(code);
+    }
+
+    const acceptance = read("docs/acceptance-tests.md");
+    for (const contract of [
+      "## 20. Pilot readiness and closure (STEP-035..STEP-040)",
+      "AT-PILOT-01",
+      "AT-PILOT-02",
+      "AT-PILOT-03",
+      "AT-PILOT-04",
+      "AT-PILOT-05",
+      "AT-PILOT-06",
+      "AT-PILOT-07",
+      "AT-PILOT-08",
+      "Rehearsal evidence (2027-01-01)",
+      "does **not** check the real Gate A/B/C boxes",
+      "- [ ] 3 shadow services",
+      "- [ ] 10 live services",
+      "- [ ] Gate B passed",
+    ]) {
+      expect(acceptance, contract).toContain(contract);
+    }
+
+    expect(read("docs/ci-cd.md")).toContain("Pilot readiness and closure (STEP-035..STEP-040)");
+    expect(read("docs/ci-cd.md")).toContain("pnpm test:pilot");
+    const readme = read("README.md");
+    for (const contract of [
+      "docs/shadow-services.md",
+      "docs/go-live.md",
+      "docs/pilot-review.md",
+      "docs/scale-decision.md",
+      "docs/post-mvp-backlog.md",
+      "pnpm test:pilot",
+      "pnpm test:e2e -- pilot-smoke",
+      "scripts/pilot-audit.mjs",
+      "scripts/pilot-rehearsal.mjs",
+      "STEP-035",
+      "STEP-040",
+      "REHEARSAL",
+      "Pilot readiness and closure bundle (STEP-035..STEP-040)",
+    ]) {
+      expect(readme, contract).toContain(contract);
+    }
+    const plan = read("PLAN.md");
+    for (const contract of [
+      "REHEARSAL",
+      "STEP-035",
+      "STEP-036",
+      "STEP-037",
+      "STEP-038",
+      "STEP-039",
+      "STEP-040",
+      "POST_MVP_FIRST_STEP",
+      "PM-01",
+      "docs/shadow-services.md",
+      "docs/go-live.md",
+      "docs/pilot-review.md",
+      "docs/scale-decision.md",
+      "docs/post-mvp-backlog.md",
+      "Pilot readiness and closure bundle",
+    ]) {
+      expect(plan, contract).toContain(contract);
+    }
+    expect(read("docs/runbooks/README.md")).toContain("../shadow-services.md");
   });
 });
