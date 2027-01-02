@@ -161,6 +161,8 @@ VIF_KDS_SITE_ADDRESS=kds.vif.example.ca
 VIF_PUBLIC_WEB_URL=https://vif.example.ca
 VIF_PUBLIC_API_URL=https://vif.example.ca
 VIF_PUBLIC_KDS_URL=https://kds.vif.example.ca
+VIF_ENV=production
+VIF_ALLOW_INSECURE_HTTP=false
 VIF_COOKIE_SECURE=true
 # Optional across subdomains:
 VIF_COOKIE_DOMAIN=.example.ca
@@ -177,14 +179,14 @@ Caddy redirects HTTP to HTTPS, terminates TLS, forwards `X-Forwarded-*`
 (`VIF_TRUST_PROXY=true`), keeps WebSocket upgrades for `/socket.io/*`, and
 disables buffering for SSE streams (`flush_interval -1`).
 
-**Local HTTP note:** the API validates that production public URLs and CORS
-origins use `https://` when `VIF_ENV=production` and `NODE_ENV=production`, and
-the production web CSP includes `upgrade-insecure-requests`. The Compose stack
-always runs the API with `NODE_ENV=production` and `VIF_ENV=production`, so
-for a production-ready LAN or public deployment use HTTPS/domain mode above
-(with `VIF_COOKIE_SECURE=true`). Plain HTTP on `VIF_HTTP_PORT` is the default
-local wiring for Caddy/routing tests and requires TLS termination to satisfy
-the production URL/CSP contract; see
+**Local/LAN HTTP mode:** the Compose template sets `VIF_ENV=local` and
+`VIF_ALLOW_INSECURE_HTTP=true` explicitly for local/LAN HTTP deployments
+(`http://localhost:8080` / `http://<lan-ip>:8080`). This keeps production
+secret validation enabled but allows HTTP public URLs and disables the
+browser's HTTPS-upgrade/HSTS directives so the stack works without a domain or
+TLS. For any internet-facing deployment use HTTPS/domain mode above and set
+`VIF_ENV=production` + `VIF_ALLOW_INSECURE_HTTP=false`; without the opt-in,
+production startup rejects non-HTTPS public URLs and CORS origins. See
 [`docs/runtime-config.md`](../../docs/runtime-config.md).
 
 ## Build-time vs runtime configuration

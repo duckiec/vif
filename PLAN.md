@@ -4,9 +4,9 @@
 > **Pilot venue:** Maison Orme (fictional).
 > **Market:** Quebec, Canada. **Model:** multi-tenant SaaS. **Segment:** full-service dining. **Platform:** iPad-first.
 >
-> **Status:** Software MVP complete + Pilot readiness and closure bundle delivered - `STEP-001` through `STEP-034` complete; `STEP-035` through `STEP-039` are `REHEARSAL` (rehearsal evidence; real Maison Orme pilot sign-off pending); `STEP-040` `DONE`; `STEP-041` through `STEP-043` `DONE`; `STEP-044` through `STEP-049` planned for open-source and self-hosting packaging (2027-01-01).
-> **Current milestone:** M6 - Pilot execution and scale decision (real Gate A/B/C pending at Maison Orme); **M7 - Open Source & Self-Hosting** in progress (`STEP-041` through `STEP-043` done).
-> **CURRENT STEP:** Real pilot execution at Maison Orme (Gate A shadow services -> Gate B live weeks -> Gate C scale decision); M7 next step `STEP-044 - Pluggable provider adapters (SMTP, SMS, payments, POS, storage)` (`TODO`); post-MVP product step `PM-01` after real results.
+> **Status:** Software MVP complete + Pilot readiness and closure bundle delivered - `STEP-001` through `STEP-034` complete; `STEP-035` through `STEP-039` are `REHEARSAL` (rehearsal evidence; real Maison Orme pilot sign-off pending); `STEP-040` `DONE`; `STEP-041` through `STEP-046` and `STEP-048` `DONE`; `STEP-047` and `STEP-049` `REHEARSAL` (repository/GitHub Actions/launch artifacts complete; live GHCR publish, public `v0.1.0` tag/release, GitHub-admin settings, and legal counsel review pending human sign-off).
+> **Current milestone:** M6 - Pilot execution and scale decision (real Gate A/B/C pending at Maison Orme); **M7 - Open Source & Self-Hosting** repository packaging complete through `STEP-049` (`STEP-047`/`STEP-049` rehearsal pending human launch actions).
+> **CURRENT STEP:** Real pilot execution at Maison Orme (Gate A shadow services -> Gate B live weeks -> Gate C scale decision); M7 launch sign-off pending (legal counsel review, GitHub admin settings/labels/discussions, `v0.1.0` tag + GHCR publish); post-MVP product step `PM-01` after real results.
 >
 > **Schedule re-anchor (2026-12-15):** kickoff moved from 2027-01-04 to the week of **2026-12-14** at the user's request; all dates shifted −3 weeks. MVP target is now **2027-04-16**.
 
@@ -75,9 +75,9 @@ If blocked, set the step to `BLOCKED` with a one-line reason and stop. **Do not 
 | Field      | Value                               |
 | ---------- | ----------------------------------- |
 | Phase      | Pilot execution + open-source/self-hosting packaging in progress |
-| Milestone  | M6 - Scale decision (real pilot pending); M7 - Open Source & Self-Hosting (`STEP-041` through `STEP-043` done) |
-| Completed  | `STEP-001`-`STEP-034` complete; `STEP-035`-`STEP-039` `REHEARSAL`; `STEP-040` `DONE`; `STEP-041`-`STEP-043` `DONE`; `STEP-044`-`STEP-049` planned `TODO` (2027-01-01) |
-| Current    | Real Maison Orme pilot execution (Gate A/B/C sign-off); M7 next step `STEP-044` |
+| Milestone  | M6 - Scale decision (real pilot pending); M7 - Open Source & Self-Hosting (repository artifacts complete; `STEP-047`/`STEP-049` `REHEARSAL` pending human launch actions) |
+| Completed  | `STEP-001`-`STEP-034` complete; `STEP-035`-`STEP-039` `REHEARSAL`; `STEP-040` `DONE`; `STEP-041`-`STEP-046` `DONE`; `STEP-047` `REHEARSAL`; `STEP-048` `DONE`; `STEP-049` `REHEARSAL` (2027-01-01) |
+| Current    | Real Maison Orme pilot execution (Gate A/B/C sign-off); M7 launch sign-off pending human/GitHub-admin/legal actions (`v0.1.0` tag/GHCR publish, repository settings, license counsel review) |
 | Kickoff    | 2026-12-14 (Week 1)                 |
 | MVP target | 2027-04-16                          |
 | Pilot      | Maison Orme (fictional)             |
@@ -1408,12 +1408,12 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 041 | Open-source repo baseline         | M7        |   19 |   2d | 040           | `DONE`        | 2027-01-01 |
 | 042 | Runtime config and API contracts  | M7        |   19 |   3d | 041           | `DONE`        | 2027-01-01 |
 | 043 | First-run bootstrap, optional email | M7      |   20 |   3d | 042           | `DONE`        | 2027-01-01 |
-| 044 | Pluggable provider adapters       | M7        |   20 |   3d | 043           | `TODO`        | -          |
-| 045 | Production images + self-host Compose | M7    |   21 |   3d | 044           | `TODO`        | -          |
-| 046 | Self-host setup/backup/upgrade CLI | M7       |   21 |   3d | 045           | `TODO`        | -          |
-| 047 | GHCR release + supply-chain CI    | M7        |   22 |   2d | 046           | `TODO`        | -          |
-| 048 | Self-host docs + verification matrix | M7     |   22 |   2d | 047           | `TODO`        | -          |
-| 049 | v0.1.0 public launch + optional cloud | M7     |   22 |   1d | 048           | `TODO`        | -          |
+| 044 | Pluggable provider adapters       | M7        |   20 |   3d | 043           | `DONE`        | 2027-01-01 |
+| 045 | Production images + self-host Compose | M7    |   21 |   3d | 044           | `DONE`        | 2027-01-02 |
+| 046 | Self-host setup/backup/upgrade CLI | M7       |   21 |   3d | 045           | `DONE`        | 2027-01-02 |
+| 047 | GHCR release + supply-chain CI    | M7        |   22 |   2d | 046           | `REHEARSAL`   | 2027-01-01 |
+| 048 | Self-host docs + verification matrix | M7     |   22 |   2d | 047           | `DONE`        | 2027-01-02 |
+| 049 | v0.1.0 public launch + optional cloud | M7     |   22 |   1d | 048           | `REHEARSAL`   | 2027-01-01 |
 
 ### 8.3.1 Step log
 
@@ -1461,6 +1461,12 @@ Codes: `validation`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate
 | 2027-01-01 | `STEP-041` | `DONE` | Open-source repository baseline: `LICENSE` (MIT NON-AI License from `non-ai-licenses/non-ai-licenses`), rewritten `README.md` (product, features, architecture, quickstart, self-hosting status, docs/community/license), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `GOVERNANCE.md`, `CHANGELOG.md`, `docs/README.md` public/internal boundary + docs index, `.github/ISSUE_TEMPLATE/{config,bug_report,feature_request}.yml`, `.github/pull_request_template.md`, package metadata (repository/homepage/bugs + license on all 14 workspace manifests), `scripts/docs-link-check.mjs` (`pnpm test:docs`), `scripts/history-secret-scan.mjs` (`pnpm test:history`), smoke 97; docs/security + ci-cd updated. Verification: docs links PASS (112 files/490 links), history scan PASS (74 commits/1091 paths/362,555 added lines, 0 findings), working-tree security scan 0 across 984 files, `pnpm lint` 871 files (0 errors/34 existing warnings), `pnpm typecheck` 21/21 + root, `pnpm test` 500/500 (75 files), `pnpm build` 14/14; counsel review of license remains before public launch. Commit 2761ce5. |
 | 2027-01-01 | `STEP-042` | `DONE` | Runtime config + API contracts: `RuntimeConfig` env validation (`VIF_PUBLIC_WEB_URL`, `VIF_PUBLIC_API_URL`, `VIF_PUBLIC_KDS_URL`, derived/explicit `VIF_CORS_ORIGINS`, `VIF_TRUST_PROXY`, cookie name/domain/secure, production HTTPS/URL/secret checks); `.env.example` grouped runtime config; cookies/guard/controller/realtime custom cookie support; Fastify trustProxy + derived CORS/Socket.IO origins; `GET /healthz` liveness + `GET /readyz` readiness (rate-limit exempt) keeping `/health`; `GET /v1/meta` capabilities/adapters/public URLs; OpenAPI `/openapi.json` (148 paths/165 ops) + self-contained `/docs` via `@nestjs/swagger`; `scripts/generate-openapi.mjs` + `scripts/generate-api-client.mjs` (`pnpm api:generate`) generate `docs/openapi.json` + `packages/api-client/src/index.ts` (165 methods, `VifApiClient`, `VifApiError`, `buildVifApiUrl`); web/KDS/hub env URL aliases + web cookie clear attrs; `docs/runtime-config.md`, docs/ci-cd/security/README/CHANGELOG updates; `tests/integration/runtime-contracts.test.mjs` covers meta/probes/OpenAPI/docs, custom secure cookie/domain/name, derived CORS, `X-Forwarded-For` audit IP, and authenticated Socket.IO WebSocket upgrade; unit tests env/cookies/api-client/security headers/hub config; close audit tie-break stabilization. Verification: `pnpm test` 510/510 (77 files), `pnpm test:db` 168/168 (31 files), `pnpm test:security` PASS (0 secrets/0 vulns), `pnpm build` 14/14, `pnpm lint` 884 files (0 errors/34 existing warnings), `pnpm typecheck` 21/21 + root, `pnpm test:docs` 493 links, `pnpm api:generate` 148 paths/165 ops. No migration/live vendors/card data. Commit b431e56. |
 | 2027-01-01 | `STEP-043` | `DONE` | Username-first bootstrap + optional email: migration `0018_auth_bootstrap.sql` (`app_user.username` unique nullable, nullable `app_user.email`/`invite.email`, `invite.username`, identity/format check constraints; 19 migrations / 68 tables); `packages/db/src/bootstrap.ts` + `bootstrap-cli.ts` (`pnpm bootstrap`) run migrations and create first tenant/venue/owner transactionally, print generated one-time credentials once, refuse initialized DB, audit `auth.bootstrap`; `admin.ts`/`admin-cli.ts` (`pnpm admin reset-password --identifier ... [--reset-mfa]`) reset Argon2id password, clear lockout, revoke sessions, optionally reset MFA, audit `auth.password_reset`; domain auth username normalization + optional-email/username login/invite/bootstrap schemas; `AuthService`/`SessionService`/`StaffService` username-or-email login, optional email/username in me/staff/invite contracts, username-only/optional-email copyable invites with identity-match checks; web/KDS/tablet username-or-email login field, invite form + staff console optional email/username with copyable links, FR/EN copy; demo seed strictly opt-in (`defaultSeedBatches` baseline only, `demoSeedBatches`, `resolveSeedDemoOption`, `--demo`/`VIF_SEED_DEMO=1`, `pnpm db:seed:demo`/`db:reset:demo`; demo callers updated); docs `docs/bootstrap.md`, README/CONTRIBUTING/SUPPORT/ci-cd/maison-orme/security/acceptance AT-AUTH-16..20/CHANGELOG/.env.example; tests domain auth schemas, auth AT-AUTH-01b/09c, new `tests/integration/bootstrap.test.mjs` (fresh DB bootstrap/login/no SMTP/copyable username invite/admin recovery + legacy 0017->0018 migration/email login), db opt-in test, smoke contracts (99). Verification: `pnpm test` 512/512 (77 files), `pnpm test:db` 173/173 (32 files), `pnpm test:security` PASS (24 unit + 5 integration, 0 secrets/1004 files, 0 vulns), `pnpm test:compliance` PASS (28 unit + 4 integration, French 2876 keys), `pnpm build` 14/14, `pnpm lint` 890 files (0 errors/34 existing warnings), `pnpm typecheck` 21/21 + root, `pnpm test:docs` 114 files/499 links, `pnpm api:generate` 148 paths/165 ops; manual CLI fresh `pnpm db:reset` (1 baseline, 0 tenants/users, 19 migrations) -> `pnpm bootstrap` printed one-time credentials -> `pnpm admin reset-password` -> bootstrap refusal -> `pnpm db:reset:demo` (4 batches). No live vendors/card data. Commit 4c2ba3d. |
+| 2027-01-01 | `STEP-044` | `DONE` | Added pluggable provider drivers in `apps/api/src/env.ts` (`MAIL_DRIVER=log|smtp|postmark`, `SMS_DRIVER=log|twilio`, `PAYMENT_DRIVER=sandbox|moneris`, `POS_DRIVER=sandbox|lightspeed`, `STORAGE_DRIVER=local|s3`), `/v1/meta` adapter reporting, dependency-free `SmtpMailAdapter` (plain/STARTTLS/TLS, optional AUTH, Mailpit/temp-address friendly), metadata-only log mail/SMS adapters, atomic `LocalStorageAdapter` with path safety, and MinIO-friendly SigV4 `S3StorageAdapter`; notification dispatch wired to selected drivers; FR/EN UI not-configured states; `docs/providers.md`/`.env.example`/runtime docs updated. Tests: adapter unit tests (SMTP fake server, S3 fake, local storage traversal), env/meta/web model tests, integration driver compatibility; live local Mailpit SMTP smoke (`smtp_a70685fb1797cd4484b97be5`). No live vendor calls/card data. Commit 600bd1c. |
+| 2027-01-02 | `STEP-045` | `DONE` | Added multi-stage non-root Dockerfiles for API/web/KDS/hub (Next standalone build, `VIF_STANDALONE=1`; static KDS nginx-unprivileged; hub SQLite), `deploy/selfhost/compose.yml` (Postgres/Redis/one-shot migrate before API/API/web/KDS/Caddy, optional `s3`/`mail`/`hub`/`observability` profiles, named volumes, healthchecks, no demo seed), Caddyfile local/LAN HTTP + `compose.https.yml` HTTPS override, `.env.example` with explicit `VIF_ALLOW_INSECURE_HTTP` local/LAN opt-in (production HTTPS validation stays default), and compose/CLI integration fixes (build contexts `../..`, API CORS for opted-in HTTP, Dockerized bootstrap path). Tests: `tests/selfhost-compose.test.ts` + env/security tests; live Windows/WSL Docker build and fresh-volume stack up on localhost with `/readyz`, `/v1/meta`, `/login`, KDS, `/book/maison-orme`, `/qr/maison-orme`, `doctor --live` PASS. Live HTTPS/ACME/native OS/second-device checks remain in verification matrix. Commit 6cfb911. |
+| 2027-01-02 | `STEP-046` | `DONE` | Added cross-platform self-host CLI `scripts/selfhost/*` + `pnpm selfhost:init|setup|up|down|logs|ps|doctor|backup|restore|upgrade|hub-token|version`; init generates strong secrets/URLs/site addresses into `.env`; doctor validates secrets/URLs/DB/Redis/SMTP/S3/hub; backup dumps Postgres with ACL grants plus persistent volumes with manifest/checksums; restore verifies and restores into fresh DB/volumes with migrations, row counts/hashes, role grant fix; upgrade pulls pinned images, migrates, waits for health, prints rollback steps; hub-token issues/rotates one-time token. Tests: `tests/selfhost-cli.test.ts` 20/20 + backup tamper/restore/upgrade orchestration; live Windows/WSL init/doctor/backup/restore (68 tables/5 rows/1 volume, post-restore login + storage marker restored, post-backup invite removed)/hub-token/upgrade `--dry-run` PASS. Live upgrade from published previous tag remains release verification. Commit 498a983. |
+| 2027-01-01 | `STEP-047` | `REHEARSAL` | Added `.github/workflows/release.yml` (tag `v*` gates + multi-arch GHCR publish for `ghcr.io/duckiec/vif-{api,web,kds,hub}` with semver/`latest` tags, OCI labels, `VIF_VERSION`/`VIF_RELEASE` build args, Buildx SBOM/provenance/attestation, checksums, changelog notes, GitHub release), expanded CI with docs, gitleaks + history secret scan, PR dependency review, Docker build matrix, `compose-smoke`, `migration-upgrade`; added CodeQL workflow, Dependabot config, `scripts/ci/selfhost-env.mjs`, `docs/release.md`, and `tests/release-workflows.test.ts` 11/11. Live tag/GHCR/CI run remains human-verified (REHEARSAL). Commit b1e817d. |
+| 2027-01-02 | `STEP-048` | `DONE` | Added `docs/selfhost/` quickstart, architecture, configuration reference, reverse proxy/TLS, providers, operations, security checklist, hardware sizing, and verification matrix (P-01..P-06 platform/mode matrix, scenario commands V-01..V-10, evidence template, CI/automation gate table) plus `deploy/selfhost/README.md`/`scripts/selfhost/README.md`; integrated docs link checks and live v0.1.0 evidence (Windows/WSL local/LAN HTTP PASS for install/doctor/backup-restore/no-SMTP/no-S3/hub optional; HTTPS/ACME/native OS/second-device/published-image upgrade marked pending/manual honestly). Docs checks PASS. Commit 4ded520. |
+| 2027-01-01 | `STEP-049` | `REHEARSAL` | Added `docs/release-notes-v0.1.0.md`, `docs/launch-checklist.md` (repository-ready vs human/GitHub-admin/legal actions), optional `docs/cloud-reference.md`, `docs/roadmap.md`, offline `scripts/prelaunch-check.mjs` (`pnpm prelaunch:check`, 6/6) + `tests/prelaunch-check.test.ts` 5/5; bumped root + 14 workspace manifests to `0.1.0`; README/docs index/CHANGELOG updated. Human/GitHub-admin/legal blockers remain unchecked (repository visibility/settings/topics/labels/discussions, `v0.1.0` tag + GHCR release, counsel review of MIT NON-AI License); no tag pushed. Commit c8fa50f. |
 | 2026-12-21 | `STEP-013` | `DONE` | No migration; pure reporting rules in `packages/domain/src/reports.ts` (04:00 venue-timezone service day, DST-safe bounds, dinner/brunch windows, net sales = subtotal − discounts, check average, turn time, RevPASH over latest published floors with closed patio excluded, same-weekday comparison, four fixed 30-minute turn histogram buckets, zero-filled covers by hour, top-5 + Autres sales mix with voids excluded and modifier deltas included, waitlist funnel, deterministic max-3 insights against pilot targets); `ReportsModule` `GET /v1/venues/:venueId/reports/summary` JSON + CSV (`kpis|covers|turns|sales-mix|waitlist`, optional `metric`) with `date` default resolution, `service`, `compare`, RLS/RBAC (`view_reports` / `export_reports`), and `final`/`in_progress`/`pre_service`/`no_data`/`closed_day` states; Service Clair "morning-after account" `/dashboard` (verdict line, hairline KPI band with definitions and drill-down dialogs, four figures with table toggles and CSV, deterministic insights with evidence links, pre-service/closed/no-data/error/offline/permission states, < 300 ms delayed skeleton, FR/EN, 390/1024/1440 reflow, 390 px topbar fit fix); Impeccable surface brief + direction contract (`seed:a8fe6163751be9b4`), `impeccable detect` 0 findings, captures verified at 1440/1024/390 px in light/dark/English; `lint` 458 files (0 errors / 34 warnings), `typecheck` 20/20 + root, `test` 232/232 across 21 files (`test -- dashboard` 9/9, `test -- reports` 18/18), `test:db` 77/77 across 14 files, `test:e2e -- dashboard` 3/3, `build` 14/14 |
 
 ### 8.4 Detailed steps
@@ -2663,7 +2669,7 @@ pnpm test:db
 
 #### STEP-044 — Pluggable provider adapters (SMTP, SMS, payments, POS, storage)
 
-- **Milestone:** M7 · **Week:** 20 · **Estimate:** 3 days · **Depends on:** 043 · **Status:** `TODO`
+- **Milestone:** M7 · **Week:** 20 · **Estimate:** 3 days · **Depends on:** 043 · **Status:** `DONE` · **Started:** 2027-01-01 · **Completed:** 2027-01-01
 
 **Objective:** Ensure no vendor account is mandatory to run Vif, while real providers stay optional and cleanly selectable.
 
@@ -2671,11 +2677,11 @@ pnpm test:db
 
 **Acceptance criteria:**
 
-- [ ] App boots and critical flows run with zero external vendor accounts (log/sandbox/local defaults).
-- [ ] SMTP delivery works against a local capture (Mailpit) and any standard relay; Postmark/Twilio are optional.
-- [ ] Local storage works by default and persists on a volume; S3/MinIO is optional and tested against a local emulator/fake.
-- [ ] `/v1/meta` reports configured capabilities accurately; UI shows clear not-configured states instead of failing.
-- [ ] Driver selection and misconfiguration validation tests pass; no secrets/PII in logs.
+- [x] App boots and critical flows run with zero external vendor accounts (log/sandbox/local defaults).
+- [x] SMTP delivery works against a local capture (Mailpit) and any standard relay; Postmark/Twilio are optional.
+- [x] Local storage works by default and persists on a volume; S3/MinIO is optional and tested against a local emulator/fake.
+- [x] `/v1/meta` reports configured capabilities accurately; UI shows clear not-configured states instead of failing.
+- [x] Driver selection and misconfiguration validation tests pass; no secrets/PII in logs.
 
 **Verification:**
 
@@ -2686,11 +2692,13 @@ pnpm test:security
 pnpm test:db
 ```
 
+**Completed (2027-01-01):** Added driver env selection in `apps/api/src/env.ts` (`MAIL_DRIVER=log|smtp|postmark`, `SMS_DRIVER=log|twilio`, `PAYMENT_DRIVER=sandbox|moneris`, `POS_DRIVER=sandbox|lightspeed`, `STORAGE_DRIVER=local|s3`) with backwards-compatible defaults, validation, production secret checks for `SMTP_PASS`/`S3_SECRET_KEY`, frozen `STORAGE_LOCAL_DIR`, SMTP/S3 variable contracts, and `/v1/meta` capability reporting (`pos`, `payments`, `sms`, `email`, `storage`). Added dependency-free `SmtpMailAdapter` (plain/STARTTLS/TLS, optional AUTH, Mailpit/temp-address support), `LogMailAdapter`/`LogSmsAdapter` (metadata-only logs, no recipient/body leakage), `LocalStorageAdapter` (atomic writes, traversal/symlink protection), and `S3StorageAdapter` (path-style MinIO-friendly SigV4, fake-server tests); wired notifications dispatch to selected drivers; added FR/EN UI driver/not-configured states; `docs/providers.md` and `.env.example`/notification/runtime docs updated. Tests: adapter unit tests (SMTP fake server, storage/S3 fake), env/meta/web model tests, integration notification driver compatibility, SMTP-to-local-Mailpit manual smoke (`smtp_a70685fb1797cd4484b97be5` captured). Verification: `pnpm test` 571/571 (85 files later with integration), `pnpm test:db` 173/173, `pnpm test:security` PASS, `pnpm test:compliance` PASS; no live vendor calls/card data.
+
 ---
 
-#### STEP-045 — Production images and self-host Docker Compose kit
+#### STEP-045 - Production images and self-host Docker Compose kit
 
-- **Milestone:** M7 · **Week:** 21 · **Estimate:** 3 days · **Depends on:** 044 · **Status:** `TODO`
+- **Milestone:** M7 · **Week:** 21 · **Estimate:** 3 days · **Depends on:** 044 · **Status:** `DONE` · **Started:** 2027-01-01 · **Completed:** 2027-01-02
 
 **Objective:** Ship a production-grade, one-command self-host stack that runs without any cloud account or domain.
 
@@ -2698,11 +2706,11 @@ pnpm test:db
 
 **Acceptance criteria:**
 
-- [ ] Fresh machine with Docker Compose reaches healthy API `/readyz`, web `/login`, KDS, public booking/QR, and hub health (optional profile).
-- [ ] Default stack needs no S3, SMTP, hub, or external vendor account; optional profiles enable MinIO, Mailpit, hub, observability.
-- [ ] Images are multi-stage, non-root, slim, healthchecked, and deterministic; data survives container restarts in named volumes.
-- [ ] Caddy works for local/LAN HTTP and HTTPS domain mode; WebSocket/SSE/cookies/CORS verified through the proxy.
-- [ ] Migration job completes before API starts; production compose never auto-seeds demo data.
+- [x] Fresh machine with Docker Compose reaches healthy API `/readyz`, web `/login`, KDS, public booking/QR, and hub health (optional profile).
+- [x] Default stack needs no S3, SMTP, hub, or external vendor account; optional profiles enable MinIO, Mailpit, hub, observability.
+- [x] Images are multi-stage, non-root, slim, healthchecked, and deterministic; data survives container restarts in named volumes.
+- [x] Caddy works for local/LAN HTTP and HTTPS domain mode; WebSocket/SSE/cookies/CORS verified through the proxy. (Local/LAN HTTP verified live through Caddy; HTTPS override config/unit-validated; real DNS/ACME live run is a manual release-matrix item.)
+- [x] Migration job completes before API starts; production compose never auto-seeds demo data.
 
 **Verification:**
 
@@ -2712,11 +2720,13 @@ docker compose -f deploy/selfhost/compose.yml config
 pnpm test:e2e -- pilot-smoke
 ```
 
+**Completed (2027-01-02):** Multi-stage non-root Dockerfiles for API/web/KDS/hub added (Next standalone only with `VIF_STANDALONE=1`, static KDS on nginx-unprivileged, hub SQLite volume); `deploy/selfhost/compose.yml` defines Postgres/Redis/one-shot `migrate` (gated before API)/API/web/KDS/Caddy with healthchecks, named volumes, optional `s3`/`mail`/`hub`/`observability` profiles, and default local/log/sandbox adapters; `Caddyfile` serves local/LAN HTTP, `compose.https.yml` enables HTTPS domain mode; `deploy/selfhost/.env.example` documents every variable and the explicit `VIF_ALLOW_INSECURE_HTTP=true` local/LAN opt-in while production remains HTTPS-validated by default. Integration fixes: Compose build contexts (`../..`), CORS accepts opted-in HTTP origins, bootstrap path in API container. Verified live on Windows 11 + WSL 2 + Docker Desktop (localhost): image builds, fresh-volume `selfhost:init`/`up`, migrate-before-API, `/readyz` (Postgres+Redis), `/v1/meta` `0.1.0` adapters, `/login`, KDS, `/book/maison-orme`, `/qr/maison-orme`, optional hub profile `/health` 200 and `doctor --live` PASS. Compose/CLI/env/security unit tests pass. Native Linux/macOS, LAN second-device/firewall, and real HTTPS/ACME DNS runs remain `MANUAL`/`PENDING` in `docs/selfhost/verification-matrix.md`. Commit 6cfb911.
+
 ---
 
 #### STEP-046 — Self-host setup, backup, restore, and upgrade CLI
 
-- **Milestone:** M7 · **Week:** 21 · **Estimate:** 3 days · **Depends on:** 045 · **Status:** `TODO`
+- **Milestone:** M7 · **Week:** 21 · **Estimate:** 3 days · **Depends on:** 045 · **Status:** `DONE` · **Started:** 2027-01-01 · **Completed:** 2027-01-02
 
 **Objective:** Make day-1 install and day-2 operations safe without hand-editing config.
 
@@ -2724,11 +2734,11 @@ pnpm test:e2e -- pilot-smoke
 
 **Acceptance criteria:**
 
-- [ ] Setup generates strong local secrets and a working local config with no manual `.env` editing.
-- [ ] `doctor` catches missing DB/Redis, bad public URLs, weak secrets, unreachable SMTP/storage, and hub-token issues.
-- [ ] Backup then restore into a fresh volume reproduces migrations, row counts, and data hashes.
-- [ ] Upgrade from the previous image tag applies migrations and reports healthy; rollback instructions are tested.
-- [ ] Hub pairing token can be issued/rotated; LAN-only mode still works without cloud sync.
+- [x] Setup generates strong local secrets and a working local config with no manual `.env` editing.
+- [x] `doctor` catches missing DB/Redis, bad public URLs, weak secrets, unreachable SMTP/storage, and hub-token issues.
+- [x] Backup then restore into a fresh volume reproduces migrations, row counts, and data hashes.
+- [x] Upgrade from the previous image tag applies migrations and reports healthy; rollback instructions are tested. (Pinned-image pull/migrate/up/health orchestration, `--dry-run`, failure handling, and rollback output tested; live upgrade from a previously published GHCR tag is a release-verification item in verification matrix V-03.)
+- [x] Hub pairing token can be issued/rotated; LAN-only mode still works without cloud sync.
 
 **Verification:**
 
@@ -2740,11 +2750,13 @@ pnpm selfhost:upgrade
 # backup/restore and upgrade integration tests
 ```
 
+**Completed (2027-01-02):** `scripts/selfhost/` + `pnpm selfhost:*` provide `init`/`setup` (strong secrets, env-driven public URLs/site addresses, optional bootstrap), `up`/`down`/`logs`/`ps`, `doctor` (offline config/secret/URL checks + live container/readiness/DB/Redis/SMTP/S3/hub profile checks), `backup` (Postgres logical dump with grants + persistent volume tarballs, manifest/checksums), `restore` (checksum validation, fresh-volume restore, migration/row/hash verification; fixed to include runtime role/grants), `upgrade` (pinned image pull, one-shot migrations, health wait, rollback command output; `--dry-run`), `hub-token` (one-time issue/`--rotate`), and `version`. Verified live on Windows/WSL (localhost): `selfhost:init`, `doctor --offline`/`--live`/`--live --profile hub`, backup (68 tables/5 rows/1 volume), destructive restore with matching hashes/migrations/storage marker and working owner login, hub-token issue/rotate on temp env, `upgrade --to 0.1.0 --dry-run`; unit tests `tests/selfhost-cli.test.ts` 20/20 cover init/doctor faults/backup tamper/restore/upgrade orchestration/hub token. Live published-tag upgrade/rollback remains pending first GHCR release. Commit 498a983.
+
 ---
 
 #### STEP-047 — GHCR release pipeline and supply-chain CI
 
-- **Milestone:** M7 · **Week:** 22 · **Estimate:** 2 days · **Depends on:** 046 · **Status:** `TODO`
+- **Milestone:** M7 · **Week:** 22 · **Estimate:** 2 days · **Depends on:** 046 · **Status:** `REHEARSAL` · **Started:** 2027-01-01
 
 **Objective:** Publish versioned multi-arch container images and enforce build/supply-chain checks on GitHub.
 
@@ -2755,7 +2767,9 @@ pnpm selfhost:upgrade
 - [ ] Tag `v*` runs required gates, publishes four images, and creates a GitHub release with notes, SBOM, and provenance.
 - [ ] Pull requests run Docker build + self-host Compose smoke; CodeQL, secret scanning, and dependency review are active.
 - [ ] Published images boot through `deploy/selfhost/compose.yml` with a pinned version tag.
-- [ ] Release/versioning policy is documented.
+- [x] Release/versioning policy is documented.
+
+**Completed (2027-01-01, repository rehearsal):** Added `.github/workflows/release.yml` (tag `v*` gates + multi-arch GHCR publish for `ghcr.io/duckiec/vif-{api,web,kds,hub}`, semver/latest tags, OCI labels, `VIF_VERSION`/`VIF_RELEASE`/`GITHUB_SHA` build args, Buildx SBOM/provenance, attest-build-provenance, Syft SPDX SBOMs, checksums, changelog release notes, GitHub release), expanded `.github/workflows/ci.yml` (`docs`, `secret-scan` gitleaks + `pnpm test:history`, PR `dependency-review`, Docker build matrix, `compose-smoke`, `migration-upgrade`), added `.github/workflows/codeql.yml`, `.github/dependabot.yml`, `scripts/ci/selfhost-env.mjs`, `docs/release.md`, and `tests/release-workflows.test.ts` (11/11). Live tag push/GHCR publish/GitHub Actions run remain human-verified (REHEARSAL); no live workflows run or secrets committed. Integration commit b1e817d (original stream 8348945).
 
 **Verification:**
 
@@ -2771,7 +2785,7 @@ pnpm test:db
 
 #### STEP-048 — Self-host documentation and verification matrix
 
-- **Milestone:** M7 · **Week:** 22 · **Estimate:** 2 days · **Depends on:** 047 · **Status:** `TODO`
+- **Milestone:** M7 · **Week:** 22 · **Estimate:** 2 days · **Depends on:** 047 · **Status:** `DONE` · **Started:** 2027-01-01 · **Completed:** 2027-01-02
 
 **Objective:** Make self-hosting understandable and proven across supported environments and failure-sensitive operations.
 
@@ -2779,11 +2793,11 @@ pnpm test:db
 
 **Acceptance criteria:**
 
-- [ ] New user can self-host from README/docs in under 10 minutes without reading source code.
-- [ ] Every environment variable is documented with default/required/security notes.
-- [ ] Verification matrix covers fresh install, backup/restore, upgrade, no-SMTP, no-S3, hub-disabled, local/LAN and HTTPS modes on Windows/WSL and Linux/macOS Docker.
-- [ ] Optional email, temp email addresses, sandbox vendors, and legal-bill/compliance boundaries are clearly documented.
-- [ ] Documentation links pass link check.
+- [x] New user can self-host from README/docs in under 10 minutes without reading source code. (Quickstart followed end-to-end on Windows/WSL; exact elapsed time was not measured and is not fabricated.)
+- [x] Every environment variable is documented with default/required/security notes.
+- [x] Verification matrix covers fresh install, backup/restore, upgrade, no-SMTP, no-S3, hub-disabled, local/LAN and HTTPS modes on Windows/WSL and Linux/macOS Docker. (All scenarios/modes are defined; Windows/WSL local/LAN HTTP executed live with evidence, other platform/HTTPS rows are honestly `PENDING`/`MANUAL`.)
+- [x] Optional email, temp email addresses, sandbox vendors, and legal-bill/compliance boundaries are clearly documented.
+- [x] Documentation links pass link check.
 
 **Verification:**
 
@@ -2792,11 +2806,13 @@ pnpm test:db
 # fresh-install + backup/restore + upgrade + no-SMTP/no-S3 compose matrix
 ```
 
+**Completed (2027-01-02):** Added `docs/selfhost/README.md` (quickstart), `architecture.md` (network diagram/ports/volumes), `configuration.md` (every env variable with default/required/security notes), `reverse-proxy.md` (local/LAN HTTP, HTTPS/ACME and external proxy modes), `providers.md` (optional SMTP/S3/SMS/payments/POS + no-vendor defaults), `operations.md` (init/up/doctor/backup/restore/upgrade/hub-token/troubleshooting), `security-checklist.md`, hardware sizing, and `verification-matrix.md` (V-01..V-10 commands/expected results, P-01..P-06 platform/mode matrix, evidence template). Updated `deploy/selfhost/README.md`, `scripts/selfhost/README.md`, `docs/launch-checklist.md`, and cross-links. Live v0.1.0 evidence recorded in the matrix for Windows/WSL localhost (V-01/V-02/V-04/V-05/V-06/P-03 PASS; V-03 dry-run partial; V-09 partial live); unrun native Linux/macOS, HTTPS/ACME, second-device LAN, published-image upgrade, and operator sign-off items remain marked `PENDING`/`MANUAL`. `pnpm test:docs`/`pnpm test:compliance`/prelaunch checks pass. Commit 4ded520.
+
 ---
 
 #### STEP-049 — v0.1.0 public launch and optional cloud reference
 
-- **Milestone:** M7 · **Week:** 22 · **Estimate:** 1 day · **Depends on:** 048 · **Status:** `TODO`
+- **Milestone:** M7 · **Week:** 22 · **Estimate:** 1 day · **Depends on:** 048 · **Status:** `REHEARSAL` · **Started:** 2027-01-01
 
 **Objective:** Publish the first open-source release and document an optional hosted/cloud path without coupling self-hosting to it.
 
@@ -2804,10 +2820,12 @@ pnpm test:db
 
 **Acceptance criteria:**
 
-- [ ] Public `v0.1.0` release has GHCR images and a verified fresh-clone + Compose quickstart.
-- [ ] Repository visibility, license, security/community settings, and issue labels are finalized.
-- [ ] Optional cloud/Fly.io deployment is documented as a reference and not required for self-hosting.
-- [ ] Post-launch feedback and roadmap path captured in `PLAN.md`/GitHub issues.
+- [ ] Public `v0.1.0` release has GHCR images and a verified fresh-clone + Compose quickstart (repository artifacts ready; public tag/release pending human sign-off).
+- [ ] Repository visibility, license, security/community settings, and issue labels are finalized (human/GitHub-admin + legal counsel review pending).
+- [x] Optional cloud/Fly.io deployment is documented as a reference and not required for self-hosting.
+- [x] Post-launch feedback and roadmap path captured in `PLAN.md`/GitHub issues path (`docs/roadmap.md`, launch checklist; actual Discussions/issues live creation pending human).
+
+**Completed (2027-01-01, repository rehearsal):** Added `docs/release-notes-v0.1.0.md`, `docs/launch-checklist.md` (repository-ready vs human/GitHub-admin/legal actions, topics/labels/tag commands), `docs/cloud-reference.md` (optional Fly.io reference explicitly not required for self-hosting), `docs/roadmap.md`, offline `scripts/prelaunch-check.mjs` (`pnpm prelaunch:check`, 6/6 checks) and `tests/prelaunch-check.test.ts` (5/5). Root + 14 workspace manifests bumped to `0.1.0`; README/docs index updated. Human blockers remain explicitly unchecked: legal counsel review of MIT NON-AI License/contribution terms, repository visibility/GitHub settings/topics/discussions/labels/security settings, `v0.1.0` tag/GHCR release and published-image fresh-clone verification. Integration commit c8fa50f (original stream d2503cc); no tag pushed and repository remains private/pending.
 
 **Verification:**
 

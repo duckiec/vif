@@ -2,7 +2,7 @@
 
 Vif's supported v0.1 self-host path is **Docker Compose + Caddy**: one stack with Postgres, Redis, a one-shot migration job, the API, the web app, the static KDS, and a reverse proxy. It runs on a laptop, a LAN server, or a VPS **without a domain, SMTP server, S3 bucket, Venue Hub, or any vendor account**.
 
-> **Status (STEP-048):** these documents define the frozen v0.1 self-host contract. The Compose kit (`deploy/selfhost/compose.yml`), setup/operations CLI (`pnpm selfhost:*` via `scripts/selfhost/`), and GHCR images (`ghcr.io/duckiec/vif-{api,web,kds,hub}`) are implemented in `STEP-045`, `STEP-046`, and `STEP-047`; the current status of every verification scenario is tracked honestly in the [verification matrix](./verification-matrix.md).
+> **Status (v0.1.0):** these documents define the frozen v0.1 self-host contract. The Compose kit (`deploy/selfhost/compose.yml`), setup/operations CLI (`pnpm selfhost:*` via `scripts/selfhost/`), and GHCR release workflow (`ghcr.io/duckiec/vif-{api,web,kds,hub}`) are implemented in `STEP-045`..`STEP-047`; the current status of every verification scenario is tracked honestly in the [verification matrix](./verification-matrix.md).
 
 ## Quickstart (under 10 minutes)
 
@@ -21,15 +21,13 @@ git clone https://github.com/duckiec/vif.git
 cd vif
 pnpm install --frozen-lockfile
 
-# 2. First-run setup: generates deploy/selfhost/.env, strong secrets, public URLs,
-#    Caddy config, and the first owner (username required, email optional).
-#    It prints the generated one-time password ONCE — save it in a password manager.
-pnpm selfhost:init
+# 2. First-run setup + first owner: writes deploy/selfhost/.env with strong
+#    secrets and public URLs, starts the stack (HTTP local/LAN by default),
+#    runs migrations, creates the owner (username required, email optional),
+#    and prints the generated one-time password ONCE - save it in a password manager.
+pnpm selfhost:init --bootstrap
 
-# 3. Start the stack (HTTP local/LAN mode by default)
-pnpm selfhost:up
-
-# 4. Verify configuration, secrets, database, Redis, and health
+# 3. Verify configuration, secrets, database, Redis, and health
 pnpm selfhost:doctor
 ```
 
@@ -42,9 +40,9 @@ pnpm selfhost:doctor
 - Optional Mailpit UI (only with the `mail` profile): `http://localhost:8025`.
 - Optional MinIO console (only with the `s3` profile): `http://localhost:9001`.
 
-Sign in with the username and one-time password printed by `pnpm selfhost:init`. Enable MFA for the owner, then add staff through **copyable invite links** — Vif does not send email automatically by default.
+Sign in with the username and one-time password printed by `pnpm selfhost:init --bootstrap`. Enable MFA for the owner, then add staff through **copyable invite links** - Vif does not send email automatically by default.
 
-**HTTPS with a domain:** choose the HTTPS domain mode during `pnpm selfhost:init` (or switch an existing install by editing `deploy/selfhost/.env` and the generated Caddy config; see [reverse-proxy.md](./reverse-proxy.md)), point your DNS record at the server, open ports `80`/`443`, and run `pnpm selfhost:up`. See [reverse-proxy.md](./reverse-proxy.md) for the exact mode checklist.
+**HTTPS with a domain:** choose domain mode during `pnpm selfhost:init --domain <your-domain> --acme-email <ops@example.com> --bootstrap` (or switch an existing install by editing `deploy/selfhost/.env`; see [reverse-proxy.md](./reverse-proxy.md)), point your DNS records for the web and KDS hosts at the server, open ports `80`/`443`, and start with the HTTPS override (`docker compose -f deploy/selfhost/compose.yml -f deploy/selfhost/compose.https.yml up -d`). See [reverse-proxy.md](./reverse-proxy.md) for the exact mode checklist.
 
 **Default ports (published by the stack):**
 

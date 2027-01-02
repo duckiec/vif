@@ -14,9 +14,9 @@ All runtime configuration is environment-driven. `pnpm selfhost:init` writes `de
 | Local/LAN HTTP (default, no domain) | `local` | `http://<host-or-lan-ip>:8080` (same origin for web + API behind Caddy) | `VIF_COOKIE_SECURE=false` (HTTP) | `VIF_TRUST_PROXY=1` behind bundled Caddy |
 | HTTPS domain | `production` | `https://<your-domain>` origins (both required, no paths/queries/credentials) | `VIF_COOKIE_SECURE=true` | `VIF_TRUST_PROXY=1` behind bundled Caddy |
 
-`NODE_ENV=production` is set by the production images in both modes, so production secret validation always applies. In local/LAN mode `VIF_ENV=local` is what permits `http://` public URLs; `VIF_COOKIE_SECURE=false` is required for the session cookie to work over plain HTTP on a LAN. Local/LAN HTTP is for a trusted venue network only — never expose it to the internet. See [reverse-proxy.md](./reverse-proxy.md).
+`NODE_ENV=production` is set by the production images in both modes, so production secret validation always applies. In local/LAN mode `VIF_ENV=local` permits `http://` public URLs and `VIF_ALLOW_INSECURE_HTTP=true` disables browser HTTPS-upgrade/HSTS directives; `VIF_COOKIE_SECURE=false` is required for the session cookie to work over plain HTTP on a LAN. In HTTPS/domain mode keep `VIF_ENV=production` and set `VIF_ALLOW_INSECURE_HTTP=false` (production rejects non-HTTPS public URLs unless the explicit insecure-HTTP opt-in is set). Local/LAN HTTP is for a trusted venue network only - never expose it to the internet. See [reverse-proxy.md](./reverse-proxy.md).
 
-If the browser calls the KDS or tablet on another origin, add those origins to `VIF_CORS_ORIGINS` (comma-separated `scheme://host[:port]`). In production (`VIF_ENV=production`) every listed and derived origin must be `https://`; wildcards, paths, credentials, and `http://` origins are rejected at startup.
+If the browser calls the KDS or tablet on another origin, add those origins to `VIF_CORS_ORIGINS` (comma-separated `scheme://host[:port]`). In production (`VIF_ENV=production`, without the explicit `VIF_ALLOW_INSECURE_HTTP` opt-in) every listed and derived origin must be `https://`; wildcards, paths, credentials, and `http://` origins are rejected at startup.
 
 ## Self-host stack
 
@@ -26,6 +26,9 @@ If the browser calls the KDS or tablet on another origin, add those origins to `
 | `COMPOSE_PROFILES` | blank | No | Standard Docker Compose profile switch; optional values are `s3`, `mail`, `hub`, `observability`. Leave blank for the default no-account stack. |
 | `TZ` | `America/Toronto` | No | Container timezone for logs/scheduling. Does not change venue business timezone (`VIF_BOOTSTRAP_TIMEZONE`). |
 | `NODE_ENV` | `production` (images) | Set by stack | Enables production secret/cookie/header validation. Do not set to `development` in a deployed stack. |
+| `VIF_HTTP_PORT` | `8080` | No | Host port published by Caddy for web + API in local/LAN HTTP mode. Update `VIF_PUBLIC_WEB_URL`/`VIF_PUBLIC_API_URL` to match if changed. HTTPS override uses 80/443. |
+| `VIF_KDS_PORT` | `8082` | No | Host port published by Caddy for the KDS site. Update `VIF_PUBLIC_KDS_URL` to match if changed. |
+| `VIF_HUB_PORT` | `4000` | No | Host port for the optional Venue Hub profile (`hub`); never expose to the internet. |
 
 Published port defaults (not secrets): web + API through Caddy `8080` (HTTP mode) or `80`/`443` (HTTPS mode), KDS `8082`, optional hub `4000`, MinIO `9000`/`9001`, Mailpit `1025`/`8025`. Change host port mappings only in a documented compose override and update `VIF_PUBLIC_*` URLs to match.
 
@@ -38,7 +41,10 @@ See [runtime-config.md](../runtime-config.md) for origin validation rules and `/
 | `VIF_PUBLIC_WEB_URL` | `http://localhost:3000` dev; stack `http://<host>:8080` or `https://<domain>` | **Yes in production** | Browser-facing manager/public origin. Scheme + host + optional port only; no path/query/hash/credentials. Must be `https://` when `VIF_ENV=production`. |
 | `VIF_PUBLIC_API_URL` | `http://127.0.0.1:${API_PORT}` dev; stack same origin as web | **Yes in production** | Public API origin returned by `/v1/meta` and used by KDS/tablets/hub. Same origin constraint as above. Keep aligned with `VIF_PUBLIC_WEB_URL` and web build-time API URL. |
 | `VIF_PUBLIC_KDS_URL` | `http://localhost:5174` dev; in production defaults to `VIF_PUBLIC_WEB_URL`; stack KDS is `http://<host>:8082` / HTTPS equivalent | No | Optional public KDS origin used for CORS derivation and `/v1/meta`. Must be an origin without a path; `https://` in production. |
-| `VIF_CORS_ORIGINS` | blank | No | Comma-separated allow-list. If blank, derived from `VIF_PUBLIC_WEB_URL` + `VIF_PUBLIC_KDS_URL`. Wildcards, paths, credentials, and non-HTTPS origins in production are rejected at startup. |
+| `VIF_CORS_ORIGINS` | blank | No | Comma-separated allow-list. If blank, derived from `VIF_PUBLIC_WEB_URL` + `VIF_PUBLIC_KDS_URL`. Wildcards, paths, credentials, and non-HTTPS origins in production are rejected at startup unless `VIF_ALLOW_INSECURE_HTTP=true`. |
+| `VIF_ALLOW_INSECURE_HTTP` | `false` (`true` in local/LAN `.env`) | Local/LAN HTTP only | Explicit opt-in allowing `http://` public URLs/CORS in production mode and removing browser HTTPS-upgrade/HSTS directives. Keep `false` with `VIF_ENV=production` for HTTPS/domain or internet-facing deployments. |
+| `VIF_SITE_ADDRESS` | `:8080` local; `<domain>` HTTPS | Caddy | Caddy site address for web + API. `:8080` binds any host on the internal port for local/LAN HTTP; a bare domain enables Caddy automatic HTTPS. |
+| `VIF_KDS_SITE_ADDRESS` | `:8082` local; `kds.<domain>` HTTPS | Caddy | Caddy site address for KDS. Use a DNS name/subdomain for HTTPS; local mode uses `:8082`. |
 | `VIF_TRUST_PROXY` | `0` / `false` | Set `1`/`true` behind Caddy | Enables parsing `X-Forwarded-*` for client IP and rate limits. Only enable when every request arrives through a trusted proxy; otherwise clients can spoof forwarded headers. |
 | `VIF_COOKIE_NAME` | `vif_session` | No | Letters/digits/underscore/hyphen, 1–64 chars. Must match between API and web build/runtime. |
 | `VIF_COOKIE_DOMAIN` | blank (host-only) | No | Optional cookie domain such as `.example.com`; validated at startup. Prefer host-only for single-host installs. |
@@ -57,10 +63,10 @@ See [runtime-config.md](../runtime-config.md) for origin validation rules and `/
 | `AUTH_SESSION_TTL_SECONDS` | `43200` (12 h) | No | Positive integer; shorter TTL reduces stolen-session window. |
 | `AUTH_MFA_CHALLENGE_TTL_SECONDS` | `300` | No | Positive integer; short-lived MFA challenge window. |
 | `AUTH_INVITE_TTL_HOURS` | `168` (7 days) | No | Positive integer; how long copyable invite links stay valid. |
-| `VIF_BOOTSTRAP_TENANT_NAME` | interactive prompt | No | Tenant name for `pnpm bootstrap`/`selfhost:init`; CLI flag wins. Not a secret. |
-| `VIF_BOOTSTRAP_VENUE_NAME` | interactive prompt | No | Venue name; CLI flag wins. |
-| `VIF_BOOTSTRAP_OWNER_NAME` | interactive prompt | No | Owner display name; CLI flag wins. |
-| `VIF_BOOTSTRAP_USERNAME` | interactive prompt | No | Owner username (lowercase, 3–32 chars, `[a-z0-9][a-z0-9._-]*`). Required identity for username-first login. |
+| `VIF_BOOTSTRAP_TENANT_NAME` | `Vif` (`selfhost:init`) | No | Tenant name for `pnpm bootstrap`/`selfhost:init`; CLI flag wins. Not a secret. |
+| `VIF_BOOTSTRAP_VENUE_NAME` | `Main Venue` (`selfhost:init`) | No | Venue name; CLI flag wins. |
+| `VIF_BOOTSTRAP_OWNER_NAME` | `Owner` (`selfhost:init`) | No | Owner display name; CLI flag wins. |
+| `VIF_BOOTSTRAP_USERNAME` | `owner` (`selfhost:init`) | No | Owner username (lowercase, 3-32 chars, `[a-z0-9][a-z0-9._-]*`). Required identity for username-first login. |
 | `VIF_BOOTSTRAP_EMAIL` | blank | No | Optional owner email/login alias. No verification gate or SMTP required. |
 | `VIF_BOOTSTRAP_PASSWORD` | generated 24-char password | No | Optional supplied owner password; not echoed. Avoid env storage of real passwords when an interactive prompt is possible. |
 | `VIF_BOOTSTRAP_LOCALE` | `fr-CA` | No | Owner locale (`fr-CA` default, `en-CA`). |
@@ -206,7 +212,7 @@ All observability exports are optional and disabled when blank. `SENTRY_DSN`/`NE
 
 | Variable | Default | Required | Security / notes |
 | --- | --- | --- | --- |
-| `VIF_ENV` | `development` dev; `local` or `production` in self-host | Set by mode | Environment label used in logs/traces/Sentry. `production` enforces HTTPS public URLs. |
+| `VIF_ENV` | `development` dev; `local` or `production` in self-host | Set by mode | Environment label used in logs/traces/Sentry. `production` enforces HTTPS public URLs unless `VIF_ALLOW_INSECURE_HTTP=true` is explicitly set. |
 | `VIF_RELEASE` | `dev` (or `GITHUB_SHA`) | Set by release/stack | Release/version label; injected by images/release workflow. |
 | `LOG_LEVEL` | `info` (`silent` in tests) | No | `fatal|error|warn|info|debug|trace|silent`. Use `info` in production; sensitive fields are redacted. |
 | `OTEL_SERVICE_NAME` | `vif-api` | No | OpenTelemetry service name. |
@@ -231,7 +237,7 @@ These are used by apps/tests or build-time configuration; `selfhost:init` genera
 
 ## Secrets handling summary
 
-- **Generated by `pnpm selfhost:init`:** `AUTH_JWT_SECRET`, `INTEGRATION_ENCRYPTION_KEY`, all four webhook secrets, Postgres/Redis/S3 credentials, and the first owner one-time password. The password is printed once; store it in a password manager.
+- **Generated by `pnpm selfhost:init` / `--bootstrap`:** `AUTH_JWT_SECRET`, `INTEGRATION_ENCRYPTION_KEY`, all four webhook secrets, Postgres/S3 credentials, and (with `--bootstrap`) the first owner one-time password. The password is printed once; store it in a password manager.
 - **Never commit or share:** `deploy/selfhost/.env`, backup archives, database dumps, `HUB_SYNC_TOKEN`, SMTP/S3/vendor credentials, one-time credentials, and any exported guest/audit data.
 - **Rotate:** credentials after suspected exposure or staff departure; `pnpm selfhost:hub-token` rotates the hub token; rotating `AUTH_JWT_SECRET` signs users out; changing `INTEGRATION_ENCRYPTION_KEY` without re-encrypting stored tokens breaks vendor connections.
 - **Back up:** `INTEGRATION_ENCRYPTION_KEY` and `deploy/selfhost/.env` must be recoverable with the database backup, or stored vendor tokens cannot be decrypted after a total host loss. Keep the env backup encrypted and separate from the database backup if possible.

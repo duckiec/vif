@@ -48,9 +48,10 @@ The Compose kit (`deploy/selfhost/compose.yml` + Caddyfile) should provide:
   service runnable with `docker compose ... run --rm migrate`.
 - `postgres` reachable on port 5432 using `POSTGRES_USER`, `POSTGRES_PASSWORD`,
   `POSTGRES_DB`; `redis` reachable at `REDIS_URL`.
-- Caddy site address from `VIF_SITE_ADDRESS` (HTTP local/LAN or bare domain for
-  automatic HTTPS), optional ACME email from `VIF_ACME_EMAIL`.
-- Port variables `VIF_WEB_PORT` (8080), `VIF_KDS_PORT` (8082), `VIF_HUB_PORT`
+- Caddy site addresses from `VIF_SITE_ADDRESS` (`:8080` for local/LAN HTTP or a
+  bare domain for automatic HTTPS) and `VIF_KDS_SITE_ADDRESS` (`:8082` local or
+  `kds.<domain>` HTTPS), optional ACME email from `VIF_ACME_EMAIL`.
+- Port variables `VIF_HTTP_PORT` (8080), `VIF_KDS_PORT` (8082), `VIF_HUB_PORT`
   (4000) and `HUB_PORT` (4000).
 - Optional profiles named `s3`, `mail`, `hub`, `observability`; `COMPOSE_PROFILES`
   in the env file is honored, and `--profile` flags are passed to Compose.
@@ -59,12 +60,12 @@ The Compose kit (`deploy/selfhost/compose.yml` + Caddyfile) should provide:
   internal endpoint per service if needed. `minio_data` is a persistent volume.
 - `mail` profile: Mailpit service and `MAIL_DRIVER=smtp` with
   `SMTP_HOST=mailpit`, `SMTP_PORT=1025`; `mailpit` is reachable by service name.
-- `hub` profile: hub service on port 4000 with `HUB_DATA_DIR=/data` mounted from
-  a persistent hub volume; `HUB_CLOUD_API_URL=http://api:3001` (internal API).
+- `hub` profile: hub service on port 4000 with `HUB_DATA_DIR=/data/hub` mounted
+  from a persistent hub volume; `HUB_CLOUD_API_URL=http://api:3001` (internal API).
 - The API image contains the compiled DB bootstrap CLI at
-  `packages/db/dist/bootstrap-cli.js` relative to the working directory, so
-  `pnpm selfhost:init --bootstrap` can run:
-  `docker compose ... exec -T api node packages/db/dist/bootstrap-cli.js --tenant ... --venue ... --owner ... --username ...`.
+  `node_modules/@vif/db/dist/bootstrap-cli.js` relative to the working
+  directory, so `pnpm selfhost:init --bootstrap` can run:
+  `docker compose ... exec -T api node node_modules/@vif/db/dist/bootstrap-cli.js --tenant ... --venue ... --owner ... --username ...`.
 - Persistent volumes declared in Compose under non-DB/Redis/Caddy keys (for
   example `storage_data`, `hub_data`, `minio_data`) are named
   `${COMPOSE_PROJECT}_${key}` and are discovered via
@@ -79,12 +80,13 @@ atomic temp-file + rename) with these key groups:
 
 - Release/runtime: `VIF_VERSION`, `VIF_RELEASE`, `VIF_ENV`, `VIF_HTTPS`,
   `NODE_ENV=production`, `TZ`, `API_HOST=0.0.0.0`, `API_PORT=3001`.
-- Compose/Caddy: `VIF_SITE_ADDRESS`, `VIF_ACME_EMAIL`, `COMPOSE_PROFILES`,
-  `VIF_WEB_PORT`, `VIF_KDS_PORT`, `VIF_HUB_PORT`.
+- Compose/Caddy: `VIF_SITE_ADDRESS`, `VIF_KDS_SITE_ADDRESS`,
+  `VIF_ACME_EMAIL`, `COMPOSE_PROFILES`, `VIF_HTTP_PORT`, `VIF_KDS_PORT`,
+  `VIF_HUB_PORT`.
 - Public runtime: `VIF_PUBLIC_WEB_URL`, `VIF_PUBLIC_API_URL`,
-  `VIF_PUBLIC_KDS_URL`, `VIF_CORS_ORIGINS`, `VIF_TRUST_PROXY=true`,
-  `VIF_COOKIE_NAME`, `VIF_COOKIE_DOMAIN`, `VIF_COOKIE_SECURE`,
-  `VIF_API_URL=http://api:3001`.
+  `VIF_PUBLIC_KDS_URL`, `VIF_CORS_ORIGINS`, `VIF_ALLOW_INSECURE_HTTP`,
+  `VIF_TRUST_PROXY=true`, `VIF_COOKIE_NAME`, `VIF_COOKIE_DOMAIN`,
+  `VIF_COOKIE_SECURE`, `VIF_API_URL=http://api:3001`.
 - Application secrets: `AUTH_JWT_SECRET`, `AUTH_SESSION_TTL_SECONDS`,
   `AUTH_MFA_CHALLENGE_TTL_SECONDS`, `AUTH_INVITE_TTL_HOURS`,
   `INTEGRATION_ENCRYPTION_KEY`, `LIGHTSPEED_MODE`/`LIGHTSPEED_WEBHOOK_SECRET`,
@@ -106,10 +108,13 @@ atomic temp-file + rename) with these key groups:
   `VIF_BOOTSTRAP_EMAIL`, `VIF_BOOTSTRAP_LOCALE`, `VIF_BOOTSTRAP_TIMEZONE`.
   Passwords are never written to the env file.
 
-Local/LAN mode uses `VIF_ENV=local` and HTTP URLs (the default is
-`http://localhost:8080` + `http://localhost:8082`); domain mode uses
-`VIF_ENV=production`, `VIF_HTTPS=true`, HTTPS-only public URLs, secure cookies,
-and a bare `VIF_SITE_ADDRESS=<domain>` for Caddy automatic HTTPS.
+Local/LAN mode uses `VIF_ENV=local`, `VIF_ALLOW_INSECURE_HTTP=true`, HTTP URLs
+(the default is `http://localhost:8080` + `http://localhost:8082`), and Caddy
+site addresses `:8080` / `:8082`. Domain mode uses `VIF_ENV=production`,
+`VIF_ALLOW_INSECURE_HTTP=false`, `VIF_HTTPS=true`, HTTPS-only public URLs,
+secure cookies, `VIF_SITE_ADDRESS=<domain>`, and
+`VIF_KDS_SITE_ADDRESS=kds.<domain>` (DNS for the KDS subdomain) for Caddy
+automatic HTTPS.
 In production mode `docker-compose` should override `S3_ENDPOINT`/`SMTP_HOST`
 to internal service names where the API container needs them; generated values
 already use internal names (`minio`, `mailpit`, `api`, `postgres`, `redis`).

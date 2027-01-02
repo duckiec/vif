@@ -2,7 +2,7 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals - built for Quebec and piloted at the fictional Maison Orme.
 
-> **Status:** Software MVP and pilot readiness package are complete through `STEP-040`; open-source and self-hosting packaging is in progress under milestone M7 (`STEP-041`..`STEP-049`) - see [`PLAN.md`](./PLAN.md).
+> **Status:** Software MVP and pilot readiness package are complete through `STEP-040`; open-source, self-hosting, and v0.1.0 release packaging is complete through `STEP-049` (`STEP-041`..`STEP-046` and `STEP-048` `DONE`; `STEP-047` and `STEP-049` `REHEARSAL` pending live GHCR publish/tag, GitHub-admin settings/labels/discussions, and legal counsel review) - see [`PLAN.md`](./PLAN.md) and [`docs/release-notes-v0.1.0.md`](./docs/release-notes-v0.1.0.md).
 >
 > **License:** source-available [`MIT NON-AI License`](./LICENSE) (MIT-style terms with AI training/dataset restrictions). This is **not OSI-approved open source**; see [License](#license).
 >
@@ -87,14 +87,21 @@ Stop apps with `Ctrl+C`; stop local infrastructure with `pnpm infra:down` (named
 
 ## Self-hosting
 
-Self-hosting is being packaged under M7: production images, `deploy/selfhost/` Docker Compose + Caddy, first-run bootstrap, optional email/SMTP, pluggable local/sandbox adapters, setup/backup/restore/upgrade CLI, and GHCR releases. The current repository already runs the local development stack above; the cloud Fly.io configs remain an optional reference deployment.
+Run Vif on your own machine or LAN server with Docker Compose + Caddy — no domain, SMTP server, S3 bucket, Venue Hub, or vendor account required. See the [self-host quickstart & docs](./docs/selfhost/README.md), [configuration reference](./docs/selfhost/configuration.md), and [verification matrix](./docs/selfhost/verification-matrix.md).
 
-Design goals for self-hosting (tracked in [`PLAN.md`](./PLAN.md) `STEP-041`..`STEP-049`):
+```bash
+pnpm install --frozen-lockfile
+pnpm selfhost:init --bootstrap   # generate .env/secrets, start stack, create first owner (prints one-time credentials)
+pnpm selfhost:doctor             # validate secrets, URLs, DB/Redis, providers, and stack health
+```
 
-- **No mandatory vendor or email account**: local/sandbox adapters work out of the box; SMTP, S3/MinIO, Postmark/Twilio, Lightspeed/Moneris, and the Venue Hub are optional.
-- **Username-first bootstrap**: first-run setup (`pnpm bootstrap`) needs no email server or verification link; staff can log in by username or email, invites are copyable links, and `pnpm admin` recovers accounts offline.
-- **Compose-first**: Docker Compose + Caddy is the v0.1 self-host path; Helm can come later.
-- **Honest status**: this packaging track is in progress; the commands and files land step by step.
+- **Stack:** Postgres 16, Redis 7, a one-shot migration job (never demo seed), API, Next.js web, static KDS, and Caddy in `deploy/selfhost/compose.yml`. Optional profiles: `s3` (MinIO), `mail` (Mailpit/SMTP), `hub` (Venue Hub), `observability` (Grafana LGTM).
+- **Operations:** `pnpm selfhost:up|down|logs|ps|backup|restore|upgrade|hub-token|version` with secrets/URL validation (`doctor`), Postgres + volume backup/restore, pinned image upgrades, and offline owner recovery via `pnpm admin reset-password`.
+- **No mandatory vendor or email account:** local log mail, local filesystem storage, and sandbox POS/payments/SMS are defaults; SMTP/Postmark, Twilio, Lightspeed, Moneris, S3/MinIO, and the Venue Hub are optional. `/v1/meta` reports configured adapter modes without secrets.
+- **Username-first bootstrap:** `pnpm bootstrap` creates the first tenant/venue/owner with username + password (email optional, no verification gate); staff log in by username or email and invites are copyable links.
+- **Demo seed is opt-in:** `pnpm db:reset` / `pnpm db:seed` apply only the safe baseline; use `pnpm db:reset:demo` / `pnpm db:seed:demo` explicitly for fictional Maison Orme data. Production Compose never auto-seeds demo data.
+- **Images and releases:** multi-stage non-root Dockerfiles and GHCR multi-arch release workflow for `ghcr.io/duckiec/vif-{api,web,kds,hub}` (see [`docs/release.md`](./docs/release.md)); optional Fly.io reference in [`docs/cloud-reference.md`](./docs/cloud-reference.md) is not required for self-hosting.
+- **v0.1.0 launch:** [`docs/release-notes-v0.1.0.md`](./docs/release-notes-v0.1.0.md), [`docs/launch-checklist.md`](./docs/launch-checklist.md), [`docs/roadmap.md`](./docs/roadmap.md). Legal counsel review of the MIT NON-AI License and GitHub-admin launch steps remain pending human sign-off before the public tag.
 
 ## Documentation
 
@@ -104,13 +111,19 @@ Design goals for self-hosting (tracked in [`PLAN.md`](./PLAN.md) `STEP-041`..`ST
 - [Fictional pilot venue pack (Maison Orme)](./docs/maison-orme.md)
 - [Acceptance tests](./docs/acceptance-tests.md)
 - [CI/CD, environments, observability, and seed runner](./docs/ci-cd.md)
+- [Self-hosting quickstart & docs](./docs/selfhost/README.md)
 - [First-run bootstrap, username login, and optional email](./docs/bootstrap.md)
+- [Provider adapters (SMTP, SMS, payments, POS, storage)](./docs/providers.md)
+- [v0.1.0 release notes](./docs/release-notes-v0.1.0.md) and [launch checklist](./docs/launch-checklist.md)
+- [Optional Fly.io/cloud deployment reference](./docs/cloud-reference.md) and [roadmap](./docs/roadmap.md)
 
 | Area | Documents |
 | --- | --- |
 | **Pilot readiness** | [Shadow services](./docs/shadow-services.md) · [Go-live](./docs/go-live.md) · [Pilot review/evaluation](./docs/pilot-review.md) · [Scale decision](./docs/scale-decision.md) · [Post-MVP backlog](./docs/post-mvp-backlog.md) · [Tabletop exercise](./docs/tabletop-exercise.md) |
 | **Runbooks** | [Runbook index](./docs/runbooks/README.md) · [On-call contacts/hours](./docs/runbooks/on-call.md) · [Quick reference](./docs/runbooks/quick-reference.md) · [Certified POS fallback](./docs/runbooks/certified-pos-fallback.md) |
-| **Operations & support** | [Runtime config & API contracts](./docs/runtime-config.md) · [First-run bootstrap & auth](./docs/bootstrap.md) · [Observability](./docs/observability.md) · [Support runbook](./docs/support-runbook.md) · [Reliability/chaos/restore](./docs/reliability.md) · [Venue Hub](./docs/venue-hub.md) · [Printing](./docs/printing.md) |
+| **Self-hosting** | [Quickstart & docs index](./docs/selfhost/README.md) · [Architecture](./docs/selfhost/architecture.md) · [Configuration](./docs/selfhost/configuration.md) · [Reverse proxy/TLS](./docs/selfhost/reverse-proxy.md) · [Providers](./docs/selfhost/providers.md) · [Operations](./docs/selfhost/operations.md) · [Security checklist](./docs/selfhost/security-checklist.md) · [Hardware](./docs/selfhost/hardware.md) · [Verification matrix](./docs/selfhost/verification-matrix.md) |
+| **Operations & support** | [Runtime config & API contracts](./docs/runtime-config.md) · [Provider adapters](./docs/providers.md) · [First-run bootstrap & auth](./docs/bootstrap.md) · [Release pipeline](./docs/release.md) · [Observability](./docs/observability.md) · [Support runbook](./docs/support-runbook.md) · [Reliability/chaos/restore](./docs/reliability.md) · [Venue Hub](./docs/venue-hub.md) · [Printing](./docs/printing.md) |
+| **Release & launch** | [v0.1.0 release notes](./docs/release-notes-v0.1.0.md) · [Launch checklist](./docs/launch-checklist.md) · [Optional cloud reference](./docs/cloud-reference.md) · [Roadmap](./docs/roadmap.md) |
 | **Integrations** | [Lightspeed](./docs/lightspeed.md) · [Moneris](./docs/moneris.md) · [Payments](./docs/payments.md) · [Notifications](./docs/notifications.md) |
 | **Product features** | [Reports](./docs/reports.md) · [Daily close/QuickBooks](./docs/close.md) · [Training mode](./docs/training.md) |
 | **Security & compliance** | [Security](./docs/security.md) · [Compliance](./docs/compliance.md) · [PIA](./docs/pia.md) · [DPA](./docs/dpa.md) · [French audit](./docs/french-audit.md) |
@@ -125,7 +138,7 @@ Design goals for self-hosting (tracked in [`PLAN.md`](./PLAN.md) `STEP-041`..`ST
 | M5-M6 (STEP-035..STEP-040) | `REHEARSAL` / `DONE` | **Pilot readiness and closure bundle (STEP-035..STEP-040)**: rehearsal evidence complete, real Maison Orme Gate A/B/C sign-off pending; STEP-040 backlog `DONE` |
 | STEP-033 | `DONE` | Observability/support dashboard, alerts, redacted log bundles, status page |
 | STEP-034 | `DONE` | 17 pilot runbooks, on-call plan, printable quick reference, tabletop sign-off |
-| M7 (STEP-041..STEP-049) | In progress | Open-source baseline, env-driven APIs, first-run bootstrap + optional email, optional email/SMTP providers, self-host Compose, GHCR releases, docs, v0.1.0 |
+| M7 (STEP-041..STEP-049) | `DONE` / `REHEARSAL` | Open-source baseline, env-driven APIs, first-run bootstrap + optional email, pluggable providers, self-host Compose kit/CLI, self-host docs, and v0.1.0 launch artifacts complete (`STEP-041`..`STEP-046` and `STEP-048` `DONE`; `STEP-047` GHCR release pipeline and `STEP-049` public launch are `REHEARSAL` pending live GitHub Actions/GHCR publish/tag, GitHub admin settings/labels/discussions, and legal counsel sign-off) |
 
 ## Commands and verification
 
@@ -148,8 +161,11 @@ pnpm test:tabletop    # tabletop sign-off verification
 pnpm test:pilot       # STEP-035..040 audit (scripts/pilot-audit.mjs) + seed rehearsal (scripts/pilot-rehearsal.mjs)
 pnpm test:e2e -- pilot-smoke # service smoke: API health, status/support, owner dashboard/observability, tablet/KDS
 pnpm test:docs        # relative Markdown link check
+pnpm prelaunch:check  # offline v0.1.0 preflight (license/community/docs/demo-opt-in/links)
 pnpm test:history     # full git-history secret scan
 pnpm api:generate     # build + regenerate docs/openapi.json and packages/api-client from routes
+pnpm selfhost:init    # generate self-host Compose .env/secrets (add --bootstrap for first owner)
+pnpm selfhost:doctor  # validate self-host config and optionally live health
 ```
 
 Key docs and runbooks are checked by `scripts/pilot-audit.mjs`, `scripts/pilot-rehearsal.mjs`, `scripts/docs-link-check.mjs`, and `scripts/history-secret-scan.mjs`. The pilot package is `pnpm test:pilot`; the service smoke is `pnpm test:e2e -- pilot-smoke`.

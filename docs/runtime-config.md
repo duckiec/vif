@@ -13,6 +13,7 @@ Vif's runtime edges are configuration-driven so a local, LAN, or self-hosted dep
 | `VIF_PUBLIC_KDS_URL` | `http://localhost:5174` (prod: web origin) | Optional public KDS origin; used for CORS derivation and `/v1/meta`. Must be an origin (no path). |
 | `VIF_CORS_ORIGINS` | blank | Comma-separated allow-list (`scheme://host[:port]`). If blank, derived from `VIF_PUBLIC_WEB_URL` + `VIF_PUBLIC_KDS_URL`. Wildcards, paths, credentials, and non-HTTPS origins in production are rejected at startup. |
 | `VIF_TRUST_PROXY` | `false` | Set `true` (or `1`/`yes`/`on`) only when running behind a trusted Caddy/NGINX/Traefik/Fly proxy that sets `X-Forwarded-*`. Enables Fastify `trustProxy` so `request.ip` and rate limits use the forwarded client IP. |
+| `VIF_ALLOW_INSECURE_HTTP` | `false` | **Self-host local/LAN HTTP opt-in.** When `true`, production mode accepts `http://` public URLs/CORS origins and web responses omit `upgrade-insecure-requests`/HSTS so the Compose stack works without a domain/TLS. Set `false` for HTTPS/domain or internet-facing deployments. |
 
 Client/server URL variables:
 

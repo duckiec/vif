@@ -21,7 +21,7 @@ Vif is a calm, French-first restaurant operating system for Quebec full-service 
 
 - **Local development:** follow the [`README.md`](../README.md) quick start (Node `>=22`, pnpm `9.15.9`, Docker; on Windows, Docker in WSL):
   `pnpm install`, `pnpm dev:infra`, then either `pnpm db:reset` + `pnpm bootstrap ...` for a clean first-run install or `pnpm db:reset:demo` for the fictional demo. Start API, web, tablet, KDS, and optionally the Venue Hub in separate terminals.
-- **Self-hosting:** follow `docs/selfhost/quickstart.md` and use `deploy/selfhost/compose.yml`; configure it with the self-host CLI (`scripts/selfhost/*`, `pnpm selfhost:*`) or your own `.env` based on `.env.example`. No cloud account is required.
+- **Self-hosting:** follow [`docs/selfhost/README.md`](./selfhost/README.md) and use `deploy/selfhost/compose.yml`; configure it with the self-host CLI (`scripts/selfhost/*`, `pnpm selfhost:*`) or your own `.env` based on `deploy/selfhost/.env.example`. No cloud account is required.
 - **First-run identity:** see [`docs/bootstrap.md`](./bootstrap.md) for `pnpm bootstrap`, copyable username/optional-email invites, login by username or email, and offline admin recovery.
 - **Runtime configuration:** see [`docs/runtime-config.md`](./runtime-config.md) for public URLs, CORS, cookies, proxy headers, health/discovery endpoints, and OpenAPI/client generation.
 - **Optional cloud:** see [`docs/cloud-reference.md`](./cloud-reference.md) for an optional Fly.io/cloud reference derived from the repository's deploy configs. Self-hosting does **not** require Fly.io or any cloud provider.

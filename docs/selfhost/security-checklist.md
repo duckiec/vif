@@ -17,8 +17,8 @@ Use this checklist before exposing a self-hosted Vif instance to staff, guests, 
 ## 2. Network and TLS
 
 - [ ] Mode is deliberate: HTTPS domain mode for any internet/public exposure; local/LAN HTTP mode only on a trusted venue VLAN, never port-forwarded.
-- [ ] In HTTPS mode: DNS points to the host; ports `80`/`443` are open; Caddy auto-TLS issues valid certificates; HTTP redirects to HTTPS; `VIF_ENV=production`, `VIF_COOKIE_SECURE=true`, and all public/KDS/CORS origins are `https://`.
-- [ ] In local/LAN HTTP mode: `VIF_ENV=local`, `VIF_COOKIE_SECURE=false`, and the network is trusted/isolated. Prefer HTTPS/VPN for remote access.
+- [ ] In HTTPS mode: DNS points to the host; ports `80`/`443` are open; Caddy auto-TLS issues valid certificates; HTTP redirects to HTTPS; `VIF_ENV=production`, `VIF_ALLOW_INSECURE_HTTP=false`, `VIF_COOKIE_SECURE=true`, and all public/KDS/CORS origins are `https://`.
+- [ ] In local/LAN HTTP mode: `VIF_ENV=local`, `VIF_ALLOW_INSECURE_HTTP=true`, `VIF_COOKIE_SECURE=false`, and the network is trusted/isolated. Prefer HTTPS/VPN for remote access.
 - [ ] `VIF_TRUST_PROXY=1` is set only because every request passes through the bundled/trusted proxy; the proxy overwrites `X-Forwarded-*` headers. Otherwise `VIF_TRUST_PROXY=0`.
 - [ ] `VIF_CORS_ORIGINS` contains only expected origins (or is blank to derive from public web/KDS URLs); no wildcard, no `http://` in production.
 - [ ] Host firewall allows only required ports: `8080`/`8082` (LAN mode) or `80`/`443` (HTTPS mode), plus SSH from admin networks. **Never** expose Postgres `5432`, Redis `6379`, MinIO console `9001`, Mailpit `1025`/`8025`, Venue Hub `4000`, or observability dashboards to the internet.

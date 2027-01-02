@@ -65,7 +65,7 @@ Optional, isolated:
 
 ## Startup and migration ordering
 
-1. `pnpm selfhost:init` generates `deploy/selfhost/.env` (secrets, public URLs, mode), writes the Caddy config, and runs the first-owner bootstrap. No SMTP, S3, hub, or external vendor account is required.
+1. `pnpm selfhost:init --bootstrap` generates `deploy/selfhost/.env` (secrets, public URLs, mode, Caddy site addresses), starts the Compose stack, and runs the first-owner bootstrap. No SMTP, S3, hub, or external vendor account is required.
 2. `docker compose -f deploy/selfhost/compose.yml up` starts Postgres and Redis and waits for their healthchecks.
 3. The one-shot `migrate` job runs `packages/db` migrations and exits. Compose gates the API on successful job completion.
 4. The API starts and binds only after migrations succeed, then reports readiness on `GET /readyz` (Postgres + Redis) and liveness on `GET /healthz`.

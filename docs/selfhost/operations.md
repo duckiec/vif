@@ -6,7 +6,7 @@
 
 | Command | Purpose | Safety notes |
 | --- | --- | --- |
-| `pnpm selfhost:init` (alias `pnpm selfhost:setup`) | Interactive first-run setup: writes `deploy/selfhost/.env` with strong secrets, public URLs, and driver defaults; writes Caddy config; bootstraps the first tenant/venue/owner and prints the one-time password once. Supports local/LAN HTTP and HTTPS domain modes. | Refuses to overwrite an existing initialized config/database without explicit confirmation. Never commit `.env`. Save the printed password immediately. |
+| `pnpm selfhost:init` (alias `pnpm selfhost:setup`) | First-run setup: writes `deploy/selfhost/.env` with strong secrets, public URLs, Caddy site addresses, and driver defaults. Add `--bootstrap` to start the stack and create the first tenant/venue/owner (prints the one-time password once). Supports local/LAN HTTP and HTTPS domain modes. | Refuses to overwrite an existing `.env` without `--force`. Never commit `.env`. Save the printed password immediately. |
 | `pnpm selfhost:up` | Start/update the default stack (pull pinned images if needed). Migrations run in the one-shot `migrate` job before the API starts. | Starts optional profiles only if `COMPOSE_PROFILES`/profile flags are set. |
 | `pnpm selfhost:down` | Stop the stack. | Named data volumes are retained. Do **not** add volume deletion flags (`-v`) unless you intend to destroy data. |
 | `pnpm selfhost:ps` | Show service state and health. | Use `pnpm selfhost:logs` for details. |
@@ -31,7 +31,7 @@ The self-host stack's database runs inside the Compose network; point `DATABASE_
 
 ## First-run and sign-in recovery
 
-1. `pnpm selfhost:init` prompts for tenant, venue, owner display name, username, and optional email (or reads `VIF_BOOTSTRAP_*` variables / flags). It runs migrations, creates the first tenant/venue/owner transactionally, audits `auth.bootstrap` without secrets, and prints a generated one-time password **once**.
+1. `pnpm selfhost:init --bootstrap` writes the generated `.env` (secrets, URLs, drivers), starts the stack, and runs the bootstrap CLI with tenant, venue, owner display name, username, and optional email from flags, `VIF_BOOTSTRAP_*`, or safe defaults. The bootstrap runs migrations, creates the first tenant/venue/owner transactionally, audits `auth.bootstrap` without secrets, and prints a generated one-time password **once**. Run `pnpm selfhost:init --bootstrap --no-up` to bootstrap an already-running stack, or pass the metadata with `--tenant`/`--venue`/`--owner`/`--username`.
 2. Sign in at `http://<host>:8080/login` (or `https://<domain>/login`) with the username or email plus the printed password. Enable MFA for the owner account.
 3. Add staff via the staff console's copyable invite links (`/invite/<token>`) — no SMTP is required. Invites can target a username, an email, or both.
 4. Lost password / locked account / lost MFA: `pnpm admin reset-password --identifier <username-or-email>` generates a new password, clears lockout, revokes active sessions, and audits `auth.password_reset`. Add `--reset-mfa` to clear TOTP/MFA. No email is sent.
@@ -41,8 +41,8 @@ The self-host stack's database runs inside the Compose network; point `DATABASE_
 
 **What to back up:**
 
-- **Postgres** — logical database dump is the primary backup and guarantees a consistent relational restore (all tenants/venues/guests/orders/payments/audit). `pnpm selfhost:backup` includes it.
-- **Persistent volumes** — `STORAGE_LOCAL_DIR` files, hub SQLite/spool when the `hub` profile is used, and any bind-mounted data. `pnpm selfhost:backup` covers the stack volumes.
+- **Postgres** - logical database dump (`postgres.sql`) is the primary backup and guarantees a consistent relational restore (all tenants/venues/guests/orders/payments/audit). `pnpm selfhost:backup` includes it plus migrations/row metadata in `manifest.json`.
+- **Persistent volumes** - `STORAGE_LOCAL_DIR` files (`storage_data`), hub SQLite/spool when the `hub` profile is used (`hub_data`), and `minio_data` when present. `pnpm selfhost:backup` discovers them via Compose and writes `.tar.gz` archives with SHA-256 checksums into the timestamped backup directory. Exclude/retain or copy the directory off-host and encrypt it at rest.
 - **Configuration/secrets** — store an encrypted copy of `deploy/selfhost/.env` **separately** from the data backup. Losing `INTEGRATION_ENCRYPTION_KEY` makes stored vendor tokens unrecoverable; losing `AUTH_JWT_SECRET` only signs users out; losing DB credentials breaks `DATABASE_URL`.
 - **Do not rely on container images or Redis** for data durability; Redis state is reconstructible and images are pulled from GHCR by pinned tag/digest.
 
@@ -80,17 +80,16 @@ pnpm selfhost:down
 # 2. (If any current data is worth keeping) take a safety backup first
 pnpm selfhost:backup
 
-# 3. Restore the chosen archive (interactive selection or archive path; see --help)
-pnpm selfhost:restore <backup-archive>
+# 3. Restore the chosen backup directory (contains manifest.json + postgres.sql + volumes/)
+pnpm selfhost:restore --from backups/selfhost/<UTC-timestamp> --yes
 
-# 4. Start and verify
-pnpm selfhost:up
+# 4. Verify (restore starts the stack unless --no-start was passed)
 pnpm selfhost:doctor
 ```
 
 **Expected result / acceptance evidence:**
 
-- Restore completes into fresh volumes and reports migrations count, table/row counts, and data integrity hashes matching the source backup (see `STEP-046` acceptance: "Backup then restore into a fresh volume reproduces migrations, row counts, and data hashes").
+- Restore completes into fresh volumes and reports migrations count, table/row counts, and data integrity hashes matching the source backup (see `STEP-046` acceptance: "Backup then restore into a fresh volume reproduces migrations, row counts, and data hashes"). Use `pnpm selfhost:restore --dry-run --from <backup-dir>` to verify checksums without changing anything.
 - After `pnpm selfhost:up`, `/readyz` is healthy, `/login` loads, the owner can sign in with pre-backup credentials, and sample records (reservations/orders/settings) match.
 - Restored storage files are present and readable (for example an export or uploaded file created before the backup), including hub data if the hub profile was backed up.
 - If the restore archive is corrupt/checksum mismatch, the command aborts without overwriting current data.
@@ -165,7 +164,7 @@ Start with `pnpm selfhost:doctor`, then `pnpm selfhost:ps`, then `pnpm selfhost:
 | Docker/Compose errors on Windows | Docker Desktop not running, WSL integration off, or command run in the wrong distro. | Start Docker Desktop, enable WSL integration for your distro, run from WSL 2 or a shell with `docker compose version` working. Keep files in the Linux filesystem. |
 | Port already in use (`8080`, `8082`, `4000`, `9000`, `9001`, `1025`, `8025`) | Another local service or previous stack is bound. | Stop the conflicting service/old stack; or choose non-conflicting published ports in a compose override and update `VIF_PUBLIC_*` URLs to match. |
 | API container exits at startup with a secret error | `NODE_ENV=production` rejects missing, short (<32), placeholder/local-only, or low-variety secrets. | Re-run `pnpm selfhost:init` or generate strong values for `AUTH_JWT_SECRET`, `INTEGRATION_ENCRYPTION_KEY`, and all webhook secrets; keep `deploy/selfhost/.env` mode `0600`. |
-| API exits with a URL/CORS error | `VIF_ENV=production` requires `https://` public origins without paths/credentials; inconsistent public/KDS origins. | Set `VIF_ENV=production` + `https://` URLs in HTTPS mode; `VIF_ENV=local` + `http://` URLs in LAN mode. Fix `VIF_CORS_ORIGINS` or leave blank to derive. Run `pnpm selfhost:doctor`. |
+| API exits with a URL/CORS error | `VIF_ENV=production` requires `https://` public origins without paths/credentials unless `VIF_ALLOW_INSECURE_HTTP=true`; inconsistent public/KDS origins. | Set `VIF_ENV=production` + `VIF_ALLOW_INSECURE_HTTP=false` + `https://` URLs in HTTPS mode; `VIF_ENV=local` + `VIF_ALLOW_INSECURE_HTTP=true` + `http://` URLs in LAN mode. Fix `VIF_CORS_ORIGINS` or leave blank to derive. Run `pnpm selfhost:doctor`. |
 | `/readyz` is 503 / API unhealthy | Postgres or Redis not ready; migrations failed; wrong `DATABASE_URL`/`REDIS_URL`. | `pnpm selfhost:logs` for `migrate`/Postgres/Redis/API; wait for healthchecks; check disk space; confirm credentials still match volumes. Do not change DB passwords after initialization without rotating them in Postgres too. |
 | Migration job fails | Schema migration error, incompatible downgrade, or disk full. | Restore pre-upgrade backup and previous `VIF_VERSION`; inspect `pnpm selfhost:logs`; free disk space. Do not start API on an unmigrated DB. |
 | Can sign in but immediately get logged out / login loop | Cookie `Secure` over HTTP, or public URL/cookie domain mismatch. | Local/LAN HTTP mode: `VIF_COOKIE_SECURE=false` and HTTP public URLs. HTTPS mode: `VIF_COOKIE_SECURE=true` and HTTPS URLs. Keep `VIF_COOKIE_DOMAIN` blank unless needed. |

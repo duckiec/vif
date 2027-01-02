@@ -1,13 +1,13 @@
 # Reverse proxy, local/LAN mode, and HTTPS/TLS
 
-Vif terminates HTTP(S) at a reverse proxy. The self-host stack bundles Caddy in `deploy/selfhost/compose.yml` (implemented in `STEP-045`) and `pnpm selfhost:init` writes a matching Caddy config for the mode you choose. This page describes both supported modes, the proxy contract, and how to put your own Caddy/NGINX/Traefik in front if you prefer.
+Vif terminates HTTP(S) at a reverse proxy. The self-host stack bundles Caddy in `deploy/selfhost/compose.yml` (`deploy/selfhost/Caddyfile`), and `pnpm selfhost:init` writes the matching `VIF_SITE_ADDRESS` / `VIF_KDS_SITE_ADDRESS` site configuration into `.env` for the mode you choose. This page describes both supported modes, the proxy contract, and how to put your own Caddy/NGINX/Traefik in front if you prefer.
 
 ## Mode 1 — Local/LAN HTTP without a domain (default)
 
 Use this for a laptop, a LAN server, a pilot, or a venue that has no public DNS name. No certificate, domain, or internet access is required.
 
 - **URLs:** web + API on `http://<host>:8080`; KDS on `http://<host>:8082`.
-- **Environment:** `VIF_ENV=local`, `VIF_PUBLIC_WEB_URL=http://<host>:8080`, `VIF_PUBLIC_API_URL=http://<host>:8080`, `VIF_PUBLIC_KDS_URL=http://<host>:8082`, `VIF_COOKIE_SECURE=false`, `VIF_TRUST_PROXY=1`, `NODE_ENV=production` (images). `pnpm selfhost:init` writes these values.
+- **Environment:** `VIF_ENV=local`, `VIF_ALLOW_INSECURE_HTTP=true`, `VIF_SITE_ADDRESS=:8080`, `VIF_KDS_SITE_ADDRESS=:8082`, `VIF_PUBLIC_WEB_URL=http://<host>:8080`, `VIF_PUBLIC_API_URL=http://<host>:8080`, `VIF_PUBLIC_KDS_URL=http://<host>:8082`, `VIF_COOKIE_SECURE=false`, `VIF_TRUST_PROXY=1`, `NODE_ENV=production` (images). `pnpm selfhost:init` writes these values.
 - **Where `<host>` is:**
   - `localhost` for the machine itself.
   - The server's LAN IP (for example `http://192.168.1.20:8080`) or a local DNS name for tablets, KDS, and other staff devices on the same network. Set the URL before first login; changing the public origin later requires updating `deploy/selfhost/.env` and restarting, and users may need to sign in again.
@@ -57,8 +57,9 @@ Use this for a VPS or venue server reachable from staff devices/public guests. C
 
 1. **DNS:** create an `A`/`AAAA` record for your domain (for example `vif.example.ca`) pointing to the server's public IP. If you also expose KDS on its own hostname, create a record for it (for example `kds.example.ca`); otherwise serve KDS on the same domain or a port reachable over TLS.
 2. **Ports:** allow inbound TCP `80` and `443` to Caddy. Port `80` must stay reachable for ACME HTTP challenges and HTTP→HTTPS redirects. Do **not** forward `5432`, `6379`, `9000`, `9001`, `1025`, `8025`, `4000`, or internal app ports from the internet.
-3. **Configure:** run `pnpm selfhost:init` and choose HTTPS domain mode (or edit `deploy/selfhost/.env` and the generated Caddy config):
+3. **Configure:** run `pnpm selfhost:init --domain <your-domain> --acme-email <ops@example.com>` to write HTTPS domain mode site addresses (or edit `deploy/selfhost/.env` and the Caddy site-address variables):
    - `VIF_ENV=production`
+   - `VIF_ALLOW_INSECURE_HTTP=false`
    - `VIF_PUBLIC_WEB_URL=https://vif.example.ca`
    - `VIF_PUBLIC_API_URL=https://vif.example.ca` (same origin as web when Caddy fronts both; use your API hostname if separate)
    - `VIF_PUBLIC_KDS_URL=https://kds.example.ca` (or `https://vif.example.ca` if KDS is served on the same origin; update `VIF_CORS_ORIGINS` if KDS is on a different origin)
