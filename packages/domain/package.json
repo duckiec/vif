@@ -47,6 +47,10 @@
       "types": "./dist/reliability.d.ts",
       "default": "./dist/reliability.js"
     },
+    "./runbooks": {
+      "types": "./dist/runbooks.d.ts",
+      "default": "./dist/runbooks.js"
+    },
     "./security": {
       "types": "./dist/security.d.ts",
       "default": "./dist/security.js"

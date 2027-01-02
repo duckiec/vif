@@ -446,7 +446,23 @@
 
 ---
 
-## 19. Test data and environments
+## 19. Pilot runbooks and tabletop exercise (STEP-034)
+
+| ID        | Given                          | When                                  | Then                                                                                                                 | Level |
+| --------- | ------------------------------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----- |
+| AT-RB-01  | Every pilot runbook            | Structural audit (`pnpm test:runbooks`) | Has Trigger, Symptoms, Steps (3+ numbered steps), Owner, Escalation, and Rollback sections; links resolve             | U, M  |
+| AT-RB-02  | PLAN §10.4 scenarios           | Runbook coverage check                | Open/close, WAN outage, hub restart, printer, terminal, POS sync, duplicate order, payment stuck, KDS offline, no-show/waitlist, 86, allergen, guest data, security, and support escalation covered | U     |
+| AT-RB-03  | Vif unavailable/unsafe         | Fallback to certified POS             | Certified POS/SRS issues legal bill (Vif never does); Lightspeed K-Series primary, Auphan/Maitre'D secondary, manual check opening last resort; Moneris/standalone payment; reconcile within $0.01 | M     |
+| AT-RB-04  | Staff needs escalation         | On-call contact/hours lookup          | Contacts, phone/email, America/Toronto hours, P0/P1/P2 response targets (5 min/15 min/next business day), backup, and paging tree defined in `docs/runbooks/on-call.md` | M     |
+| AT-RB-05  | Pilot team                     | Tabletop exercise                     | All 17 runbooks tested; findings/actions recorded; sign-off by owner, host, chef, pilot lead, engineering on-call, support lead dated 2027-01-01 | M     |
+| AT-RB-06  | Host stand/pass/office         | Need printed quick procedure          | `docs/runbooks/quick-reference.md` has open/close, first moves, P0 contacts/hours, and certified POS fallback printed | M     |
+| AT-RB-07  | Specific incident in service   | Follow matching runbook              | Trigger/symptoms identified; owner/escalation contacted at correct severity; fallback/rollback steps prevent duplicate order/charge/legal-bill risk | I, M  |
+
+**Tabletop sign-off:** `docs/tabletop-exercise.md` — **PASS** (2027-01-01). Verify with `pnpm test:runbooks` / `pnpm test:tabletop`.
+
+---
+
+## 20. Test data and environments
 
 | Environment      | Data                              | Integrations                                                                |
 | ---------------- | --------------------------------- | --------------------------------------------------------------------------- |

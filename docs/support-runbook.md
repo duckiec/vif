@@ -1,6 +1,6 @@
 # Vif support runbook (STEP-033)
 
-**Scope:** First-response procedures for operational visibility, alert triage, remote diagnostics, log bundles, and escalation. Pilot service runbooks (open/close, WAN outage, printer/terminal/POS fallback, duplicate order, payment stuck, KDS offline, no-show, 86, allergen incident) are completed in STEP-034; this document covers the observability and support tooling built in STEP-033.
+**Scope:** First-response procedures for operational visibility, alert triage, remote diagnostics, log bundles, and escalation. The service-specific pilot runbooks (open/close, WAN outage, hub restart, printer/terminal/POS sync, duplicate order, payment stuck, KDS offline, no-show, 86, allergen incident, guest data, security, support escalation, certified POS fallback) are in [`docs/runbooks/README.md`](./runbooks/README.md), with contacts/hours in [`docs/runbooks/on-call.md`](./runbooks/on-call.md) and tabletop sign-off in [`docs/tabletop-exercise.md`](./tabletop-exercise.md). This document covers the observability and support tooling built in STEP-033.
 
 **Canonical path:** `docs/support-runbook.md`. **Linked from:** manager `/observability` (**Guide de soutien**), public `/status` footer, public `/support`, `docs/observability.md`, and `README.md`.
 
@@ -67,7 +67,8 @@ Thresholds are defined once in `@vif/domain/observability` (`OBSERVABILITY_THRES
 
 ## Escalation and contacts
 
-- **Hours:** pilot support hours and on-call rotation are finalized in STEP-034 (`docs/` pilot runbooks). Until then use the pilot lead contact and engineering on-call channel agreed for the pilot.
+- **Pilot service runbooks:** start with [`docs/runbooks/README.md`](./runbooks/README.md), the printable [`quick-reference.md`](./runbooks/quick-reference.md), and the certified POS fallback [`docs/runbooks/certified-pos-fallback.md`](./runbooks/certified-pos-fallback.md). Tabletop exercise sign-off is recorded in [`docs/tabletop-exercise.md`](./tabletop-exercise.md).
+- **Hours and contacts:** see [`docs/runbooks/on-call.md`](./runbooks/on-call.md) for the complete contact list, service hours (`America/Toronto`), P0/P1/P2 targets, paging tree, and handoff. Pilot support hours are finalized and active for the pilot: WhatsApp/Slack Tue-Sun 16:00-00:00 ET + brunch 09:30-14:30 ET, P0 phone during service/24-7 engineering for confirmed P0, email next business day.
 - **Pilot lead (business decision / guest impact):** Élise Bouchard, Maison Orme owner (fictional pilot fixture; real contact details live in the private pilot contact sheet, not this repository).
 - **Engineering on-call:** Vif engineering on-call (private rotation/contact sheet; never commit phone numbers or paging credentials to the repository).
 - **Severity guide:**

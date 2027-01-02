@@ -48,7 +48,9 @@
     "test:compliance": "pnpm build && vitest run packages/domain/src/compliance.test.ts packages/domain/src/guests.test.ts packages/domain/src/payments.test.ts packages/domain/src/menu.test.ts packages/domain/src/notifications.test.ts apps/web/src/features/compliance/model.test.ts && vitest run --config vitest.db.config.ts tests/integration/compliance.test.mjs && node scripts/compliance-audit.mjs && node scripts/french-audit.mjs",
     "test:a11y": "pnpm build && vitest run packages/domain/src/accessibility.test.ts packages/tokens/src/tokens.test.ts packages/ui/src/test/overlays.test.tsx && node scripts/a11y-audit.mjs && playwright test tests/e2e/a11y.spec.ts",
     "test:perf": "pnpm build && vitest run packages/domain/src/performance.test.ts && node scripts/perf-audit.mjs",
-    "test:restore": "pnpm build && node scripts/restore-drill.mjs"
+    "test:restore": "pnpm build && node scripts/restore-drill.mjs",
+    "test:runbooks": "pnpm build && node scripts/runbook-audit.mjs",
+    "test:tabletop": "pnpm build && node scripts/runbook-audit.mjs --tabletop"
   },
   "pnpm": {
     "overrides": {

@@ -2,8 +2,8 @@
 
 **A calm, French-first operating layer for full-service restaurants.** Floor, reservations, guests, ordering, kitchen, payments, and profit signals — built for Quebec, piloted at the fictional Maison Orme.
 
-> **Status:** In progress - `STEP-001` through `STEP-033` complete (2027-01-01).
-> **Next step:** `STEP-034 - Pilot runbooks`.
+> **Status:** In progress - `STEP-001` through `STEP-034` complete (2027-01-01).
+> **Next step:** `STEP-035 - Shadow service`.
 > **Pilot target:** Maison Orme live Tue 2027-03-23; MVP accepted 2027-04-16.
 >
 > **Schedule note:** kickoff was re-anchored on 2026-12-15 from 2027-01-04 to the week of 2026-12-14 at the user's request. All dates shifted −3 weeks.
@@ -41,6 +41,11 @@ This is a **plan-first repository**. The documents are the product contract; cod
 | [`docs/reliability.md`](./docs/reliability.md)           | Reliability (STEP-032): SLOs/error-budget policy, chaos scenario matrix and results, restore drill and production runbook |
 | [`docs/observability.md`](./docs/observability.md)       | Observability (STEP-033): five-component dashboard, alert thresholds, hub heartbeat, redacted log bundle/diagnostics, public status feed, evidence |
 | [`docs/support-runbook.md`](./docs/support-runbook.md)   | Support runbook (STEP-033): alert triage, component checks, log bundle/privacy steps, escalation and contacts |
+| [`docs/runbooks/README.md`](./docs/runbooks/README.md)   | Pilot runbooks (STEP-034): 17 procedures with trigger/symptoms/steps/owner/escalation/rollback, index and quick links |
+| [`docs/runbooks/on-call.md`](./docs/runbooks/on-call.md) | On-call contacts, hours (`America/Toronto`), severity targets, paging tree, handoff |
+| [`docs/runbooks/certified-pos-fallback.md`](./docs/runbooks/certified-pos-fallback.md) | Certified POS fallback (Lightspeed K-Series / Auphan / Maitre'D / manual check opening), legal-bill boundary, reconciliation |
+| [`docs/runbooks/quick-reference.md`](./docs/runbooks/quick-reference.md) | Printable one-page host/pass/office quick reference and contacts |
+| [`docs/tabletop-exercise.md`](./docs/tabletop-exercise.md) | Tabletop exercise findings, actions, and sign-off (PASS, 2027-01-01) |
 
 **Maison Orme is entirely fictional.** Every person, price, metric, address, and integration assumption is invented for requirements and testing. Verify all vendor and fiscal assumptions in reality before launch.
 
@@ -157,6 +162,7 @@ scripts/
   reliability-chaos.mjs STEP-032 hub-restart/printer/terminal/duplicate-order/duplicate-payment/error-budget drills
   restore-drill.mjs STEP-032 logical Postgres backup/restore drill (`pnpm test:restore`)
   alert-drill.mjs STEP-033 manual alert threshold drill (`pnpm test:alerts`)
+  runbook-audit.mjs STEP-034 runbook section/coverage/link/on-call/fallback/tabletop audit (`pnpm test:runbooks`)
   serve-storybook.mjs Static Storybook server for visual tests (STEP-003)
 deploy/         Environment metadata (preview/staging/production, required status checks)
 infra/          Fly.io TOMLs and API/web Dockerfiles
@@ -192,6 +198,8 @@ pnpm test:chaos # STEP-032 build + 7-scenario chaos suite (WAN outage, hub resta
 pnpm test:restore # STEP-032 build + logical Postgres restore drill with RPO/RTO and data-hash verification
 pnpm test:observability # STEP-033 build + domain/web observability tests + integration suite + manual alert drill
 pnpm test:alerts # STEP-033 build + manual alert threshold drill (sync/payment/KDS alerts persisted)
+pnpm test:runbooks # STEP-034 runbook audit: sections, coverage, links, on-call, fallback, tabletop sign-off
+pnpm test:tabletop # STEP-034 tabletop sign-off verification
 pnpm test -- reliability # STEP-032 SLO/error-budget/restore-drill unit tests
 node scripts/a11y-audit.mjs # STEP-031 static accessibility contracts audit (after pnpm build)
 node scripts/perf-audit.mjs bundle # STEP-031 bundle/font budgets only
@@ -406,6 +414,10 @@ Performance gates: `pnpm test:perf` runs `scripts/perf-audit.mjs` (all scenarios
 ### Observability and support tooling (STEP-033)
 
 `@vif/domain/observability` (browser-safe `./observability` export) owns five-component health states, `OBSERVABILITY_THRESHOLDS` (`syncLagSeconds: 60`, `hubOfflineSeconds: 120`, payment/KDS windows), `ALERT_RULES`/`evaluateAlerts`, health helpers, and `LOG_BUNDLE_POLICY = "vif-log-bundle-v1"` redaction (`sanitizeLogBundle` scrubs sensitive keys, query strings, emails, phones, card-like sequences, bearer tokens, and JWTs). Migration `0017_observability_support.sql` adds forced-RLS `ops_hub_heartbeat` and `ops_alert` (68 public tables through 0017, `vif_app` grants/policies). `ObservabilityModule` exposes `GET /v1/venues/:venueId/observability/overview|diagnostics|log-bundle`, `POST .../observability/alerts/evaluate` (manager/owner; scheduled evaluation every `OBSERVABILITY_ALERT_INTERVAL_SECONDS=60`), `POST /v1/venues/:venueId/hub/heartbeat` (hub `sendHeartbeat` initial + every `max(HUB_SYNC_INTERVAL_MS, 15 s)`), and public `GET /v1/public/status`; RBAC adds `view_observability` (owner/manager allow; kitchen_manager/accountant read) and `manage_observability` (owner/manager). The manager `/observability` dashboard (nav **Supervision**) shows API, sync, KDS, payments, and hub cards, active alerts, manual alert evaluation, redacted log bundle/diagnostics export, and status/support links; public `/status` (FR default/EN toggle, 390 px) and `/support` render the status feed and runbook summary. `docs/observability.md`, `docs/support-runbook.md`, `scripts/alert-drill.mjs` (`pnpm test:alerts`), integration tests (6, including dashboard RBAC/tenant isolation, hub heartbeat/offline alert, threshold alerts/resolution, redacted log bundle/diagnostics, public status feed), domain observability tests (7), web model tests (3), E2E `tests/e2e/observability.spec.ts`, and a11y route additions cover the step. No live vendor calls or secrets/PII in log bundles.
+
+### Pilot runbooks and tabletop exercise (STEP-034)
+
+`@vif/domain/runbooks` (browser-safe `./runbooks` export) defines `PILOT_RUNBOOKS` (17: RB-01..RB-17 covering the 15 required PLAN §10.4 scenarios, support escalation RB-16, and certified POS fallback RB-17), `RUNBOOK_REQUIRED_SECTIONS` (Trigger, Symptoms, Steps, Owner, Escalation, Rollback), `PILOT_ONCALL_CONTACTS` (8 contacts with role/email/phone/hours), `PILOT_SUPPORT_HOURS` (`America/Toronto`, on-site go-live/first 3 services, WhatsApp/Slack 16:00-00:00 ET + brunch, P0 phone, next-business-day email), `ESCALATION_SEVERITIES` (P0 5 min / P1 15 min / P2 next business day), `CERTIFIED_POS_FALLBACK` (Lightspeed K-Series primary, Auphan/Maitre'D secondary, manual check opening in certified POS last resort, legal-bill boundary, $0.01 reconciliation), and `evaluateRunbookDocument`; 3 unit tests. Docs: `docs/runbooks/README.md` index, `on-call.md` contacts/hours/paging/handoff, `quick-reference.md` printable card, `certified-pos-fallback.md`, 15 runbooks RB-01..RB-15, `support-escalation.md`, and `docs/tabletop-exercise.md` (2027-01-01 PASS, all 17 runbooks exercised, findings/actions, six signed roles). `scripts/runbook-audit.mjs` (`pnpm test:runbooks`/`pnpm test:tabletop`) validates required sections/numbered steps, 16 scenarios/17 files, on-call contacts/hours, fallback keywords, tabletop sign-off, and 176 relative markdown links; smoke tests cover STEP-034 contracts. No schema migration; no live vendors/card data.
 
 ### Privacy and compliance (STEP-030)
 

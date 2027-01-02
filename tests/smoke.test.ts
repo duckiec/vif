@@ -8856,3 +8856,280 @@ describe("STEP-033 Observability and support tooling", () => {
     expect(read("PLAN.md")).toContain("Observability and support tooling");
   });
 });
+
+describe("STEP-034 Pilot runbooks and tabletop exercise", () => {
+  it("ships 17 versioned runbooks, on-call contacts/hours, certified POS fallback, tabletop sign-off, and automated audit", () => {
+    for (const file of [
+      "packages/domain/src/runbooks.ts",
+      "packages/domain/src/runbooks.test.ts",
+      "scripts/runbook-audit.mjs",
+      "docs/runbooks/README.md",
+      "docs/runbooks/on-call.md",
+      "docs/runbooks/quick-reference.md",
+      "docs/runbooks/certified-pos-fallback.md",
+      "docs/tabletop-exercise.md",
+      "docs/runbooks/open-service.md",
+      "docs/runbooks/close-service.md",
+      "docs/runbooks/wan-outage.md",
+      "docs/runbooks/hub-restart.md",
+      "docs/runbooks/printer-failure.md",
+      "docs/runbooks/payment-terminal-failure.md",
+      "docs/runbooks/pos-sync-failure.md",
+      "docs/runbooks/duplicate-order.md",
+      "docs/runbooks/payment-stuck-unknown.md",
+      "docs/runbooks/kds-offline.md",
+      "docs/runbooks/no-show-waitlist.md",
+      "docs/runbooks/86-miscommunication.md",
+      "docs/runbooks/allergen-incident.md",
+      "docs/runbooks/guest-data-request.md",
+      "docs/runbooks/security-incident.md",
+      "docs/runbooks/support-escalation.md",
+    ]) {
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
+
+    const runbooks = read("packages/domain/src/runbooks.ts");
+    for (const contract of [
+      "RUNBOOK_REQUIRED_SECTIONS",
+      "Trigger",
+      "Symptoms",
+      "Steps",
+      "Owner",
+      "Escalation",
+      "Rollback",
+      "PILOT_RUNBOOKS",
+      "RB-01",
+      "RB-17",
+      "PILOT_REQUIRED_SCENARIO_IDS",
+      "PILOT_RUNBOOK_IDS",
+      "PILOT_ONCALL_CONTACTS",
+      "PILOT_SUPPORT_HOURS",
+      "ESCALATION_SEVERITIES",
+      "CERTIFIED_POS_FALLBACK",
+      "Lightspeed Restaurant K-Series",
+      "Auphan",
+      "Maitre'D",
+      "Manual check opening",
+      "legal Quebec bill",
+      "$0.01",
+      "evaluateRunbookDocument",
+      "isPilotRunbookId",
+      "findPilotRunbook",
+      "pilot-lead@vif.example",
+      "oncall@vif.example",
+      "oncall-backup@vif.example",
+      "confidentialite@maison-orme.example",
+      "America/Toronto",
+      "16:00-00:00",
+      "P0",
+      "P1",
+      "P2",
+    ]) {
+      expect(runbooks, contract).toContain(contract);
+    }
+    expect(read("packages/domain/src/index.ts")).toContain('export * from "./runbooks.js"');
+    expect(read("packages/domain/package.json")).toContain('"./runbooks"');
+
+    const pkg = JSON.parse(read("package.json"));
+    expect(pkg.scripts["test:runbooks"]).toContain("scripts/runbook-audit.mjs");
+    expect(pkg.scripts["test:tabletop"]).toContain("scripts/runbook-audit.mjs");
+    expect(pkg.scripts["test:tabletop"]).toContain("--tabletop");
+
+    const audit = read("scripts/runbook-audit.mjs");
+    for (const contract of [
+      "evaluateRunbookDocument",
+      "PILOT_RUNBOOKS",
+      "PILOT_REQUIRED_SCENARIO_IDS",
+      "PILOT_ONCALL_CONTACTS",
+      "PILOT_SUPPORT_HOURS",
+      "ESCALATION_SEVERITIES",
+      "RUNBOOK_REQUIRED_SECTIONS",
+      "docs/runbooks/",
+      "docs/tabletop-exercise.md",
+      "docs/support-runbook.md",
+      "--tabletop",
+      "broken link",
+      "tabletopSignOff",
+    ]) {
+      expect(audit, contract).toContain(contract);
+    }
+
+    const index = read("docs/runbooks/README.md");
+    for (const contract of [
+      "RB-01",
+      "RB-17",
+      "Trigger, Symptoms, Steps",
+      "Owner",
+      "Escalation",
+      "Rollback",
+      "15 required PLAN §10.4 runbooks",
+      "on-call.md",
+      "certified-pos-fallback.md",
+      "quick-reference.md",
+      "[`docs/tabletop-exercise.md`](../tabletop-exercise.md)",
+      "Certified POS fallback",
+      "legal bill",
+    ]) {
+      expect(index, contract).toContain(contract);
+    }
+
+    const runbookFiles = [
+      "open-service.md",
+      "close-service.md",
+      "wan-outage.md",
+      "hub-restart.md",
+      "printer-failure.md",
+      "payment-terminal-failure.md",
+      "pos-sync-failure.md",
+      "duplicate-order.md",
+      "payment-stuck-unknown.md",
+      "kds-offline.md",
+      "no-show-waitlist.md",
+      "86-miscommunication.md",
+      "allergen-incident.md",
+      "guest-data-request.md",
+      "security-incident.md",
+      "support-escalation.md",
+      "certified-pos-fallback.md",
+    ];
+    for (const file of runbookFiles) {
+      const doc = read(`docs/runbooks/${file}`);
+      for (const heading of [
+        "## Trigger",
+        "## Symptoms",
+        "## Steps",
+        "## Owner",
+        "## Escalation",
+        "## Rollback",
+      ]) {
+        expect(doc, `${file} missing ${heading}`).toContain(heading);
+      }
+      expect((doc.match(/^\s*\d+\.\s+\S/gm) ?? []).length, `${file} steps`).toBeGreaterThanOrEqual(
+        3,
+      );
+      expect(doc).toContain("**Owner:**");
+      expect(doc).toContain("**Escalation:**");
+    }
+
+    const onCall = read("docs/runbooks/on-call.md");
+    for (const contract of [
+      "America/Toronto",
+      "pilot-lead@vif.example",
+      "514-555-0101",
+      "oncall@vif.example",
+      "514-555-0102",
+      "oncall-backup@vif.example",
+      "514-555-0103",
+      "soutien@vif.example",
+      "elise@maison-orme.example",
+      "camille@maison-orme.example",
+      "marc-antoine.roy@maison-orme.example",
+      "confidentialite@maison-orme.example",
+      "Élise Bouchard",
+      "Camille Tremblay",
+      "Marc-Antoine Roy",
+      "On-site",
+      "WhatsApp/Slack",
+      "Phone (P0)",
+      "next business day",
+      "5 min",
+      "15 min",
+      "P0",
+      "P1",
+      "P2",
+      "private pilot contact sheet",
+      "backup",
+    ]) {
+      expect(onCall, contract).toContain(contract);
+    }
+
+    const fallback = read("docs/runbooks/certified-pos-fallback.md");
+    for (const contract of [
+      "Lightspeed Restaurant K-Series",
+      "Auphan",
+      "Maitre'D",
+      "manual check opening in the certified POS",
+      "legal bill",
+      "WEB-SRM",
+      "Moneris",
+      "$0.01",
+      "present a Vif receipt/bill as a legal Quebec bill",
+    ]) {
+      expect(fallback, contract).toContain(contract);
+    }
+    const quick = read("docs/runbooks/quick-reference.md");
+    for (const contract of [
+      "Open service",
+      "Close service",
+      "P0",
+      "P1",
+      "P2",
+      "Certified POS fallback",
+      "514-555-0101",
+      "Never present a Vif receipt/bill as a legal Quebec bill",
+    ]) {
+      expect(quick, contract).toContain(contract);
+    }
+
+    const tabletop = read("docs/tabletop-exercise.md");
+    for (const contract of [
+      "Status:** **PASS**",
+      "2027-01-01",
+      "## Sign-off",
+      "RB-01",
+      "RB-17",
+      "Élise Bouchard",
+      "Camille Tremblay",
+      "Marc-Antoine Roy",
+      "Vif Pilot Lead",
+      "Vif Engineering On-Call",
+      "Vif Support Lead",
+      "pilot-lead@vif.example",
+      "elise@maison-orme.example",
+      "confidentialite@maison-orme.example",
+      "oncall@vif.example",
+      "soutien@vif.example",
+      "Findings and actions",
+      "No blocking gaps",
+    ]) {
+      expect(tabletop, contract).toContain(contract);
+    }
+    expect((tabletop.match(/^\s*-\s*\[x\]/gm) ?? []).length).toBeGreaterThanOrEqual(6);
+    expect(tabletop).not.toContain("- [ ]");
+    for (let index = 1; index <= 17; index += 1) {
+      const code = `RB-${String(index).padStart(2, "0")}`;
+      expect(tabletop, `tabletop missing ${code}`).toContain(code);
+    }
+
+    const support = read("docs/support-runbook.md");
+    for (const contract of [
+      "runbooks/README.md",
+      "runbooks/on-call.md",
+      "tabletop-exercise.md",
+      "runbooks/certified-pos-fallback.md",
+      "quick-reference.md",
+    ]) {
+      expect(support, contract).toContain(contract);
+    }
+    const acceptance = read("docs/acceptance-tests.md");
+    for (const contract of [
+      "AT-RB-01",
+      "AT-RB-02",
+      "AT-RB-03",
+      "AT-RB-04",
+      "AT-RB-05",
+      "AT-RB-06",
+      "AT-RB-07",
+      "Pilot runbooks and tabletop exercise (STEP-034)",
+    ]) {
+      expect(acceptance, contract).toContain(contract);
+    }
+    expect(read("docs/ci-cd.md")).toContain("Pilot runbooks and tabletop");
+    expect(read("README.md")).toContain("docs/runbooks/README.md");
+    expect(read("README.md")).toContain("docs/tabletop-exercise.md");
+    expect(read("README.md")).toContain("STEP-034");
+    expect(read("PLAN.md")).toContain("STEP-034");
+    expect(read("PLAN.md")).toContain("Pilot runbooks");
+    expect(read("PLAN.md")).toContain("CURRENT STEP:** `STEP-035 - Shadow service`");
+  });
+});

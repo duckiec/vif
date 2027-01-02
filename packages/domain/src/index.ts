@@ -18,6 +18,7 @@ export * from "./realtime.js";
 export * from "./reliability.js";
 export * from "./reports.js";
 export * from "./reservations.js";
+export * from "./runbooks.js";
 export * from "./security.js";
 export * from "./sync.js";
 export * from "./training.js";
