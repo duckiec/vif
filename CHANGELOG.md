@@ -18,6 +18,10 @@ All notable changes to Vif are documented in this file. The format is based on [
 - Self-host documentation and verification matrix (`STEP-048`): `docs/selfhost/` quickstart, architecture, full environment reference, reverse proxy/TLS, providers, operations, security checklist, hardware sizing, and verification matrix covering fresh install/backup/restore/upgrade/no-SMTP/no-S3/hub-disabled/local/LAN/HTTPS scenarios across Windows/WSL and Linux/macOS.
 - v0.1.0 launch artifacts (`STEP-049`): `docs/release-notes-v0.1.0.md`, `docs/launch-checklist.md` (repository-ready vs human/GitHub-admin/legal actions), `docs/cloud-reference.md` optional Fly.io reference, `docs/roadmap.md`, `scripts/prelaunch-check.mjs` (`pnpm prelaunch:check`), and `tests/prelaunch-check.test.ts`.
 
+### Fixed
+
+- Root `pnpm test` builds workspace packages before running Vitest so it passes from a clean checkout/CI runner; dashboard integration timing assertions keep the 2-second max budget while allowing 1-second median / 1.5-second p95 headroom on shared CI runners.
+
 ### Changed
 
 - Demo/fictional Maison Orme seed is strictly opt-in: plain `pnpm db:reset` / `pnpm db:seed` apply only the safe `local.baseline` seed marker; use `pnpm db:reset:demo` / `pnpm db:seed:demo` (or `--demo` / `VIF_SEED_DEMO=1`) for the fictional demo dataset, which never runs automatically in production.
