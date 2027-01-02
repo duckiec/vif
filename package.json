@@ -97,16 +97,16 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@biomejs/biome": "2.6.11",
-    "@playwright/test": "1.66.0",
-    "@types/node": "22.20.8",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
     "axe-core": "4.14.1",
     "jsdom": "31.3.0",
     "lighthouse": "13.9.1",
     "puppeteer-core": "26.3.0",
     "socket.io-client": "4.8.4",
-    "turbo": "2.11.14",
-    "typescript": "5.9.3",
+    "turbo": "2.11.18",
+    "typescript": "7.1.2",
     "vitest": "5.1.2",
     "yaml": "2.9.1"
   }
